@@ -1,7 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import TailoredCvWorkspace from '../../components/TailoredCvWorkspace';
-import { getTailoredCvById } from '../../lib/supabase';
+import { getOrCreateProfile, getTailoredCvById } from '../../lib/supabase';
 import { getMessages, resolveRequestLocale } from '../../lib/i18n';
 
 const { userId } = Astro.locals.auth();
@@ -14,7 +14,10 @@ if (!id) {
   return Astro.redirect('/dashboard');
 }
 
-const record = await getTailoredCvById(userId, id);
+const [record, profileRow] = await Promise.all([
+  getTailoredCvById(userId, id),
+  getOrCreateProfile(userId),
+]);
 if (!record) {
   return Astro.redirect('/dashboard');
 }
@@ -42,6 +45,8 @@ const { heading, lead, tailorAnother } = t.workspace;
       client:load
       tailoredId={record.id}
       initialData={record.tailored_data}
+      masterProfile={profileRow.profile_data}
+      jobDescription={record.job_description}
       locale={locale}
     />
   </div>

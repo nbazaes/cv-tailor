@@ -1,16 +1,27 @@
 import { useEffect, useState } from 'react';
+import { detectSkillBridges } from '../lib/ats-matcher';
+import { buildPreApplyWarnings, computeCvDiff } from '../lib/cv-diff';
 import { getMessages, type Locale } from '../lib/i18n';
-import type { SkillClaimItem, SkillClaimLevel, TailoredCV } from '../types/cv';
+import type {
+  MasterProfile,
+  SkillClaimItem,
+  SkillClaimLevel,
+  TailoredCV,
+} from '../types/cv';
 
 interface Props {
   tailoredId: string;
   initialData: TailoredCV;
+  masterProfile?: MasterProfile | null;
+  jobDescription?: string;
   locale?: Locale;
 }
 
 export default function TailoredCvWorkspace({
   tailoredId,
   initialData,
+  masterProfile = null,
+  jobDescription = '',
   locale = 'en',
 }: Props) {
   const t = getMessages(locale).workspace;
@@ -31,6 +42,7 @@ export default function TailoredCvWorkspace({
     Boolean(initialData.missingKeywords && initialData.missingKeywords.length > 0)
   );
   const [gapError, setGapError] = useState('');
+  const [highlightDiff, setHighlightDiff] = useState(true);
 
   const cvIsSpanish = Boolean(cv.language?.toLowerCase().startsWith('es'));
   const presentLabel = cvIsSpanish ? 'Actualidad' : 'Present';
@@ -184,7 +196,26 @@ export default function TailoredCvWorkspace({
 
   const busy = saving || refining;
   const breakdown = cv.atsBreakdown;
-  const bridges = cv.suggestedBridges || [];
+  const fallbackBreakdown =
+    breakdown ||
+    (cv.missingKeywords?.length
+      ? {
+          score: cv.atsMatchScore,
+          requiredMatched: cv.matchedKeywords || [],
+          requiredMissing: cv.missingKeywords || [],
+          preferredMatched: [],
+          preferredMissing: [],
+          contextMentions: [],
+        }
+      : undefined);
+
+  const bridges =
+    cv.suggestedBridges && cv.suggestedBridges.length > 0
+      ? cv.suggestedBridges
+      : fallbackBreakdown && masterProfile
+        ? detectSkillBridges({ breakdown: fallbackBreakdown, masterProfile })
+        : [];
+
   const bridgeSkillSet = new Set(bridges.map((b) => b.missingTerm));
   const requiredMissingRest = (breakdown?.requiredMissing || []).filter(
     (s) => !bridgeSkillSet.has(s)
@@ -195,6 +226,14 @@ export default function TailoredCvWorkspace({
   const legacyMissingRest = breakdown
     ? []
     : (cv.missingKeywords || []).filter((s) => !bridgeSkillSet.has(s));
+
+  const diffReport = computeCvDiff(masterProfile, cv, locale);
+  const preApplyWarnings = buildPreApplyWarnings({
+    masterProfile,
+    cv,
+    jobDescription,
+    locale,
+  });
 
   const hasMissingKeywords = Boolean(cv.missingKeywords && cv.missingKeywords.length > 0);
   const showGapPanel = hasMissingKeywords || gapPromptExpanded;
@@ -371,9 +410,21 @@ export default function TailoredCvWorkspace({
         </p>
       )}
 
+      {preApplyWarnings.length > 0 && (
+        <section className="pre-apply-card" aria-label={t.preApplyTitle}>
+          <strong>{t.preApplyTitle}</strong>
+          <ul className="pre-apply-list">
+            {preApplyWarnings.map((warning, idx) => (
+              <li key={idx}>{warning}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {(cv.matchedKeywords?.length > 0 ||
         hasMissingKeywords ||
-        Boolean(cv.tailoringNotes?.trim())) && (
+        diffReport.summaryItems.length > 0 ||
+        Boolean(!masterProfile && cv.tailoringNotes?.trim())) && (
         <div className="keywords-strip">
           {cv.matchedKeywords?.length > 0 && (
             <div>
@@ -393,11 +444,34 @@ export default function TailoredCvWorkspace({
               <span>{breakdown.contextMentions.join(', ')}</span>
             </div>
           )}
-          {cv.tailoringNotes?.trim() && (
+          {diffReport.summaryItems.length > 0 ? (
             <div>
-              <strong>{t.atsNotesLabel}</strong>
-              <span>{cv.tailoringNotes}</span>
+              <div className="option-row">
+                <strong>{t.atsNotesLabel}</strong>
+                {diffReport.hasAnyChange && (
+                  <label className="check-inline">
+                    <input
+                      type="checkbox"
+                      checked={highlightDiff}
+                      onChange={(e) => setHighlightDiff(e.target.checked)}
+                    />
+                    <span>{t.highlightDiffToggle}</span>
+                  </label>
+                )}
+              </div>
+              <ul className="diff-list">
+                {diffReport.summaryItems.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
             </div>
+          ) : (
+            cv.tailoringNotes?.trim() && (
+              <div>
+                <strong>{t.atsNotesLabel}</strong>
+                <span>{cv.tailoringNotes}</span>
+              </div>
+            )
           )}
         </div>
       )}
@@ -615,7 +689,15 @@ export default function TailoredCvWorkspace({
         >
           <header className="cv-preview__header">
             <h2 className="cv-preview__name">{cv.contact.fullName}</h2>
-            <p className="cv-preview__headline">{cv.contact.headline || cv.targetJobTitle}</p>
+            <p
+              className={
+                highlightDiff && diffReport.headlineChanged
+                  ? 'cv-preview__headline cv-diff-mark'
+                  : 'cv-preview__headline'
+              }
+            >
+              {cv.contact.headline || cv.targetJobTitle}
+            </p>
             <p className="cv-preview__contact">
               {[
                 cv.contact.location,
@@ -632,7 +714,9 @@ export default function TailoredCvWorkspace({
           {cv.summary && (
             <section className="cv-preview__section">
               <h3>{cv.headings.summary || t.summaryFallback}</h3>
-              <p>{cv.summary}</p>
+              <p className={highlightDiff && diffReport.summaryChanged ? 'cv-diff-mark' : undefined}>
+                {cv.summary}
+              </p>
             </section>
           )}
 
@@ -653,7 +737,16 @@ export default function TailoredCvWorkspace({
                   </div>
                   <ul>
                     {exp.highlights.filter(Boolean).map((b, bi) => (
-                      <li key={bi}>{b}</li>
+                      <li
+                        key={bi}
+                        className={
+                          highlightDiff && diffReport.changedExpBullets[idx]?.[bi]
+                            ? 'cv-diff-mark'
+                            : undefined
+                        }
+                      >
+                        {b}
+                      </li>
                     ))}
                   </ul>
                 </div>
