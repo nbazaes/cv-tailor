@@ -49,9 +49,62 @@ export interface MasterProfile {
   experience: WorkExperience[];
   education: EducationItem[];
   skills: string[];
+  learningSkills?: string[];
   certifications: string[];
   projects: ProjectItem[];
   languages: LanguageItem[];
+}
+
+export type KeywordTier = 'required' | 'preferred' | 'context';
+
+export interface ExtractedJobKeyword {
+  term: string;
+  tier: KeywordTier;
+  aliases?: string[];
+}
+
+export type WorkMode = 'remote' | 'hybrid' | 'onsite' | 'unspecified';
+
+export interface JobConstraints {
+  location?: string;
+  workMode?: WorkMode;
+  requiredCvLanguage?: string;
+  workAuthorization?: string;
+  educationOrExperience?: string;
+  isExpired?: boolean;
+  applyUrl?: string;
+}
+
+export interface AtsBreakdown {
+  score: number;
+  requiredMatched: string[];
+  requiredMissing: string[];
+  preferredMatched: string[];
+  preferredMissing: string[];
+  contextMentions: string[];
+}
+
+export interface SuggestedSkillBridge {
+  missingTerm: string;
+  tier: 'required' | 'preferred';
+  profileEvidence: string[];
+  reason: string;
+}
+
+export type SkillClaimLevel = 'proficient' | 'learning' | 'none';
+
+export interface SkillClaimItem {
+  skill: string;
+  level: 'proficient' | 'learning';
+}
+
+export interface JobAnalysisSnapshot {
+  jobHash: string;
+  language: string;
+  targetJobTitle: string;
+  targetCompany: string;
+  keywords: ExtractedJobKeyword[];
+  constraints: JobConstraints;
 }
 
 export interface SectionHeadings {
@@ -72,6 +125,10 @@ export interface TailoredCV {
   atsMatchScore: number;
   matchedKeywords: string[];
   missingKeywords: string[];
+  atsBreakdown?: AtsBreakdown;
+  jobConstraints?: JobConstraints;
+  suggestedBridges?: SuggestedSkillBridge[];
+  jobAnalysisSnapshot?: JobAnalysisSnapshot;
   tailoringNotes: string;
   headings: SectionHeadings;
   contact: ContactInfo;

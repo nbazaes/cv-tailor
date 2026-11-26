@@ -76,6 +76,7 @@ export const POST: APIRoute = async (context) => {
       jobUrl: existing.job_url || undefined,
       jobDescription: existing.job_description,
       onePage,
+      cachedSnapshot: existing.tailored_data?.jobAnalysisSnapshot || null,
       candidateAdditions: {
         claimedSkills,
         additionalContext,

@@ -2,12 +2,21 @@ import { GoogleGenAI, Type, type Schema } from '@google/genai';
 import { getServerEnv } from './env';
 import type { ParsedCvInput } from './cv-parser';
 import {
+  calculateDeterministicAtsBreakdown,
+  computeJobHash,
+  deduplicateJobKeywords,
+} from './ats-matcher';
+import {
   buildAtsOptimizerSystemInstruction,
   type CandidateAdditionsInput,
 } from './skills/resume-ats-optimizer';
 import {
   createEmptyMasterProfile,
+  type ExtractedJobKeyword,
+  type JobAnalysisSnapshot,
+  type JobConstraints,
   type MasterProfile,
+  type SkillClaimItem,
   type TailoredCV,
 } from '../types/cv';
 
@@ -84,6 +93,7 @@ const masterProfileSchema: Schema = {
     experience: { type: Type.ARRAY, items: experienceItemSchema },
     education: { type: Type.ARRAY, items: educationItemSchema },
     skills: { type: Type.ARRAY, items: { type: Type.STRING } },
+    learningSkills: { type: Type.ARRAY, items: { type: Type.STRING } },
     certifications: { type: Type.ARRAY, items: { type: Type.STRING } },
     projects: { type: Type.ARRAY, items: projectItemSchema },
     languages: { type: Type.ARRAY, items: languageItemSchema },
@@ -99,6 +109,49 @@ const masterProfileSchema: Schema = {
     'languages',
   ],
 };
+
+const jobAnalysisSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    language: { type: Type.STRING },
+    targetJobTitle: { type: Type.STRING },
+    targetCompany: { type: Type.STRING },
+    keywords: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          term: { type: Type.STRING },
+          tier: { type: Type.STRING, enum: ['required', 'preferred', 'context'] },
+          aliases: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+        required: ['term', 'tier', 'aliases'],
+      },
+    },
+    constraints: {
+      type: Type.OBJECT,
+      properties: {
+        location: { type: Type.STRING },
+        workMode: { type: Type.STRING, enum: ['remote', 'hybrid', 'onsite', 'unspecified'] },
+        requiredCvLanguage: { type: Type.STRING },
+        workAuthorization: { type: Type.STRING },
+        educationOrExperience: { type: Type.STRING },
+        isExpired: { type: Type.BOOLEAN },
+      },
+      required: [
+        'location',
+        'workMode',
+        'requiredCvLanguage',
+        'workAuthorization',
+        'educationOrExperience',
+        'isExpired',
+      ],
+    },
+  },
+  required: ['language', 'targetJobTitle', 'targetCompany', 'keywords', 'constraints'],
+};
+
+const jobAnalysisMemoryCache = new Map<string, JobAnalysisSnapshot>();
 
 const tailoredCvSchema: Schema = {
   type: Type.OBJECT,
@@ -137,6 +190,7 @@ const tailoredCvSchema: Schema = {
     experience: { type: Type.ARRAY, items: experienceItemSchema },
     education: { type: Type.ARRAY, items: educationItemSchema },
     skills: { type: Type.ARRAY, items: { type: Type.STRING } },
+    learningSkills: { type: Type.ARRAY, items: { type: Type.STRING } },
     certifications: { type: Type.ARRAY, items: { type: Type.STRING } },
     projects: { type: Type.ARRAY, items: projectItemSchema },
     languages: { type: Type.ARRAY, items: languageItemSchema },
@@ -195,6 +249,9 @@ function ensureIds(profile: MasterProfile): MasterProfile {
       highlights: Array.isArray(item.highlights) ? item.highlights.filter(Boolean) : [],
     })),
     skills: Array.isArray(profile.skills) ? Array.from(new Set(profile.skills.filter(Boolean))) : [],
+    learningSkills: Array.isArray(profile.learningSkills)
+      ? Array.from(new Set(profile.learningSkills.filter(Boolean)))
+      : [],
     certifications: Array.isArray(profile.certifications)
       ? Array.from(new Set(profile.certifications.filter(Boolean)))
       : [],
@@ -342,6 +399,86 @@ Return the updated MasterProfile JSON preserving all existing career facts and i
   });
 }
 
+export async function analyzeJobPosting(jobInput: {
+  jobTitle?: string;
+  companyName?: string;
+  jobDescription: string;
+  scraperHints?: Partial<JobConstraints>;
+  cachedSnapshot?: JobAnalysisSnapshot | null;
+}): Promise<JobAnalysisSnapshot> {
+  const jobHash = await computeJobHash(jobInput.jobDescription);
+
+  if (jobInput.cachedSnapshot && jobInput.cachedSnapshot.jobHash === jobHash) {
+    return jobInput.cachedSnapshot;
+  }
+
+  const memCached = jobAnalysisMemoryCache.get(jobHash);
+  if (memCached) {
+    return memCached;
+  }
+
+  const { ai, model } = await getGeminiClient();
+
+  const systemInstruction = `You are a deterministic Job Description parser. Extract structured requirements and practical constraints from the job posting.
+
+CRITICAL KEYWORD TIER CLASSIFICATION RULES:
+1. "required": Skills, technologies, or core competencies explicitly required under Qualifications / Requirements / Hard Skills / Must-Have, or essential to perform the primary responsibilities.
+2. "preferred": Skills explicitly listed under Nice-to-Have / Preferred / Bonus / Desirable / Plus, or phrased as "Exposure to...", "Interest in...", "Familiarity with... is a plus".
+3. "context": Tools or platforms mentioned ONLY to describe the company's or broader team's general technology ecosystem (e.g., "Our team operates across a diverse ecosystem including Informatica, Talend, dbt, Dataiku, Alteryx...") that are NOT requested as candidate qualifications. NEVER classify team-ecosystem examples as "required" or "preferred" unless they also appear in the candidate requirements/nice-to-have sections.
+4. Keep "term" concise (e.g. "Python", "SQL", "Power BI", "GCP", "Relational Databases", "ETL/ELT", "Agentic AI"). Do NOT include soft personality traits ("curiosity", "enjoys working with others") in keywords; keep technical/domain/methodological skills only. Include common exact synonyms in "aliases" (e.g. for "LLMs" -> ["Large Language Models"]).
+
+PRACTICAL CONSTRAINTS EXTRACTION RULES:
+- "location": Specific city/country required (e.g. "Porto / Lisbon, Portugal"), or "" if unrestricted worldwide.
+- "workMode": "hybrid", "onsite", "remote", or "unspecified" based on the body text (note: job board headers sometimes say remote while the text specifies "Hybrid Work Policy" or "distributed across Porto and Lisbon" — always trust the body text!).
+- "requiredCvLanguage": ISO code like "en" or "es" ONLY if the job explicitly states CVs must be submitted in a specific language (e.g. "We will only consider CVs in English" -> "en"), otherwise "".
+- "workAuthorization": Visa/relocation/residency requirement if stated, otherwise "".
+- "educationOrExperience": Degree or years of experience required if stated, otherwise "".
+- "isExpired": true ONLY if the text explicitly states the position is closed/filled/no longer accepting applications.`;
+
+  const prompt = `${jobInput.jobTitle ? `Provided Title: ${jobInput.jobTitle}\n` : ''}${jobInput.companyName ? `Provided Company: ${jobInput.companyName}\n` : ''}JOB DESCRIPTION:\n${jobInput.jobDescription}`;
+
+  const response = await ai.models.generateContent({
+    model,
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    config: {
+      systemInstruction,
+      responseMimeType: 'application/json',
+      responseSchema: jobAnalysisSchema,
+      temperature: 0,
+    },
+  });
+
+  const rawText = response.text;
+  if (!rawText) {
+    throw new Error('Gemini returned an empty response while analyzing the job posting.');
+  }
+
+  const parsed = JSON.parse(rawText) as {
+    language: string;
+    targetJobTitle: string;
+    targetCompany: string;
+    keywords: ExtractedJobKeyword[];
+    constraints: JobConstraints;
+  };
+
+  const snapshot: JobAnalysisSnapshot = {
+    jobHash,
+    language: parsed.language || 'en',
+    targetJobTitle: parsed.targetJobTitle || jobInput.jobTitle || '',
+    targetCompany: parsed.targetCompany || jobInput.companyName || '',
+    keywords: deduplicateJobKeywords(parsed.keywords || []),
+    constraints: {
+      ...parsed.constraints,
+      ...(jobInput.scraperHints?.isExpired ? { isExpired: true } : {}),
+      ...(jobInput.scraperHints?.applyUrl ? { applyUrl: jobInput.scraperHints.applyUrl } : {}),
+      location: parsed.constraints?.location || jobInput.scraperHints?.location || '',
+    },
+  };
+
+  jobAnalysisMemoryCache.set(jobHash, snapshot);
+  return snapshot;
+}
+
 export async function generateTailoredCV(
   masterProfile: MasterProfile,
   jobInput: {
@@ -351,15 +488,39 @@ export async function generateTailoredCV(
     jobDescription: string;
     onePage?: boolean;
     candidateAdditions?: CandidateAdditionsInput;
+    skillClaims?: SkillClaimItem[];
+    scraperHints?: Partial<JobConstraints>;
+    cachedSnapshot?: JobAnalysisSnapshot | null;
   }
 ): Promise<TailoredCV> {
-  const { ai, model } = await getGeminiClient();
+  const [{ ai, model }, jobSnapshot] = await Promise.all([
+    getGeminiClient(),
+    analyzeJobPosting({
+      jobTitle: jobInput.jobTitle,
+      companyName: jobInput.companyName,
+      jobDescription: jobInput.jobDescription,
+      scraperHints: jobInput.scraperHints,
+      cachedSnapshot: jobInput.cachedSnapshot,
+    }),
+  ]);
+
   const onePage = Boolean(jobInput.onePage);
   const claimedSkills = (jobInput.candidateAdditions?.claimedSkills || [])
     .map((s) => s.trim())
     .filter(Boolean);
+  const learningClaims = (jobInput.skillClaims || [])
+    .filter((c) => c.level === 'learning')
+    .map((c) => c.skill.trim())
+    .filter(Boolean);
   const additionalContext = jobInput.candidateAdditions?.additionalContext?.trim() || '';
-  const hasCandidateAdditions = claimedSkills.length > 0 || Boolean(additionalContext);
+  const hasCandidateAdditions =
+    claimedSkills.length > 0 || learningClaims.length > 0 || Boolean(additionalContext);
+
+  const preBreakdown = calculateDeterministicAtsBreakdown({
+    keywords: jobSnapshot.keywords,
+    masterProfile,
+    claims: jobInput.skillClaims,
+  });
 
   const systemInstruction = buildAtsOptimizerSystemInstruction({
     onePage,
@@ -367,20 +528,30 @@ export async function generateTailoredCV(
   });
 
   const additionsPromptSection = hasCandidateAdditions
-    ? `\nCANDIDATE-CONFIRMED ADDITIONS (previously flagged as missing, now explicitly verified by the candidate):
-${claimedSkills.length > 0 ? `- Confirmed Skills Possessed by Candidate: ${claimedSkills.join(', ')}\n` : ''}${additionalContext ? `- Candidate's Additional Experience / Context: ${additionalContext}\n` : ''}`
+    ? `\nCANDIDATE-CONFIRMED ADDITIONS (verified by the candidate):
+${claimedSkills.length > 0 ? `- Proficient Skills Confirmed by Candidate: ${claimedSkills.join(', ')}\n` : ''}${learningClaims.length > 0 ? `- Foundational / Currently Learning Skills (phrase honestly as "Basic knowledge / Familiarity with...", never as expert): ${learningClaims.join(', ')}\n` : ''}${additionalContext ? `- Candidate's Additional Experience / Context: ${additionalContext}\n` : ''}`
     : '';
+
+  const structuredKeywordsSection = `
+STRUCTURED JOB KEYWORD ANALYSIS (pre-verified — use ONLY matched keywords in the CV):
+- Required Matched: ${preBreakdown.requiredMatched.join(', ') || '(none)'}
+- Preferred Matched: ${preBreakdown.preferredMatched.join(', ') || '(none)'}
+- Required Missing (DO NOT include in CV): ${preBreakdown.requiredMissing.join(', ') || '(none)'}
+- Preferred Missing (DO NOT include in CV): ${preBreakdown.preferredMissing.join(', ') || '(none)'}
+- Team Ecosystem Context Only (informational, NOT required): ${preBreakdown.contextMentions.join(', ') || '(none)'}
+- Target CV Language: ${jobSnapshot.language}`;
 
   const prompt = `CANDIDATE MASTER PROFILE JSON:
 ${JSON.stringify(masterProfile, null, 2)}
-${additionsPromptSection}
+${additionsPromptSection}${structuredKeywordsSection}
+
 TARGET JOB DETAILS:
-${jobInput.jobTitle ? `Provided Title: ${jobInput.jobTitle}\n` : ''}${jobInput.companyName ? `Provided Company: ${jobInput.companyName}\n` : ''}${jobInput.jobUrl ? `Job URL: ${jobInput.jobUrl}\n` : ''}Requested Format: ${onePage ? 'STRICT ONE-PAGE ATS CV (curate & condense to fit 1 single page)' : 'Standard ATS-proof CV'}
+${jobInput.jobTitle || jobSnapshot.targetJobTitle ? `Provided Title: ${jobInput.jobTitle || jobSnapshot.targetJobTitle}\n` : ''}${jobInput.companyName || jobSnapshot.targetCompany ? `Provided Company: ${jobInput.companyName || jobSnapshot.targetCompany}\n` : ''}${jobInput.jobUrl ? `Job URL: ${jobInput.jobUrl}\n` : ''}Requested Format: ${onePage ? 'STRICT ONE-PAGE ATS CV (curate & condense to fit 1 single page)' : 'Standard ATS-proof CV'}
 
 JOB DESCRIPTION:
 ${jobInput.jobDescription}
 
-Apply the resume-ats-optimizer checklist, keyword extraction, match scoring, and keyword placement strategy to generate the tailored ATS-proof CV JSON now.`;
+Apply the resume-ats-optimizer checklist and keyword placement strategy to generate the tailored ATS-proof CV JSON now.`;
 
   const response = await ai.models.generateContent({
     model,
@@ -389,7 +560,7 @@ Apply the resume-ats-optimizer checklist, keyword extraction, match scoring, and
       systemInstruction,
       responseMimeType: 'application/json',
       responseSchema: tailoredCvSchema,
-      temperature: 0.25,
+      temperature: 0.2,
     },
   });
 
@@ -399,8 +570,26 @@ Apply the resume-ats-optimizer checklist, keyword extraction, match scoring, and
   }
 
   const parsed = JSON.parse(rawText) as TailoredCV;
+
+  // Deterministic code-computed score and keyword lists (overrides any LLM-guessed numbers)
+  const finalBreakdown = calculateDeterministicAtsBreakdown({
+    keywords: jobSnapshot.keywords,
+    masterProfile,
+    tailoredCv: parsed,
+    claims: jobInput.skillClaims,
+  });
+
   return {
     ...parsed,
+    language: jobSnapshot.language || parsed.language || 'en',
+    targetJobTitle: parsed.targetJobTitle || jobSnapshot.targetJobTitle || jobInput.jobTitle || '',
+    targetCompany: parsed.targetCompany || jobSnapshot.targetCompany || jobInput.companyName || '',
     onePage,
+    atsMatchScore: finalBreakdown.score,
+    matchedKeywords: [...finalBreakdown.requiredMatched, ...finalBreakdown.preferredMatched],
+    missingKeywords: [...finalBreakdown.requiredMissing, ...finalBreakdown.preferredMissing],
+    atsBreakdown: finalBreakdown,
+    jobConstraints: jobSnapshot.constraints,
+    jobAnalysisSnapshot: jobSnapshot,
   };
 }

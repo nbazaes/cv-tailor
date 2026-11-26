@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { calculateDeterministicAtsBreakdown } from '../../../../lib/ats-matcher';
 import { generateAtsPdf } from '../../../../lib/exporters/pdf-generator';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../../lib/exporters/docx-generator';
 import { getMessages, resolveRequestLocale } from '../../../../lib/i18n';
@@ -9,6 +10,7 @@ import {
 } from '../../../../lib/r2';
 import {
   deleteTailoredCvRecord,
+  getOrCreateProfile,
   getTailoredCvById,
   updateTailoredCvData,
 } from '../../../../lib/supabase';
@@ -70,12 +72,32 @@ export const PUT: APIRoute = async (context) => {
       });
     }
 
+    let nextTailoredData: TailoredCV = body.tailoredData;
+    const snapshot =
+      nextTailoredData.jobAnalysisSnapshot || existing.tailored_data?.jobAnalysisSnapshot;
+    if (snapshot?.keywords?.length) {
+      const profileRow = await getOrCreateProfile(userId);
+      const recomputed = calculateDeterministicAtsBreakdown({
+        keywords: snapshot.keywords,
+        masterProfile: profileRow.profile_data,
+        tailoredCv: nextTailoredData,
+      });
+      nextTailoredData = {
+        ...nextTailoredData,
+        jobAnalysisSnapshot: snapshot,
+        atsBreakdown: recomputed,
+        atsMatchScore: recomputed.score,
+        matchedKeywords: [...recomputed.requiredMatched, ...recomputed.preferredMatched],
+        missingKeywords: [...recomputed.requiredMissing, ...recomputed.preferredMissing],
+      };
+    }
+
     const pdfKey = existing.pdf_r2_key || buildTailoredR2Key(userId, id, 'pdf');
     const docxKey = existing.docx_r2_key || buildTailoredR2Key(userId, id, 'docx');
 
     const [pdfBytes, docxBytes] = await Promise.all([
-      generateAtsPdf(body.tailoredData),
-      Promise.resolve(generateAtsDocx(body.tailoredData)),
+      generateAtsPdf(nextTailoredData),
+      Promise.resolve(generateAtsDocx(nextTailoredData)),
     ]);
 
     await Promise.all([
@@ -83,7 +105,7 @@ export const PUT: APIRoute = async (context) => {
       putUserObject(userId, docxKey, docxBytes, DOCX_MIMETYPE),
     ]);
 
-    const updated = await updateTailoredCvData(userId, id, body.tailoredData, {
+    const updated = await updateTailoredCvData(userId, id, nextTailoredData, {
       pdfR2Key: pdfKey,
       docxR2Key: docxKey,
     });

@@ -1,0 +1,254 @@
+import type {
+  AtsBreakdown,
+  ExtractedJobKeyword,
+  KeywordTier,
+  MasterProfile,
+  SkillClaimItem,
+  TailoredCV,
+} from '../types/cv';
+
+const TIER_PRIORITY: Record<KeywordTier, number> = {
+  required: 3,
+  preferred: 2,
+  context: 1,
+};
+
+/**
+ * Strictly truthful technical alias groups (never equates distinct cloud vendors or distinct tools).
+ */
+const CANONICAL_EQUIVALENTS: ReadonlyArray<ReadonlyArray<string>> = [
+  ['postgresql', 'postgres', 'postgressql'],
+  ['relational databases', 'relational database', 'mysql', 'postgresql', 'postgres', 'postgressql', 'supabase', 'mariadb', 'sqlite', 'sql server'],
+  ['apis', 'api', 'rest api', 'rest apis', 'restful apis', 'django (rest api)', 'django rest api'],
+  ['llms', 'llm', 'large language models', 'large language model'],
+  ['generative ai', 'genai', 'gen ai'],
+  ['git', 'version control'],
+  ['ci/cd', 'github actions', 'gitlab ci', 'continuous integration'],
+  ['linux', 'gnu/linux', 'linux/gnu'],
+  ['javascript', 'js', 'ecmascript'],
+  ['typescript', 'ts'],
+  ['nodejs', 'node.js', 'node'],
+  ['power bi', 'powerbi', 'microsoft power bi'],
+  ['etl/elt', 'etl', 'elt'],
+];
+
+export function normalizeSkillToken(raw: string): string {
+  return raw
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export async function computeJobHash(jobDescription: string): Promise<string> {
+  const normalized = jobDescription.replace(/\s+/g, ' ').trim().toLowerCase();
+  const bytes = new TextEncoder().encode(normalized);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function containsWholeTerm(haystackNormalized: string, candidateTerm: string): boolean {
+  const needle = normalizeSkillToken(candidateTerm);
+  if (!needle) return false;
+
+  // Short tokens (e.g., "c", "r", "go", "ai", "bi", "sql", "gcp", "aws", "dbt") require strict non-word boundaries
+  const pattern = new RegExp(`(?:^|[^a-z0-9+#])${escapeRegExp(needle)}(?:$|[^a-z0-9+#])`, 'i');
+  return pattern.test(haystackNormalized);
+}
+
+function expandSearchVariants(kw: ExtractedJobKeyword): string[] {
+  const variants = new Set<string>();
+  const base = normalizeSkillToken(kw.term);
+  if (base) variants.add(base);
+
+  for (const alias of kw.aliases || []) {
+    const norm = normalizeSkillToken(alias);
+    if (norm) variants.add(norm);
+  }
+
+  for (const group of CANONICAL_EQUIVALENTS) {
+    if (group.some((item) => variants.has(normalizeSkillToken(item)))) {
+      for (const member of group) {
+        variants.add(normalizeSkillToken(member));
+      }
+    }
+  }
+
+  return Array.from(variants);
+}
+
+export function deduplicateJobKeywords(keywords: ExtractedJobKeyword[]): ExtractedJobKeyword[] {
+  const byKey = new Map<string, ExtractedJobKeyword>();
+
+  for (const item of keywords || []) {
+    const cleanTerm = item.term?.trim();
+    if (!cleanTerm) continue;
+    const key = normalizeSkillToken(cleanTerm);
+    if (!key) continue;
+
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, {
+        term: cleanTerm,
+        tier: item.tier,
+        aliases: item.aliases?.filter(Boolean) || [],
+      });
+      continue;
+    }
+
+    const winningTier =
+      TIER_PRIORITY[item.tier] > TIER_PRIORITY[existing.tier] ? item.tier : existing.tier;
+    const mergedAliases = Array.from(
+      new Set([...(existing.aliases || []), ...(item.aliases || [])].filter(Boolean))
+    );
+    byKey.set(key, {
+      term: existing.term,
+      tier: winningTier,
+      aliases: mergedAliases,
+    });
+  }
+
+  return Array.from(byKey.values());
+}
+
+function buildProficientCorpus(
+  profile: MasterProfile | null | undefined,
+  tailoredCv?: Partial<TailoredCV> | null,
+  claims?: SkillClaimItem[]
+): string {
+  const segments: string[] = [];
+
+  if (profile) {
+    segments.push(
+      profile.contact?.headline || '',
+      profile.summary || '',
+      ...(profile.skills || []),
+      ...(profile.certifications || []),
+      ...(profile.languages || []).map((l) => `${l.language} ${l.proficiency}`),
+      ...(profile.experience || []).flatMap((e) => [e.role, e.company, ...(e.highlights || [])]),
+      ...(profile.projects || []).flatMap((p) => [p.name, p.role, ...(p.highlights || [])]),
+      ...(profile.education || []).flatMap((ed) => [ed.degree, ed.field, ed.details])
+    );
+  }
+
+  if (tailoredCv) {
+    segments.push(...(tailoredCv.skills || []));
+  }
+
+  for (const claim of claims || []) {
+    if (claim.level === 'proficient') {
+      segments.push(claim.skill);
+    }
+  }
+
+  return normalizeSkillToken(segments.filter(Boolean).join(' | '));
+}
+
+function buildLearningCorpus(
+  profile: MasterProfile | null | undefined,
+  claims?: SkillClaimItem[]
+): string {
+  const segments: string[] = [...(profile?.learningSkills || [])];
+  for (const claim of claims || []) {
+    if (claim.level === 'learning') {
+      segments.push(claim.skill);
+    }
+  }
+  return normalizeSkillToken(segments.filter(Boolean).join(' | '));
+}
+
+/**
+ * Deterministic, explainable ATS match calculation:
+ * - `context` ecosystem mentions never penalize the score and never appear as missing gaps.
+ * - When both `required` and `preferred` exist: 75% weight on `required`, 25% weight on `preferred`.
+ * - Skills at `learning` level receive full credit on `preferred` ("Nice to have / familiarity") and 0.6 credit on `required`.
+ */
+export function calculateDeterministicAtsBreakdown(params: {
+  keywords: ExtractedJobKeyword[];
+  masterProfile?: MasterProfile | null;
+  tailoredCv?: Partial<TailoredCV> | null;
+  claims?: SkillClaimItem[];
+}): AtsBreakdown {
+  const deduped = deduplicateJobKeywords(params.keywords);
+  const proficientCorpus = buildProficientCorpus(
+    params.masterProfile,
+    params.tailoredCv,
+    params.claims
+  );
+  const learningCorpus = buildLearningCorpus(params.masterProfile, params.claims);
+
+  const requiredMatched: string[] = [];
+  const requiredMissing: string[] = [];
+  const preferredMatched: string[] = [];
+  const preferredMissing: string[] = [];
+  const contextMentions: string[] = [];
+
+  let requiredPoints = 0;
+  let requiredTotal = 0;
+  let preferredPoints = 0;
+  let preferredTotal = 0;
+
+  for (const kw of deduped) {
+    if (kw.tier === 'context') {
+      contextMentions.push(kw.term);
+      continue;
+    }
+
+    const variants = expandSearchVariants(kw);
+    const isProficient = variants.some((v) => containsWholeTerm(proficientCorpus, v));
+    const isLearning =
+      !isProficient &&
+      Boolean(learningCorpus) &&
+      variants.some((v) => containsWholeTerm(learningCorpus, v));
+
+    if (kw.tier === 'required') {
+      requiredTotal += 1;
+      if (isProficient) {
+        requiredPoints += 1;
+        requiredMatched.push(kw.term);
+      } else if (isLearning) {
+        requiredPoints += 0.6;
+        requiredMatched.push(kw.term);
+      } else {
+        requiredMissing.push(kw.term);
+      }
+    } else if (kw.tier === 'preferred') {
+      preferredTotal += 1;
+      if (isProficient || isLearning) {
+        preferredPoints += 1;
+        preferredMatched.push(kw.term);
+      } else {
+        preferredMissing.push(kw.term);
+      }
+    }
+  }
+
+  let score = 100;
+  if (requiredTotal > 0 && preferredTotal > 0) {
+    const reqRatio = requiredPoints / requiredTotal;
+    const prefRatio = preferredPoints / preferredTotal;
+    score = Math.round((reqRatio * 0.75 + prefRatio * 0.25) * 100);
+  } else if (requiredTotal > 0) {
+    score = Math.round((requiredPoints / requiredTotal) * 100);
+  } else if (preferredTotal > 0) {
+    score = Math.round((preferredPoints / preferredTotal) * 100);
+  }
+
+  score = Math.max(0, Math.min(100, score));
+
+  return {
+    score,
+    requiredMatched,
+    requiredMissing,
+    preferredMatched,
+    preferredMissing,
+    contextMentions,
+  };
+}
