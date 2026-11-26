@@ -1,0 +1,620 @@
+import { useEffect, useState } from 'react';
+import { getMessages, type Locale } from '../lib/i18n';
+import type { TailoredCV } from '../types/cv';
+
+interface Props {
+  tailoredId: string;
+  initialData: TailoredCV;
+  locale?: Locale;
+}
+
+export default function TailoredCvWorkspace({
+  tailoredId,
+  initialData,
+  locale = 'en',
+}: Props) {
+  const t = getMessages(locale).workspace;
+
+  const [cv, setCv] = useState<TailoredCV>(initialData);
+  const [skillsText, setSkillsText] = useState(initialData.skills.join(', '));
+  const [saving, setSaving] = useState(false);
+  const [refining, setRefining] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Missing-skills & forgotten-experience AI refinement prompt state
+  const [selectedMissingSkills, setSelectedMissingSkills] = useState<string[]>([]);
+  const [additionalContext, setAdditionalContext] = useState('');
+  const [saveToProfile, setSaveToProfile] = useState(true);
+  const [gapPromptExpanded, setGapPromptExpanded] = useState(
+    Boolean(initialData.missingKeywords && initialData.missingKeywords.length > 0)
+  );
+  const [gapError, setGapError] = useState('');
+
+  const cvIsSpanish = Boolean(cv.language?.toLowerCase().startsWith('es'));
+  const presentLabel = cvIsSpanish ? 'Actualidad' : 'Present';
+  const degreeSeparator = cvIsSpanish ? ' en ' : ' in ';
+
+  const clampedScore = Math.max(0, Math.min(100, Math.round(cv.atsMatchScore || 0)));
+  const [meterPercent, setMeterPercent] = useState(0);
+
+  useEffect(() => {
+    const frameId = window.requestAnimationFrame(() => {
+      setMeterPercent(clampedScore);
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [clampedScore]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [dirty]);
+
+  const markDirty = (updater: (prev: TailoredCV) => TailoredCV) => {
+    setCv(updater);
+    setDirty(true);
+    setStatusMsg('');
+  };
+
+  const toggleMissingSkill = (skill: string) => {
+    setGapError('');
+    setSelectedMissingSkills((prev) =>
+      prev.includes(skill) ? prev.filter((item) => item !== skill) : [...prev, skill]
+    );
+  };
+
+  const handleRefineMissing = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setGapError('');
+    setErrorMsg('');
+
+    if (selectedMissingSkills.length === 0 && !additionalContext.trim()) {
+      setGapError(t.gapValidationError);
+      return;
+    }
+
+    const previousScore = cv.atsMatchScore;
+    setRefining(true);
+    setStatusMsg(t.gapSubmittingBtn);
+
+    try {
+      const res = await fetch(`/api/tailor/${tailoredId}/refine`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          claimedSkills: selectedMissingSkills,
+          additionalContext: additionalContext.trim(),
+          saveToProfile,
+          onePage: Boolean(cv.onePage),
+        }),
+      });
+      const data = (await res.json()) as {
+        record?: { tailored_data: TailoredCV };
+        profileUpdated?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.record) {
+        throw new Error(data.error || t.saveFailed);
+      }
+
+      const nextCv = data.record.tailored_data;
+      setCv(nextCv);
+      setSkillsText((nextCv.skills || []).join(', '));
+      setSelectedMissingSkills([]);
+      setAdditionalContext('');
+      setDirty(false);
+      if (!nextCv.missingKeywords || nextCv.missingKeywords.length === 0) {
+        setGapPromptExpanded(false);
+      }
+      setStatusMsg(
+        data.profileUpdated
+          ? t.gapSuccessWithProfile(previousScore, nextCv.atsMatchScore)
+          : t.gapSuccessCvOnly(previousScore, nextCv.atsMatchScore)
+      );
+    } catch (err) {
+      setGapError(err instanceof Error ? err.message : t.saveFailed);
+      setStatusMsg('');
+    } finally {
+      setRefining(false);
+    }
+  };
+
+  const saveChanges = async (): Promise<boolean> => {
+    setSaving(true);
+    setErrorMsg('');
+    setStatusMsg(t.regeneratingStatus);
+
+    const updatedPayload: TailoredCV = {
+      ...cv,
+      skills: skillsText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
+
+    try {
+      const res = await fetch(`/api/tailor/${tailoredId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tailoredData: updatedPayload }),
+      });
+      const data = (await res.json()) as {
+        record: { tailored_data: TailoredCV };
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || t.saveFailed);
+      }
+      setCv(data.record.tailored_data);
+      setDirty(false);
+      setStatusMsg(t.savedStatus);
+      return true;
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t.saveFailed);
+      setStatusMsg('');
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDownload = async (format: 'pdf' | 'docx') => {
+    if (dirty) {
+      const ok = await saveChanges();
+      if (!ok) return;
+    }
+    window.location.href = `/api/tailor/${tailoredId}/download?format=${format}`;
+  };
+
+  const busy = saving || refining;
+  const hasMissingKeywords = Boolean(cv.missingKeywords && cv.missingKeywords.length > 0);
+  const showGapPanel = hasMissingKeywords || gapPromptExpanded;
+
+  return (
+    <div className="workspace-stack">
+      <div className="export-bar">
+        <div className="export-bar__meta">
+          <span className={clampedScore >= 80 ? 'badge badge--ready' : 'badge'}>
+            {t.atsMatch} <strong className="num">{clampedScore}%</strong>
+          </span>
+          {cv.onePage && <span className="badge">{t.onePageBadge}</span>}
+          <span className="export-bar__role">
+            {cv.targetJobTitle}
+            {cv.targetCompany ? `, ${cv.targetCompany}` : ''}
+          </span>
+        </div>
+
+        <div className="export-bar__actions">
+          {!showGapPanel && (
+            <button
+              type="button"
+              className="btn btn--quiet"
+              disabled={busy}
+              onClick={() => setGapPromptExpanded(true)}
+            >
+              {t.gapOpenExtraBtn}
+            </button>
+          )}
+          {dirty && (
+            <button
+              type="button"
+              className="btn btn--quiet"
+              disabled={busy}
+              onClick={() => void saveChanges()}
+            >
+              {saving ? t.savingBtn : t.saveEditsBtn}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn--quiet"
+            disabled={busy}
+            onClick={() => void handleDownload('docx')}
+          >
+            {t.downloadDocx}
+          </button>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={busy}
+            onClick={() => void handleDownload('pdf')}
+          >
+            {t.downloadPdf}
+          </button>
+        </div>
+
+        <div className="ats-scan-box">
+          <div className="ats-scan-box__head">
+            <span className="ats-scan-box__score">
+              {t.atsMatch}: <strong className="num">{clampedScore}%</strong>
+            </span>
+            <span className="num">{t.atsTargetHint}</span>
+          </div>
+          <div
+            className="ats-meter"
+            role="progressbar"
+            aria-label={t.atsMeterAria}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={clampedScore}
+          >
+            <div
+              className={
+                clampedScore >= 80
+                  ? 'ats-meter__fill ats-meter__fill--strong'
+                  : 'ats-meter__fill'
+              }
+              style={{ transform: `scaleX(${meterPercent / 100})` }}
+            />
+            <span className="ats-meter__tick" aria-hidden="true" />
+          </div>
+          <div className="ats-scan-box__scale num" aria-hidden="true">
+            <span>0%</span>
+            <span>80%</span>
+            <span>100%</span>
+          </div>
+        </div>
+      </div>
+
+      {(statusMsg || errorMsg) && (
+        <p
+          className={errorMsg ? 'field-help field-help--error' : 'field-help'}
+          role="status"
+          aria-live="polite"
+        >
+          {errorMsg || statusMsg}
+        </p>
+      )}
+
+      {(cv.matchedKeywords?.length > 0 ||
+        hasMissingKeywords ||
+        Boolean(cv.tailoringNotes?.trim())) && (
+        <div className="keywords-strip">
+          {cv.matchedKeywords?.length > 0 && (
+            <div>
+              <strong>{t.matchedLabel}</strong>
+              <span>{cv.matchedKeywords.join(', ')}</span>
+            </div>
+          )}
+          {hasMissingKeywords && (
+            <div>
+              <strong>{t.missingLabel}</strong>
+              <span>{cv.missingKeywords.join(', ')}</span>
+            </div>
+          )}
+          {cv.tailoringNotes?.trim() && (
+            <div>
+              <strong>{t.atsNotesLabel}</strong>
+              <span>{cv.tailoringNotes}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {showGapPanel && (
+        <form className="entry" onSubmit={handleRefineMissing} noValidate>
+          <div className="entry__head">
+            <span className="entry__title">{t.gapCardTitle}</span>
+            <span className="num entry__tag">{t.gapCardTag}</span>
+          </div>
+
+          <div className="notebook gap-panel__body">
+            <p className="panel-copy">{t.gapPromptLead}</p>
+
+            <div className="honesty-tip" role="note">
+              <svg
+                className="honesty-tip__icon"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 18h6" />
+                <path d="M10 22h4" />
+                <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z" />
+              </svg>
+              <span>{t.gapHonestyTip}</span>
+            </div>
+
+            {hasMissingKeywords && (
+              <div className="chip-group" role="group" aria-label={t.gapSelectAria}>
+                {cv.missingKeywords.map((skill) => {
+                  const selected = selectedMissingSkills.includes(skill);
+                  return (
+                    <button
+                      key={skill}
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={busy}
+                      className={selected ? 'chip-btn is-selected' : 'chip-btn'}
+                      onClick={() => toggleMissingSkill(skill)}
+                    >
+                      {selected ? `✓ ${skill}` : `+ ${skill}`}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="field-box field-box--area">
+              <label htmlFor="te-gap-context">{t.gapContextLabel}</label>
+              <textarea
+                id="te-gap-context"
+                rows={3}
+                disabled={busy}
+                placeholder={t.gapContextPlaceholder}
+                value={additionalContext}
+                onChange={(e) => {
+                  setAdditionalContext(e.target.value);
+                  if (gapError) setGapError('');
+                }}
+              />
+            </div>
+
+            <div className="option-row">
+              <label className="check-inline">
+                <input
+                  type="checkbox"
+                  checked={saveToProfile}
+                  disabled={busy}
+                  onChange={(e) => setSaveToProfile(e.target.checked)}
+                />
+                <span>{t.gapSaveToProfile}</span>
+              </label>
+
+              {gapError && (
+                <span className="field-help field-help--error" role="alert">
+                  {gapError}
+                </span>
+              )}
+            </div>
+
+            <div className="section-bar__actions">
+              <button type="submit" className="btn btn--primary" disabled={busy}>
+                {refining ? t.gapSubmittingBtn : t.gapSubmitBtn}
+              </button>
+              {!hasMissingKeywords && (
+                <button
+                  type="button"
+                  className="btn btn--quiet"
+                  disabled={busy}
+                  onClick={() => setGapPromptExpanded(false)}
+                >
+                  {t.gapHideBtn}
+                </button>
+              )}
+            </div>
+          </div>
+        </form>
+      )}
+
+      <div className="tailor-split">
+        <div className="tailor-editor">
+          <div className="section-bar">
+            <h2>{t.quickEditHeading}</h2>
+            <label className="check-inline">
+              <input
+                type="checkbox"
+                checked={Boolean(cv.onePage)}
+                disabled={busy}
+                onChange={(e) =>
+                  markDirty((prev) => ({
+                    ...prev,
+                    onePage: e.target.checked,
+                  }))
+                }
+              />
+              <span>{t.onePageToggle}</span>
+            </label>
+          </div>
+          <div className="field-box">
+            <label htmlFor="te-headline">{t.tailoredHeadline}</label>
+            <input
+              id="te-headline"
+              type="text"
+              value={cv.contact.headline}
+              onChange={(e) =>
+                markDirty((prev) => ({
+                  ...prev,
+                  contact: { ...prev.contact, headline: e.target.value },
+                }))
+              }
+            />
+          </div>
+
+          <div className="field-box field-box--area">
+            <label htmlFor="te-summary">{cv.headings.summary || t.summaryFallback}</label>
+            <textarea
+              id="te-summary"
+              rows={5}
+              value={cv.summary}
+              onChange={(e) => markDirty((prev) => ({ ...prev, summary: e.target.value }))}
+            />
+          </div>
+
+          <div className="field-box field-box--area">
+            <label htmlFor="te-skills">
+              {cv.headings.skills || t.skillsFallback} ({t.commaSeparated})
+            </label>
+            <textarea
+              id="te-skills"
+              rows={3}
+              value={skillsText}
+              onChange={(e) => {
+                setSkillsText(e.target.value);
+                setDirty(true);
+              }}
+            />
+          </div>
+
+          <h3>
+            {cv.headings.experience || t.experienceFallback} {t.bulletsSuffix}
+          </h3>
+          <div className="ruled record-blocks">
+            {cv.experience.map((exp, idx) => (
+              <div key={exp.id || idx} className="record-block">
+                <p className="record-block__title">
+                  <strong>{exp.role}</strong>
+                  {exp.company ? `, ${exp.company}` : ''}
+                </p>
+                <div className="field-box field-box--area">
+                  <label htmlFor={`te-exp-${idx}`}>{t.bulletsPerLine}</label>
+                  <textarea
+                    id={`te-exp-${idx}`}
+                    rows={5}
+                    value={exp.highlights.join('\n')}
+                    onChange={(e) =>
+                      markDirty((prev) => ({
+                        ...prev,
+                        experience: prev.experience.map((item, i) =>
+                          i === idx ? { ...item, highlights: e.target.value.split('\n') } : item
+                        ),
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <aside
+          className={cv.onePage ? 'sheet cv-preview cv-preview--one-page' : 'sheet cv-preview'}
+          aria-label={t.previewAria}
+        >
+          <header className="cv-preview__header">
+            <h2 className="cv-preview__name">{cv.contact.fullName}</h2>
+            <p className="cv-preview__headline">{cv.contact.headline || cv.targetJobTitle}</p>
+            <p className="cv-preview__contact">
+              {[
+                cv.contact.location,
+                cv.contact.email,
+                cv.contact.phone,
+                cv.contact.linkedinUrl,
+                cv.contact.portfolioUrl,
+              ]
+                .filter(Boolean)
+                .join(' | ')}
+            </p>
+          </header>
+
+          {cv.summary && (
+            <section className="cv-preview__section">
+              <h3>{cv.headings.summary || t.summaryFallback}</h3>
+              <p>{cv.summary}</p>
+            </section>
+          )}
+
+          {cv.experience.length > 0 && (
+            <section className="cv-preview__section">
+              <h3>{cv.headings.experience || t.experienceFallback}</h3>
+              {cv.experience.map((exp, idx) => (
+                <div key={exp.id || idx} className="cv-preview__item">
+                  <div className="cv-preview__item-head">
+                    <strong>
+                      {[exp.role, exp.company].filter(Boolean).join(', ')}
+                    </strong>
+                    <span className="num">
+                      {[exp.startDate, exp.current ? presentLabel : exp.endDate]
+                        .filter(Boolean)
+                        .join(' - ')}
+                    </span>
+                  </div>
+                  <ul>
+                    {exp.highlights.filter(Boolean).map((b, bi) => (
+                      <li key={bi}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {cv.projects?.length > 0 && (
+            <section className="cv-preview__section">
+              <h3>{cv.headings.projects || t.projectsFallback}</h3>
+              {cv.projects.map((prj, idx) => (
+                <div key={prj.id || idx} className="cv-preview__item">
+                  <div className="cv-preview__item-head">
+                    <strong>{[prj.name, prj.role].filter(Boolean).join(', ')}</strong>
+                    {prj.url && <span className="num">{prj.url}</span>}
+                  </div>
+                  {prj.highlights?.filter(Boolean).length > 0 && (
+                    <ul>
+                      {prj.highlights.filter(Boolean).map((b, bi) => (
+                        <li key={bi}>{b}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
+
+          {cv.education.length > 0 && (
+            <section className="cv-preview__section">
+              <h3>{cv.headings.education || t.educationFallback}</h3>
+              {cv.education.map((edu, idx) => (
+                <div key={edu.id || idx} className="cv-preview__item">
+                  <div className="cv-preview__item-head">
+                    <strong>
+                      {[
+                        [edu.degree, edu.field].filter(Boolean).join(degreeSeparator),
+                        edu.institution,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </strong>
+                    <span className="num">
+                      {[edu.startDate, edu.endDate].filter(Boolean).join(' - ')}
+                    </span>
+                  </div>
+                  {edu.details && <p>{edu.details}</p>}
+                </div>
+              ))}
+            </section>
+          )}
+
+          {skillsText.trim() && (
+            <section className="cv-preview__section">
+              <h3>{cv.headings.skills || t.skillsFallback}</h3>
+              <p>{skillsText}</p>
+            </section>
+          )}
+
+          {cv.certifications?.length > 0 && (
+            <section className="cv-preview__section">
+              <h3>{cv.headings.certifications || t.certificationsFallback}</h3>
+              <ul>
+                {cv.certifications.filter(Boolean).map((cert, ci) => (
+                  <li key={ci}>{cert}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {cv.languages?.length > 0 && (
+            <section className="cv-preview__section">
+              <h3>{cv.headings.languages || t.languagesFallback}</h3>
+              <p>
+                {cv.languages
+                  .map((l) => (l.proficiency ? `${l.language} (${l.proficiency})` : l.language))
+                  .join(' | ')}
+              </p>
+            </section>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

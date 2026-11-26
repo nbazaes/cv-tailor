@@ -1,0 +1,14 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import { SignUp } from '@clerk/astro/components';
+import { getMessages, resolveRequestLocale } from '../../lib/i18n';
+
+const { locale } = resolveRequestLocale(Astro.request);
+const t = getMessages(locale);
+---
+
+<AppLayout title={t.meta.signUpTitle} locale={locale}>
+  <div class="container auth-center">
+    <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl="/profile" />
+  </div>
+</AppLayout>

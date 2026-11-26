@@ -1,0 +1,48 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import TailoredCvWorkspace from '../../components/TailoredCvWorkspace';
+import { getTailoredCvById } from '../../lib/supabase';
+import { getMessages, resolveRequestLocale } from '../../lib/i18n';
+
+const { userId } = Astro.locals.auth();
+if (!userId) {
+  return Astro.redirect('/sign-in');
+}
+
+const { id } = Astro.params;
+if (!id) {
+  return Astro.redirect('/dashboard');
+}
+
+const record = await getTailoredCvById(userId, id);
+if (!record) {
+  return Astro.redirect('/dashboard');
+}
+
+const { locale } = resolveRequestLocale(Astro.request);
+const t = getMessages(locale);
+const { heading, lead, tailorAnother } = t.workspace;
+---
+
+<AppLayout
+  title={`${record.job_title} | ${t.meta.tailoredDocSuffix}`}
+  isProfileComplete={true}
+  locale={locale}
+>
+  <div class="container app-page workspace-stack">
+    <div class="page-head">
+      <div>
+        <h1>{heading}</h1>
+        <p class="lead">{lead}</p>
+      </div>
+      <a class="btn btn--quiet" href="/tailor">{tailorAnother}</a>
+    </div>
+
+    <TailoredCvWorkspace
+      client:load
+      tailoredId={record.id}
+      initialData={record.tailored_data}
+      locale={locale}
+    />
+  </div>
+</AppLayout>

@@ -1,0 +1,23 @@
+{
+  "name": "cv-tailor",
+  "compatibility_date": "2026-11-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true
+    }
+  },
+  "r2_buckets": [
+    {
+      "binding": "CV_BUCKET",
+      "bucket_name": "cv-tailor-docs"
+    }
+  ]
+}

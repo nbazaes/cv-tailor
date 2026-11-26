@@ -1,0 +1,822 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-26T04:55:00Z",
+  "title": "Design System: Sastre laboral",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Signal Vermilion",
+        "canonical": "oklch(53% 0.2 28)",
+        "tonalRamp": [
+          "oklch(22% 0.09 28)",
+          "oklch(32% 0.14 28)",
+          "oklch(42% 0.18 28)",
+          "oklch(53% 0.2 28)",
+          "oklch(64% 0.18 28)",
+          "oklch(75% 0.13 28)",
+          "oklch(86% 0.07 28)",
+          "oklch(94% 0.03 28)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Pressed Vermilion",
+        "canonical": "oklch(47% 0.19 28)",
+        "tonalRamp": [
+          "oklch(20% 0.09 28)",
+          "oklch(30% 0.14 28)",
+          "oklch(39% 0.17 28)",
+          "oklch(47% 0.19 28)",
+          "oklch(60% 0.17 28)",
+          "oklch(72% 0.13 28)",
+          "oklch(84% 0.07 28)",
+          "oklch(94% 0.03 28)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Vermilion Ink Ivory",
+        "canonical": "oklch(98.5% 0.005 85)",
+        "tonalRamp": [
+          "oklch(18% 0.01 85)",
+          "oklch(30% 0.01 85)",
+          "oklch(44% 0.009 85)",
+          "oklch(58% 0.008 85)",
+          "oklch(72% 0.007 85)",
+          "oklch(84% 0.006 85)",
+          "oklch(93% 0.005 85)",
+          "oklch(98.5% 0.005 85)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Vermilion Tint Wash",
+        "canonical": "oklch(93.5% 0.032 28)",
+        "tonalRamp": [
+          "oklch(24% 0.06 28)",
+          "oklch(36% 0.06 28)",
+          "oklch(48% 0.055 28)",
+          "oklch(60% 0.05 28)",
+          "oklch(72% 0.045 28)",
+          "oklch(82% 0.04 28)",
+          "oklch(89% 0.035 28)",
+          "oklch(93.5% 0.032 28)"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Vermilion Focus Ring",
+        "canonical": "oklch(50% 0.2 28)",
+        "tonalRamp": [
+          "oklch(21% 0.09 28)",
+          "oklch(31% 0.14 28)",
+          "oklch(41% 0.18 28)",
+          "oklch(50% 0.2 28)",
+          "oklch(62% 0.18 28)",
+          "oklch(74% 0.13 28)",
+          "oklch(85% 0.07 28)",
+          "oklch(94% 0.03 28)"
+        ]
+      },
+      "brass": {
+        "role": "secondary",
+        "displayName": "Tailor's Brass",
+        "canonical": "oklch(50% 0.105 78)",
+        "tonalRamp": [
+          "oklch(20% 0.05 78)",
+          "oklch(30% 0.075 78)",
+          "oklch(40% 0.095 78)",
+          "oklch(50% 0.105 78)",
+          "oklch(62% 0.11 78)",
+          "oklch(74% 0.105 78)",
+          "oklch(85% 0.07 78)",
+          "oklch(94% 0.03 78)"
+        ]
+      },
+      "green": {
+        "role": "tertiary",
+        "displayName": "Verification Sage",
+        "canonical": "oklch(44% 0.12 155)",
+        "tonalRamp": [
+          "oklch(19% 0.06 155)",
+          "oklch(28% 0.09 155)",
+          "oklch(36% 0.11 155)",
+          "oklch(44% 0.12 155)",
+          "oklch(58% 0.12 155)",
+          "oklch(72% 0.11 155)",
+          "oklch(84% 0.065 155)",
+          "oklch(93% 0.035 155)"
+        ]
+      },
+      "green-soft": {
+        "role": "tertiary",
+        "displayName": "Verification Sage Wash",
+        "canonical": "oklch(92.5% 0.038 155)",
+        "tonalRamp": [
+          "oklch(24% 0.045 155)",
+          "oklch(35% 0.045 155)",
+          "oklch(47% 0.045 155)",
+          "oklch(59% 0.042 155)",
+          "oklch(70% 0.04 155)",
+          "oklch(80% 0.04 155)",
+          "oklch(87% 0.039 155)",
+          "oklch(92.5% 0.038 155)"
+        ]
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Validation Crimson",
+        "canonical": "oklch(48% 0.19 27)",
+        "tonalRamp": [
+          "oklch(20% 0.09 27)",
+          "oklch(30% 0.13 27)",
+          "oklch(39% 0.16 27)",
+          "oklch(48% 0.19 27)",
+          "oklch(60% 0.17 27)",
+          "oklch(73% 0.14 27)",
+          "oklch(85% 0.08 27)",
+          "oklch(94% 0.035 27)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Chalked Slate Cotton",
+        "canonical": "oklch(97.2% 0.007 248)",
+        "tonalRamp": [
+          "oklch(14% 0.03 258)",
+          "oklch(26% 0.028 256)",
+          "oklch(40% 0.024 254)",
+          "oklch(56% 0.018 252)",
+          "oklch(72% 0.014 252)",
+          "oklch(86% 0.012 250)",
+          "oklch(94.6% 0.012 252)",
+          "oklch(97.2% 0.007 248)"
+        ]
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Top-Lit Cotton Highlight",
+        "canonical": "oklch(99.1% 0.005 248)",
+        "tonalRamp": [
+          "oklch(18.6% 0.034 258)",
+          "oklch(30% 0.028 256)",
+          "oklch(44% 0.022 254)",
+          "oklch(60% 0.016 252)",
+          "oklch(75% 0.012 250)",
+          "oklch(88% 0.009 249)",
+          "oklch(95% 0.007 248)",
+          "oklch(99.1% 0.005 248)"
+        ]
+      },
+      "paper-3": {
+        "role": "neutral",
+        "displayName": "Shaded Cotton Lower Stop",
+        "canonical": "oklch(94.6% 0.012 252)",
+        "tonalRamp": [
+          "oklch(15.8% 0.032 258)",
+          "oklch(28% 0.028 256)",
+          "oklch(42% 0.024 254)",
+          "oklch(57% 0.02 253)",
+          "oklch(71% 0.016 252)",
+          "oklch(83% 0.014 252)",
+          "oklch(90% 0.012 252)",
+          "oklch(94.6% 0.012 252)"
+        ]
+      },
+      "bed": {
+        "role": "neutral",
+        "displayName": "Recessed Instrument Bed",
+        "canonical": "oklch(92.8% 0.015 252)",
+        "tonalRamp": [
+          "oklch(11.8% 0.027 258)",
+          "oklch(24% 0.026 256)",
+          "oklch(38% 0.024 255)",
+          "oklch(52% 0.021 254)",
+          "oklch(66% 0.019 253)",
+          "oklch(78% 0.017 252)",
+          "oklch(86% 0.016 252)",
+          "oklch(92.8% 0.015 252)"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "ATS Document Sheet",
+        "canonical": "oklch(99.5% 0.004 248)",
+        "tonalRamp": [
+          "oklch(23% 0.034 258)",
+          "oklch(34% 0.028 256)",
+          "oklch(48% 0.022 254)",
+          "oklch(62% 0.016 252)",
+          "oklch(76% 0.011 250)",
+          "oklch(88% 0.008 249)",
+          "oklch(95% 0.006 248)",
+          "oklch(99.5% 0.004 248)"
+        ]
+      },
+      "hero-sky": {
+        "role": "neutral",
+        "displayName": "Horizon Stage Sky",
+        "canonical": "oklch(93.8% 0.016 252)",
+        "tonalRamp": [
+          "oklch(17.8% 0.038 256)",
+          "oklch(29% 0.034 255)",
+          "oklch(42% 0.03 254)",
+          "oklch(56% 0.026 253)",
+          "oklch(70% 0.022 253)",
+          "oklch(81% 0.019 252)",
+          "oklch(88% 0.017 252)",
+          "oklch(93.8% 0.016 252)"
+        ]
+      },
+      "horizon": {
+        "role": "neutral",
+        "displayName": "Distant Slate Horizon",
+        "canonical": "oklch(89.5% 0.02 254)",
+        "tonalRamp": [
+          "oklch(11.4% 0.026 258)",
+          "oklch(23% 0.026 257)",
+          "oklch(36% 0.025 256)",
+          "oklch(50% 0.024 255)",
+          "oklch(64% 0.023 255)",
+          "oklch(75% 0.021 254)",
+          "oklch(83% 0.02 254)",
+          "oklch(89.5% 0.02 254)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Midnight Worsted Ink",
+        "canonical": "oklch(18.5% 0.036 258)",
+        "tonalRamp": [
+          "oklch(14% 0.034 258)",
+          "oklch(18.5% 0.036 258)",
+          "oklch(30% 0.032 258)",
+          "oklch(44% 0.026 258)",
+          "oklch(60% 0.02 256)",
+          "oklch(76% 0.016 254)",
+          "oklch(88% 0.011 250)",
+          "oklch(95% 0.008 248)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Worsted Secondary Ink",
+        "canonical": "oklch(30% 0.032 258)",
+        "tonalRamp": [
+          "oklch(16% 0.034 258)",
+          "oklch(23% 0.033 258)",
+          "oklch(30% 0.032 258)",
+          "oklch(44% 0.026 258)",
+          "oklch(58% 0.022 256)",
+          "oklch(72% 0.018 254)",
+          "oklch(84.5% 0.015 250)",
+          "oklch(94% 0.009 248)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Slate Seam Muted Ink",
+        "canonical": "oklch(44% 0.026 258)",
+        "tonalRamp": [
+          "oklch(18% 0.03 258)",
+          "oklch(28% 0.028 258)",
+          "oklch(36% 0.027 258)",
+          "oklch(44% 0.026 258)",
+          "oklch(58% 0.024 255)",
+          "oklch(72.5% 0.022 252)",
+          "oklch(84% 0.016 250)",
+          "oklch(93% 0.01 248)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Structural Slate Hairline",
+        "canonical": "oklch(85.5% 0.016 254)",
+        "tonalRamp": [
+          "oklch(20% 0.034 258)",
+          "oklch(29% 0.034 258)",
+          "oklch(42% 0.028 256)",
+          "oklch(55% 0.024 255)",
+          "oklch(68% 0.02 254)",
+          "oklch(78% 0.018 254)",
+          "oklch(85.5% 0.016 254)",
+          "oklch(93% 0.011 252)"
+        ]
+      },
+      "rule-2": {
+        "role": "neutral",
+        "displayName": "Soft Slate Hairline",
+        "canonical": "oklch(90% 0.012 252)",
+        "tonalRamp": [
+          "oklch(18% 0.032 258)",
+          "oklch(24.5% 0.032 258)",
+          "oklch(38% 0.026 256)",
+          "oklch(52% 0.022 255)",
+          "oklch(66% 0.018 254)",
+          "oklch(79% 0.015 253)",
+          "oklch(90% 0.012 252)",
+          "oklch(95% 0.008 250)"
+        ]
+      },
+      "band": {
+        "role": "neutral",
+        "displayName": "Midnight Worsted Band",
+        "canonical": "oklch(17.5% 0.038 258)",
+        "tonalRamp": [
+          "oklch(13.4% 0.03 258)",
+          "oklch(17.5% 0.038 258)",
+          "oklch(24% 0.038 258)",
+          "oklch(34% 0.034 258)",
+          "oklch(48% 0.028 256)",
+          "oklch(64% 0.022 254)",
+          "oklch(80% 0.014 250)",
+          "oklch(95.5% 0.008 248)"
+        ]
+      },
+      "band-2": {
+        "role": "neutral",
+        "displayName": "Worsted Band Recessed Track",
+        "canonical": "oklch(21.5% 0.04 258)",
+        "tonalRamp": [
+          "oklch(13.4% 0.03 258)",
+          "oklch(21.5% 0.04 258)",
+          "oklch(30% 0.038 258)",
+          "oklch(42% 0.032 257)",
+          "oklch(56% 0.026 255)",
+          "oklch(70% 0.02 253)",
+          "oklch(83% 0.014 250)",
+          "oklch(95% 0.008 248)"
+        ]
+      },
+      "band-ink": {
+        "role": "neutral",
+        "displayName": "Worsted Band Chalk Ink",
+        "canonical": "oklch(95.5% 0.008 248)",
+        "tonalRamp": [
+          "oklch(17.5% 0.038 258)",
+          "oklch(29% 0.034 258)",
+          "oklch(43% 0.028 256)",
+          "oklch(57% 0.022 254)",
+          "oklch(71% 0.018 252)",
+          "oklch(83% 0.013 250)",
+          "oklch(90% 0.01 249)",
+          "oklch(95.5% 0.008 248)"
+        ]
+      },
+      "band-muted": {
+        "role": "neutral",
+        "displayName": "Worsted Band Muted Chalk",
+        "canonical": "oklch(76% 0.022 252)",
+        "tonalRamp": [
+          "oklch(18% 0.036 258)",
+          "oklch(30% 0.034 257)",
+          "oklch(42% 0.03 256)",
+          "oklch(54% 0.026 254)",
+          "oklch(65% 0.024 253)",
+          "oklch(76% 0.022 252)",
+          "oklch(86% 0.015 250)",
+          "oklch(94% 0.009 248)"
+        ]
+      },
+      "band-rule": {
+        "role": "neutral",
+        "displayName": "Worsted Band Hairline",
+        "canonical": "oklch(30% 0.038 258)",
+        "tonalRamp": [
+          "oklch(15% 0.032 258)",
+          "oklch(22% 0.036 258)",
+          "oklch(30% 0.038 258)",
+          "oklch(42% 0.034 257)",
+          "oklch(56% 0.028 255)",
+          "oklch(70% 0.022 253)",
+          "oklch(83% 0.015 250)",
+          "oklch(94% 0.009 248)"
+        ]
+      },
+      "dark-paper": {
+        "role": "neutral",
+        "displayName": "Midnight Worsted Ground (Dark)",
+        "canonical": "oklch(13.8% 0.03 258)",
+        "tonalRamp": [
+          "oklch(11.8% 0.027 258)",
+          "oklch(13.8% 0.03 258)",
+          "oklch(18.6% 0.034 258)",
+          "oklch(29% 0.034 258)",
+          "oklch(46% 0.028 256)",
+          "oklch(66% 0.022 253)",
+          "oklch(84.5% 0.015 250)",
+          "oklch(95% 0.008 248)"
+        ]
+      },
+      "dark-paper-2": {
+        "role": "neutral",
+        "displayName": "Raised Worsted Surface (Dark)",
+        "canonical": "oklch(18.6% 0.034 258)",
+        "tonalRamp": [
+          "oklch(13.8% 0.03 258)",
+          "oklch(18.6% 0.034 258)",
+          "oklch(25% 0.034 258)",
+          "oklch(36% 0.032 257)",
+          "oklch(50% 0.026 255)",
+          "oklch(66% 0.02 253)",
+          "oklch(82% 0.014 250)",
+          "oklch(95% 0.008 248)"
+        ]
+      },
+      "dark-bed": {
+        "role": "neutral",
+        "displayName": "Sunken Worsted Bed (Dark)",
+        "canonical": "oklch(11.8% 0.027 258)",
+        "tonalRamp": [
+          "oklch(11.8% 0.027 258)",
+          "oklch(16% 0.03 258)",
+          "oklch(24% 0.032 258)",
+          "oklch(36% 0.03 257)",
+          "oklch(50% 0.025 255)",
+          "oklch(66% 0.02 253)",
+          "oklch(82% 0.014 250)",
+          "oklch(94% 0.008 248)"
+        ]
+      },
+      "dark-sheet": {
+        "role": "neutral",
+        "displayName": "ATS Slate Sheet (Dark)",
+        "canonical": "oklch(23% 0.034 258)",
+        "tonalRamp": [
+          "oklch(14% 0.03 258)",
+          "oklch(23% 0.034 258)",
+          "oklch(32% 0.032 257)",
+          "oklch(44% 0.028 256)",
+          "oklch(58% 0.022 254)",
+          "oklch(72% 0.018 252)",
+          "oklch(85% 0.012 250)",
+          "oklch(95% 0.008 248)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Chalk Worsted Ink (Dark)",
+        "canonical": "oklch(95% 0.008 248)",
+        "tonalRamp": [
+          "oklch(15% 0.032 258)",
+          "oklch(27% 0.032 257)",
+          "oklch(41% 0.028 256)",
+          "oklch(56% 0.022 254)",
+          "oklch(72.5% 0.022 252)",
+          "oklch(84.5% 0.015 250)",
+          "oklch(91% 0.01 249)",
+          "oklch(95% 0.008 248)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate Ink (Dark)",
+        "canonical": "oklch(72.5% 0.022 252)",
+        "tonalRamp": [
+          "oklch(16% 0.032 258)",
+          "oklch(28% 0.032 257)",
+          "oklch(40% 0.028 256)",
+          "oklch(52% 0.025 254)",
+          "oklch(62% 0.023 253)",
+          "oklch(72.5% 0.022 252)",
+          "oklch(84% 0.015 250)",
+          "oklch(94% 0.008 248)"
+        ]
+      },
+      "dark-rule": {
+        "role": "neutral",
+        "displayName": "Worsted Hairline Rule (Dark)",
+        "canonical": "oklch(29% 0.034 258)",
+        "tonalRamp": [
+          "oklch(15% 0.03 258)",
+          "oklch(22% 0.032 258)",
+          "oklch(29% 0.034 258)",
+          "oklch(42% 0.03 256)",
+          "oklch(56% 0.024 254)",
+          "oklch(70% 0.019 252)",
+          "oklch(83% 0.013 250)",
+          "oklch(94% 0.008 248)"
+        ]
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Luminous Signal Vermilion (Dark)",
+        "canonical": "oklch(67% 0.19 29)",
+        "tonalRamp": [
+          "oklch(25% 0.055 29)",
+          "oklch(36% 0.12 29)",
+          "oklch(48% 0.17 29)",
+          "oklch(58% 0.19 29)",
+          "oklch(67% 0.19 29)",
+          "oklch(72% 0.18 30)",
+          "oklch(84% 0.1 30)",
+          "oklch(94% 0.04 30)"
+        ]
+      },
+      "dark-accent-hover": {
+        "role": "primary",
+        "displayName": "Lit Signal Vermilion Hover (Dark)",
+        "canonical": "oklch(72% 0.18 30)",
+        "tonalRamp": [
+          "oklch(25% 0.055 29)",
+          "oklch(38% 0.12 29)",
+          "oklch(50% 0.16 29)",
+          "oklch(61% 0.18 30)",
+          "oklch(72% 0.18 30)",
+          "oklch(80% 0.13 30)",
+          "oklch(88% 0.08 30)",
+          "oklch(95% 0.035 30)"
+        ]
+      },
+      "dark-accent-ink": {
+        "role": "primary",
+        "displayName": "Deep Worsted Button Ink (Dark)",
+        "canonical": "oklch(14.5% 0.03 258)",
+        "tonalRamp": [
+          "oklch(14.5% 0.03 258)",
+          "oklch(24% 0.032 258)",
+          "oklch(36% 0.03 257)",
+          "oklch(49% 0.026 255)",
+          "oklch(63% 0.02 253)",
+          "oklch(76% 0.015 251)",
+          "oklch(87% 0.011 249)",
+          "oklch(95% 0.008 248)"
+        ]
+      },
+      "dark-brass": {
+        "role": "secondary",
+        "displayName": "Warm Pin-Light Brass (Dark)",
+        "canonical": "oklch(79% 0.115 80)",
+        "tonalRamp": [
+          "oklch(22% 0.05 80)",
+          "oklch(34% 0.08 80)",
+          "oklch(47% 0.105 80)",
+          "oklch(60% 0.115 80)",
+          "oklch(71% 0.115 80)",
+          "oklch(79% 0.115 80)",
+          "oklch(88% 0.075 80)",
+          "oklch(95% 0.035 80)"
+        ]
+      },
+      "dark-green": {
+        "role": "tertiary",
+        "displayName": "Luminous Verification Sage (Dark)",
+        "canonical": "oklch(73% 0.12 155)",
+        "tonalRamp": [
+          "oklch(24.5% 0.045 155)",
+          "oklch(35% 0.08 155)",
+          "oklch(46% 0.11 155)",
+          "oklch(58% 0.12 155)",
+          "oklch(66% 0.12 155)",
+          "oklch(73% 0.12 155)",
+          "oklch(84% 0.075 155)",
+          "oklch(94% 0.035 155)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display (H1)",
+        "purpose": "Hero stage and primary worktable titles at upright weight 400 and 18ch max measure."
+      },
+      "headline": {
+        "displayName": "Headline (H2)",
+        "purpose": "Section headings and onboarding prompts at upright weight 400 and 26ch max measure."
+      },
+      "title": {
+        "displayName": "Title (H3)",
+        "purpose": "Subsection headings, dialog headings, and editor pane titles at weight 500."
+      },
+      "lead": {
+        "displayName": "Lead Intro",
+        "purpose": "Supporting hero and page-header summaries in muted slate at 48ch max measure."
+      },
+      "body": {
+        "displayName": "Body Copy",
+        "purpose": "Primary interface prose with tabular numerals at 65ch max measure."
+      },
+      "label": {
+        "displayName": "Field & Chip Label",
+        "purpose": "Sentence-case form labels, sample loader chips, and status badges."
+      },
+      "mono": {
+        "displayName": "Tabular Monospace Readout",
+        "purpose": "Instrument header tags, ATS match scores, date ranges, file counts, and compact locale codes."
+      }
+    },
+    "shadows": [
+      {
+        "name": "edge-light",
+        "value": "inset 0 1px 0 oklch(99.5% 0.004 248 / 0.72)",
+        "purpose": "Overhead 1px specular catch-light on machined panels, modals, neutral pills, and sample chips (dark mode: inset 0 1px 0 oklch(95% 0.008 248 / 0.08))."
+      },
+      {
+        "name": "edge-primary",
+        "value": "inset 0 1px 0 oklch(99% 0.005 85 / 0.34)",
+        "purpose": "Warm top-edge highlight on Signal Vermilion primary pills and active segmented tabs (dark mode: inset 0 1px 0 oklch(98% 0.006 85 / 0.28))."
+      },
+      {
+        "name": "shadow-part",
+        "value": "0 1px 0 oklch(18.5% 0.036 258 / 0.12), 0 10px 18px -8px oklch(18.5% 0.036 258 / 0.2)",
+        "purpose": "Tactile elevation for machined 52px/44px pill buttons and export action bars."
+      },
+      {
+        "name": "shadow-panel",
+        "value": "0 1px 0 oklch(18.5% 0.036 258 / 0.14), 0 24px 48px -18px oklch(18.5% 0.036 258 / 0.24)",
+        "purpose": "Primary depth reserved for .entry machined instrument housings and .auth-dialog modals."
+      },
+      {
+        "name": "shadow-bed",
+        "value": "inset 0 1px 3px oklch(18.5% 0.036 258 / 0.1)",
+        "purpose": "Recessed inner shadow carving .notebook form beds and .seg tab tracks below the outer chassis (dark mode: inset 0 2px 6px oklch(8% 0.024 258 / 0.55))."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Primary deceleration curve for hover, focus, active press, and tab-panel settle transitions."
+      },
+      {
+        "name": "ease-in",
+        "value": "cubic-bezier(0.7, 0, 0.84, 0)",
+        "purpose": "Exit curve token."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Symmetric state interpolation token."
+      },
+      {
+        "name": "dur-micro",
+        "value": "120ms",
+        "purpose": "Button active-press 1px depression feedback."
+      },
+      {
+        "name": "dur-short",
+        "value": "240ms",
+        "purpose": "Standard color, border, background, and tabpanel settle duration."
+      },
+      {
+        "name": "dur-long",
+        "value": "460ms",
+        "purpose": "Extended atmospheric transition token."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "40rem (640px)"
+      },
+      {
+        "name": "compact-controls",
+        "value": "44rem (704px)"
+      },
+      {
+        "name": "md",
+        "value": "60rem (960px)"
+      },
+      {
+        "name": "container",
+        "value": "1440px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "52px top-lit Signal Vermilion commitment pill used for tailoring submission and primary worktable CTAs.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Adaptar CV a este puesto</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs, 8px); min-height: 52px; padding: 0 var(--space-lg, 24px); border: 1px solid var(--color-accent, oklch(53% 0.2 28)); border-radius: var(--radius-pill, 999px); background: var(--color-accent, oklch(53% 0.2 28)); color: var(--color-accent-ink, oklch(98.5% 0.005 85)); box-shadow: var(--edge-primary, inset 0 1px 0 oklch(99% 0.005 85 / 0.34)), var(--shadow-part, 0 1px 0 oklch(18.5% 0.036 258 / 0.12), 0 10px 18px -8px oklch(18.5% 0.036 258 / 0.2)); font-family: var(--font-body, 'Figtree', sans-serif); font-size: var(--text-sm, 0.875rem); font-weight: 500; line-height: 1; cursor: pointer; transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { background: var(--color-accent-hover, oklch(47% 0.19 28)); border-color: var(--color-accent-hover, oklch(47% 0.19 28)); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-focus, oklch(50% 0.2 28)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Machined & Quiet Pill Buttons",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "52px secondary machined pill and 44px quiet translucent pill for non-primary actions and masthead controls.",
+      "html": "<div class=\"ds-btn-row\"><button type=\"button\" class=\"ds-btn-machined\">Subir CV</button><button type=\"button\" class=\"ds-btn-quiet\">Cómo funciona</button></div>",
+      "css": ".ds-btn-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; } .ds-btn-machined, .ds-btn-quiet { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs, 8px); border: 1px solid var(--color-rule, oklch(85.5% 0.016 254)); border-radius: var(--radius-pill, 999px); color: var(--color-ink, oklch(18.5% 0.036 258)); font-family: var(--font-body, 'Figtree', sans-serif); font-size: var(--text-sm, 0.875rem); font-weight: 500; line-height: 1; cursor: pointer; transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-machined { min-height: 52px; padding: 0 var(--space-lg, 24px); background: linear-gradient(var(--color-paper-2, oklch(99.1% 0.005 248)), var(--color-paper-3, oklch(94.6% 0.012 252))); box-shadow: var(--edge-light, inset 0 1px 0 oklch(99.5% 0.004 248 / 0.72)), var(--shadow-part, 0 1px 0 oklch(18.5% 0.036 258 / 0.12), 0 10px 18px -8px oklch(18.5% 0.036 258 / 0.2)); } .ds-btn-quiet { min-height: 44px; padding: 0 var(--space-md, 16px); background: color-mix(in oklab, var(--color-paper-2, oklch(99.1% 0.005 248)) 60%, transparent); box-shadow: var(--edge-light, inset 0 1px 0 oklch(99.5% 0.004 248 / 0.72)); } .ds-btn-machined:hover, .ds-btn-quiet:hover { border-color: var(--color-muted, oklch(44% 0.026 258)); background: var(--color-paper-2, oklch(99.1% 0.005 248)); } .ds-btn-machined:active, .ds-btn-quiet:active { transform: translateY(1px); } .ds-btn-machined:focus-visible, .ds-btn-quiet:focus-visible { outline: 2px solid var(--color-focus, oklch(50% 0.2 28)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Icon-Only Sun/Moon Theme Toggle",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "44x44px circular quiet button overriding browser prefers-color-scheme without text clutter.",
+      "html": "<button type=\"button\" class=\"ds-btn-icon\" aria-label=\"Cambiar a modo oscuro\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z\"/></svg></button>",
+      "css": ".ds-btn-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--color-rule, oklch(85.5% 0.016 254)); border-radius: var(--radius-pill, 999px); background: color-mix(in oklab, var(--color-paper-2, oklch(99.1% 0.005 248)) 60%, transparent); box-shadow: var(--edge-light, inset 0 1px 0 oklch(99.5% 0.004 248 / 0.72)); color: var(--color-ink, oklch(18.5% 0.036 258)); cursor: pointer; transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-icon:hover { background: var(--color-paper-2, oklch(99.1% 0.005 248)); border-color: var(--color-muted, oklch(44% 0.026 258)); } .ds-btn-icon:active { transform: translateY(1px); } .ds-btn-icon:focus-visible { outline: 2px solid var(--color-focus, oklch(50% 0.2 28)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Sample Loader Chip & Status Badge",
+      "kind": "chip",
+      "refersTo": "chip-sample",
+      "description": "44px brass-hover sample job loader chip paired with Verification Sage ready-state pill badge.",
+      "html": "<div class=\"ds-chip-group\"><button type=\"button\" class=\"ds-chip-btn\">Full-Stack Engineer</button><span class=\"ds-badge-ready\">Perfil listo</span></div>",
+      "css": ".ds-chip-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ds-chip-btn { min-height: 44px; padding: 0 var(--space-md, 16px); border: 1px solid var(--color-rule, oklch(85.5% 0.016 254)); border-radius: var(--radius-pill, 999px); background: linear-gradient(var(--color-paper-2, oklch(99.1% 0.005 248)), var(--color-paper-3, oklch(94.6% 0.012 252))); box-shadow: var(--edge-light, inset 0 1px 0 oklch(99.5% 0.004 248 / 0.72)); color: var(--color-ink-2, oklch(30% 0.032 258)); font-family: var(--font-body, 'Figtree', sans-serif); font-size: var(--text-xs, 0.8125rem); font-weight: 500; cursor: pointer; transition: color 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-chip-btn:hover { color: var(--color-ink, oklch(18.5% 0.036 258)); border-color: var(--color-brass, oklch(50% 0.105 78)); } .ds-chip-btn:focus-visible { outline: 2px solid var(--color-focus, oklch(50% 0.2 28)); outline-offset: 2px; } .ds-badge-ready { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: var(--radius-pill, 999px); background: var(--color-green-soft, oklch(92.5% 0.038 155)); color: var(--color-ink, oklch(18.5% 0.036 258)); border: 1px solid var(--color-green, oklch(44% 0.12 155)); font-family: var(--font-body, 'Figtree', sans-serif); font-size: var(--text-xs, 0.8125rem); font-weight: 500; }"
+    },
+    {
+      "name": "Recessed Segmented Switcher",
+      "kind": "nav",
+      "refersTo": "segmented-switcher",
+      "description": "Sunken pill tablist (.seg) with Signal Vermilion active pill and 44px accessible tab targets.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\" aria-label=\"Vista del proceso\"><button type=\"button\" role=\"tab\" aria-selected=\"true\" class=\"ds-seg-btn is-active\">Hoja ATS</button><button type=\"button\" role=\"tab\" aria-selected=\"false\" class=\"ds-seg-btn\">Perfil maestro</button><button type=\"button\" role=\"tab\" aria-selected=\"false\" class=\"ds-seg-btn\">Brecha honesta</button></div>",
+      "css": ".ds-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--color-bed, oklch(92.8% 0.015 252)); box-shadow: var(--shadow-bed, inset 0 1px 3px oklch(18.5% 0.036 258 / 0.1)); border-radius: var(--radius-pill, 999px); } .ds-seg-btn { min-height: 44px; padding: 0 var(--space-md, 16px); border: 0; border-radius: var(--radius-pill, 999px); background: transparent; color: var(--color-muted, oklch(44% 0.026 258)); font-family: var(--font-body, 'Figtree', sans-serif); font-size: var(--text-sm, 0.875rem); font-weight: 500; cursor: pointer; transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1), color 240ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-seg-btn:hover { color: var(--color-ink, oklch(18.5% 0.036 258)); } .ds-seg-btn:focus-visible { outline: 2px solid var(--color-focus, oklch(50% 0.2 28)); outline-offset: 2px; } .ds-seg-btn.is-active { background: var(--color-accent, oklch(53% 0.2 28)); color: var(--color-accent-ink, oklch(98.5% 0.005 85)); box-shadow: var(--edge-primary, inset 0 1px 0 oklch(99% 0.005 85 / 0.34)); }"
+    },
+    {
+      "name": "Machined Input Slot",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "48px 8px-radius input control inside form beds with Signal Vermilion focus border and 2px focus ring.",
+      "html": "<div class=\"ds-field-box\"><label for=\"ds-job-url\">Enlace de la oferta</label><input id=\"ds-job-url\" type=\"url\" placeholder=\"https://empresa.com/empleos/ingenieria\" /></div>",
+      "css": ".ds-field-box { display: flex; flex-direction: column; gap: 4px; max-width: 420px; font-family: var(--font-body, 'Figtree', sans-serif); } .ds-field-box label { font-size: var(--text-xs, 0.8125rem); font-weight: 500; color: var(--color-muted, oklch(44% 0.026 258)); } .ds-field-box input { min-height: 48px; padding: 0 var(--space-md, 16px); border: 1px solid var(--color-rule, oklch(85.5% 0.016 254)); border-radius: var(--radius-part, 8px); background: var(--color-paper, oklch(97.2% 0.007 248)); color: var(--color-ink, oklch(18.5% 0.036 258)); font-family: inherit; font-size: var(--text-sm, 0.875rem); transition: border-color 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 240ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-field-box input::placeholder { color: var(--color-muted, oklch(44% 0.026 258)); } .ds-field-box input:hover { border-color: var(--color-muted, oklch(44% 0.026 258)); } .ds-field-box input:focus-visible { border-color: var(--color-accent, oklch(53% 0.2 28)); background: var(--color-paper-2, oklch(99.1% 0.005 248)); outline: 2px solid var(--color-focus, oklch(50% 0.2 28)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Frosted Masthead Bar",
+      "kind": "nav",
+      "refersTo": "button-compact",
+      "description": "Sticky frosted masthead pairing the vermilion-shear wordmark, 44px pill nav links, and compact utility controls.",
+      "html": "<header class=\"ds-masthead\"><a class=\"ds-wordmark\" href=\"#main\"><svg class=\"ds-shear\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><line x1=\"20\" y1=\"4\" x2=\"8.12\" y2=\"15.88\"/><line x1=\"14.47\" y1=\"14.48\" x2=\"20\" y2=\"20\"/><line x1=\"8.12\" y1=\"8.12\" x2=\"12\" y2=\"12\"/></svg><span>Sastre laboral</span></a><nav class=\"ds-nav\"><a class=\"ds-nav-link\" aria-current=\"page\" href=\"#how\">Cómo funciona</a><a class=\"ds-nav-link\" href=\"#formats\">Formatos</a></nav></header>",
+      "css": ".ds-masthead { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 0 24px; background: color-mix(in oklab, var(--color-paper, oklch(97.2% 0.007 248)) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--color-rule, oklch(85.5% 0.016 254)); } .ds-wordmark { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display, 'Instrument Sans', sans-serif); font-weight: 500; font-size: var(--text-lg, 1.25rem); letter-spacing: -0.035em; color: var(--color-ink, oklch(18.5% 0.036 258)); text-decoration: none; } .ds-shear { color: var(--color-accent, oklch(53% 0.2 28)); } .ds-nav { display: flex; align-items: center; gap: 8px; } .ds-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-pill, 999px); font-family: var(--font-body, 'Figtree', sans-serif); font-size: var(--text-sm, 0.875rem); color: var(--color-muted, oklch(44% 0.026 258)); text-decoration: none; transition: color 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 240ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-nav-link:hover, .ds-nav-link[aria-current=\"page\"] { color: var(--color-ink, oklch(18.5% 0.036 258)); background: color-mix(in oklab, var(--color-paper-3, oklch(94.6% 0.012 252)) 65%, transparent); } .ds-nav-link:focus-visible { outline: 2px solid var(--color-focus, oklch(50% 0.2 28)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Machined Instrument Panel & Recessed Bed",
+      "kind": "card",
+      "refersTo": "instrument-panel",
+      "description": "Signature 20px top-lit outer housing (.entry) with brass tabular tag and 14px inset recessed form bed (.notebook).",
+      "html": "<div class=\"ds-entry\"><div class=\"ds-entry-head\"><span class=\"ds-entry-title\">Mesa de adaptación</span><span class=\"ds-entry-tag\">ATS · PDF + ODT</span></div><div class=\"ds-notebook\"><p class=\"ds-notebook-copy\">Pega la oferta laboral para generar un CV de una columna basado únicamente en tu perfil verificado.</p></div></div>",
+      "css": ".ds-entry { max-width: 520px; border-radius: var(--radius-entry, 20px); background: linear-gradient(var(--color-paper-2, oklch(99.1% 0.005 248)), var(--color-paper-3, oklch(94.6% 0.012 252))); box-shadow: var(--edge-light, inset 0 1px 0 oklch(99.5% 0.004 248 / 0.72)), var(--shadow-panel, 0 1px 0 oklch(18.5% 0.036 258 / 0.14), 0 24px 48px -18px oklch(18.5% 0.036 258 / 0.24)); overflow: hidden; } .ds-entry-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px 12px; } .ds-entry-title { font-family: var(--font-display, 'Instrument Sans', sans-serif); font-size: var(--text-md, 1.0625rem); font-weight: 500; letter-spacing: -0.015em; color: var(--color-ink, oklch(18.5% 0.036 258)); } .ds-entry-tag { font-family: var(--font-outlier, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; font-size: var(--text-xs, 0.8125rem); color: var(--color-brass, oklch(50% 0.105 78)); } .ds-notebook { margin: 0 16px 16px; padding: 24px; border-radius: var(--radius-bed, 14px); background: var(--color-bed, oklch(92.8% 0.015 252)); box-shadow: var(--shadow-bed, inset 0 1px 3px oklch(18.5% 0.036 258 / 0.1)); } .ds-notebook-copy { margin: 0; font-family: var(--font-body, 'Figtree', sans-serif); font-size: var(--text-sm, 0.875rem); line-height: 1.55; color: var(--color-muted, oklch(44% 0.026 258)); }"
+    },
+    {
+      "name": "Hairline Level Row",
+      "kind": "custom",
+      "refersTo": "cv-sheet",
+      "description": "Flat 1px-ruled specification strip pairing Instrument Sans + Figtree copy with a large tabular format readout.",
+      "html": "<ul class=\"ds-level-rows\"><li class=\"ds-level-row\"><div class=\"ds-level-copy\"><span class=\"ds-level-name\">Documento listo para enviar</span><p class=\"ds-level-desc\">Texto seleccionable en una sola columna limpia para lectores ATS.</p></div><span class=\"ds-level-figure\">PDF 1.7</span></li></ul>",
+      "css": ".ds-level-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-rule, oklch(85.5% 0.016 254)); } .ds-level-row { display: flex; align-items: baseline; justify-content: space-between; gap: 40px; padding: 24px 0; border-bottom: 1px solid var(--color-rule, oklch(85.5% 0.016 254)); } .ds-level-copy { display: flex; flex-direction: column; gap: 4px; } .ds-level-name { font-family: var(--font-display, 'Instrument Sans', sans-serif); font-size: 1.375rem; font-weight: 400; letter-spacing: -0.02em; color: var(--color-ink, oklch(18.5% 0.036 258)); } .ds-level-desc { margin: 0; font-family: var(--font-body, 'Figtree', sans-serif); font-size: var(--text-sm, 0.875rem); color: var(--color-muted, oklch(44% 0.026 258)); } .ds-level-figure { font-family: var(--font-display, 'Instrument Sans', sans-serif); font-size: 2.441rem; font-weight: 400; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--color-ink, oklch(18.5% 0.036 258)); white-space: nowrap; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Machined Tailoring Instrument",
+    "overview": "Sastre laboral fuses Hallmark's Lull (`Ribbon`) machined-instrument grammar with a bespoke tailoring palette of chalked cool-slate cotton, midnight worsted wool, signal vermilion, and warm brass. Instead of treating resume tailoring as a noisy SaaS dashboard or a skeuomorphic paper notebook, the interface behaves like a calm, top-lit precision instrument set over a quiet atmospheric horizon. All dimensional energy concentrates in interactive housings—machined outer shells with 1px specular top edges and recessed inner input beds—while reading sections, ATS previews, and application ledgers rest flat between crisp 1px hairlines.\n\nEvery surface operates natively across Spanish (`es`) and English (`en`) and adapts automatically to the browser's `prefers-color-scheme` preference from first paint, paired with an unobtrusive 44×44px sun/moon icon override in the masthead. The visual system deliberately rejects decorative multi-column resume templates, floating card grids, uppercase kicker/eyebrow labels above headings, and ungrounded neon gradients so candidates trust that their career history is handled with parser-grade discipline.",
+    "keyCharacteristics": [
+      "Top-lit machined instrument housings (`20px` outer shell around a `14px` recessed input bed) set against flat `1px` hairline reading sections.",
+      "Chalked cool-slate cotton (`oklch(97.2% 0.007 248)`) in light mode and midnight worsted blue-black (`oklch(13.8% 0.03 258)`) in dark mode, synced automatically to `prefers-color-scheme`.",
+      "Sparse signal-vermilion pill actions (`52px` primary, `44px` compact) paired with warm brass tabular index readouts and horizon pin-lights.",
+      "Upright regular-weight `Instrument Sans` (`400`, `-0.035em` tracking) display typography anchored by `Figtree` prose and `JetBrains Mono` numeric readouts.",
+      "Strict parser-first ATS document sheets (`--color-sheet`) that stay single-column, flat, and typographically disciplined in live previews."
+    ],
+    "rules": [
+      {
+        "name": "The Signal Vermilion Scarcity Rule",
+        "body": "Primary vermilion (`oklch(53% 0.2 28)` light / `oklch(67% 0.19 29)` dark) is reserved strictly for primary commitment pills, active segmented tabs, focus outlines, the wordmark shear icon, and caret/selection highlights—never for section backgrounds, decorative badges, or large promotional banners.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brass Readout Rule",
+        "body": "Tailor's Brass (`oklch(50% 0.105 78)` light / `oklch(79% 0.115 80)` dark) marks precision metadata—panel index tags, numbered step counters, sample-chip hover borders, and horizon pin-lights—and is never used as a button background or long-form text color.",
+        "section": "colors"
+      },
+      {
+        "name": "The System-Synced Mode Rule",
+        "body": "Color mode follows the browser's `prefers-color-scheme` media query automatically with no `data-mode` attribute on `<html>`; `data-mode=\"light\"` or `data-mode=\"dark\"` is set only when the user explicitly toggles away from their OS default, and is cleared whenever the chosen mode matches the OS preference again.",
+        "section": "colors"
+      },
+      {
+        "name": "The Upright Weight-400 Display Rule",
+        "body": "Primary (`h1`) and section (`h2`) display headings always render upright at weight `400` with `font-synthesis: none`, `-0.035em` letter-spacing, and `1.04` line-height; hierarchy comes from scale contrast and generous whitespace, never from bold display weights (`700+`) or synthetic italics.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Readout Rule",
+        "body": "body enforces `font-variant-numeric: tabular-nums` globally, and every quantitative or code-like token—match scores, date spans, step indices, file counts, and short locale tags—uses `JetBrains Mono` (`.num`) so figures align cleanly across bilingual copy changes.",
+        "section": "typography"
+      },
+      {
+        "name": "The Instrument-Only Elevation Rule",
+        "body": "Drop shadows and top-edge specular highlights belong exclusively to interactive machined housings (`.entry`, `.auth-dialog`, `.export-bar`) and pill controls (`.btn`, `.chip-btn`); reading rows, index tables, step lists, and ATS CV sheets stay strictly flat (`box-shadow: none`) separated by `1px` hairlines.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Recessed Bed Rule",
+        "body": "Interactive form groups and segmented tablists sit inside a sunken `--color-bed` well (`box-shadow: var(--shadow-bed)`) nested inside an outer housing rather than stacking elevated white card upon elevated white card.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reserve Signal Vermilion (`oklch(53% 0.2 28)` light / `oklch(67% 0.19 29)` dark) for primary action pills, active `.seg__btn` tabs, `:focus-visible` outlines, and the wordmark shear mark.",
+      "Do nest interactive forms inside the two-part machined chassis (`.entry` `20px` outer shell + `.notebook` `14px` recessed `--color-bed` well) while keeping reading sections and `.sheet` ATS previews completely flat (`box-shadow: none`).",
+      "Do keep `h1` and `h2` headings in `Instrument Sans` weight `400` with `-0.035em` tracking (`max-width: 18ch` and `26ch`) and sentence-case labels throughout both Spanish and English locales.",
+      "Do enforce minimum `44×44px` hit targets on every interactive control (`52px` on primary/default `.btn`, `48px` on `<input>`, `44px` on `.btn--compact`, `.btn--icon`, `.chip-btn`, `.seg__btn`, and `.nav-link`).",
+      "Do honor `prefers-color-scheme` automatically with CSS tokens (`:root:not([data-mode])`) and respect `prefers-reduced-motion: reduce` across both CSS transitions and `<canvas>` animations."
+    ],
+    "donts": [
+      "Don't add uppercase eyebrow/kicker labels above `h1` or `h2` headings, or inflate display headings to bold weights (`600`–`800`).",
+      "Don't place drop shadows on `.sheet` CV previews, `.level-rows`, `.index-table` rows, or `.steps-list` items—flat `1px` hairlines carry all reading structure.",
+      "Don't introduce multi-column decorative resume layouts, skill progress bars, or avatar rings inside `.cv-preview`; the live preview must mirror parser-safe single-column PDF/ODT output.",
+      "Don't hardcode light-only backgrounds or text colors that bypass `--color-*` custom properties when switching between `:root` and `[data-mode=\"dark\"]`.",
+      "Don't add text labels or dropdown menus to the theme switcher—keep it a clean `44×44px` icon-only sun/moon button (`.btn--quiet.btn--icon`)."
+    ]
+  }
+}

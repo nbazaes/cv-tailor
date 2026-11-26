@@ -1,0 +1,195 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import {
+  getOrCreateProfile,
+  listTailoredCvs,
+  listUploadedCvs,
+  type UserProfileRow,
+} from '../lib/supabase';
+import { getMessages, resolveRequestLocale } from '../lib/i18n';
+import type { TailoredCvRecord, UploadedCvRecord } from '../types/cv';
+
+const { userId } = Astro.locals.auth();
+if (!userId) {
+  return Astro.redirect('/sign-in');
+}
+
+const { locale } = resolveRequestLocale(Astro.request);
+const t = getMessages(locale);
+const {
+  heading,
+  leadReady,
+  leadOnboarding,
+  editProfile,
+  createProfile,
+  tailorCv,
+  configCheck,
+  dbUnavailable,
+  onboardingBannerTitle: bannerTitle,
+  onboardingStepTag: stepTag,
+  onboardingHeading: onboardHead,
+  onboardingCopy: onboardCopy,
+  uploadCvCta: uploadCta,
+  applicationsHeading: appsHead,
+  runsLabel,
+  sourceCvsLabel,
+  emptyReady,
+  emptyIncomplete,
+  colRole,
+  colMatch,
+  colLang,
+  colActions,
+  editAction,
+  onePageBadge,
+} = t.dashboard;
+
+let profileRow: UserProfileRow | null = null;
+let uploads: UploadedCvRecord[] = [];
+let tailoredList: TailoredCvRecord[] = [];
+let dbError = '';
+
+try {
+  [profileRow, uploads, tailoredList] = await Promise.all([
+    getOrCreateProfile(userId),
+    listUploadedCvs(userId),
+    listTailoredCvs(userId),
+  ]);
+} catch (err) {
+  dbError = err instanceof Error ? err.message : dbUnavailable;
+}
+
+const isComplete = Boolean(profileRow?.is_complete);
+---
+
+<AppLayout title={t.meta.dashboardTitle} isProfileComplete={isComplete} locale={locale}>
+  <div class="container app-page workspace-stack">
+    <div class="page-head">
+      <div>
+        <h1>{heading}</h1>
+        <p class="lead">
+          {isComplete ? leadReady : leadOnboarding}
+        </p>
+      </div>
+      <div class="section-bar__actions">
+        {isComplete ? (
+          <a class="btn btn--quiet" href="/profile">{editProfile}</a>
+        ) : (
+          <a class="btn btn--quiet" href="/profile">{createProfile}</a>
+        )}
+        {isComplete && (
+          <a class="btn btn--primary" href="/tailor">{tailorCv}</a>
+        )}
+      </div>
+    </div>
+
+    {dbError && (
+      <div class="status-banner" role="alert">
+        <strong>{configCheck}</strong> {dbError}
+      </div>
+    )}
+
+    {!isComplete && !dbError && (
+      <section class="entry">
+        <div class="entry__head">
+          <span class="entry__title">{bannerTitle}</span>
+          <span class="num entry__tag">{stepTag}</span>
+        </div>
+        <div class="notebook upload-panel__body">
+          <h2>{onboardHead}</h2>
+          <p class="panel-copy">{onboardCopy}</p>
+          <div>
+            <a class="btn btn--primary" href="/profile">{uploadCta}</a>
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section class="workspace-stack">
+      <div class="sub-header">
+        <h2>{appsHead}</h2>
+        <span class="panel-copy">
+          {runsLabel} <strong class="num">{tailoredList.length}</strong> | {sourceCvsLabel}{' '}
+          <strong class="num">{uploads.length}</strong>
+        </span>
+      </div>
+
+      {tailoredList.length === 0 ? (
+        <div class="sheet">
+          <p class="panel-copy">
+            {isComplete ? emptyReady : emptyIncomplete}
+          </p>
+        </div>
+      ) : (
+        <table class="index-table">
+          <thead>
+            <tr>
+              <th scope="col">{colRole}</th>
+              <th scope="col">{colMatch}</th>
+              <th scope="col">{colLang}</th>
+              <th scope="col">{colActions}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tailoredList.map((item) => (
+              <tr>
+                <td>
+                  <div class="section-bar__actions">
+                    <a href={`/tailor/${item.id}`}>
+                      {item.job_title}
+                      {item.company_name ? `, ${item.company_name}` : ''}
+                    </a>
+                    {item.tailored_data?.onePage && (
+                      <span class="badge">{onePageBadge}</span>
+                    )}
+                  </div>
+                </td>
+                <td class="num" data-label={colMatch}>
+                  <div class="match-cell">
+                    <span>{Math.max(0, Math.min(100, Math.round(item.ats_match_score || 0)))}%</span>
+                    <div
+                      class="ats-meter ats-meter--compact"
+                      role="progressbar"
+                      aria-label={colMatch}
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      aria-valuenow={Math.max(0, Math.min(100, Math.round(item.ats_match_score || 0)))}
+                    >
+                      <div
+                        class={
+                          (item.ats_match_score || 0) >= 80
+                            ? 'ats-meter__fill ats-meter__fill--strong'
+                            : 'ats-meter__fill'
+                        }
+                        style={`transform: scaleX(${Math.max(0, Math.min(100, Math.round(item.ats_match_score || 0))) / 100})`}
+                      />
+                    </div>
+                  </div>
+                </td>
+                <td data-label={colLang}>{item.language.toUpperCase()}</td>
+                <td>
+                  <div class="section-bar__actions">
+                    <a class="btn btn--quiet btn--compact" href={`/tailor/${item.id}`}>
+                      {editAction}
+                    </a>
+                    <a
+                      class="btn btn--quiet btn--compact"
+                      href={`/api/tailor/${item.id}/download?format=docx`}
+                    >
+                      DOCX
+                    </a>
+                    <a
+                      class="btn btn--primary btn--compact"
+                      href={`/api/tailor/${item.id}/download?format=pdf`}
+                    >
+                      PDF
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  </div>
+</AppLayout>

@@ -1,0 +1,55 @@
+[
+ {
+  "shape": "Workbench",
+  "theme": "ribbon",
+  "axes": "light/grotesk-sans/warm",
+  "hero": "Stage",
+  "nav": "masthead",
+  "footer": "colophon block",
+  "imagery": "the product",
+  "photos": [],
+  "entry": "src/pages/index.astro",
+  "fingerprint": "workbench-stage-masthead-colophon-switcher-levels",
+  "sections": [
+   "Hero",
+   "Switcher",
+   "Levels",
+   "Steps",
+   "Footer"
+  ],
+  "signature": "machined job-prompt instrument over horizon light canvas",
+  "waived": [
+   "44c",
+   "79"
+  ],
+  "prompt": "Sastre laboral: mezcla de Lull (Ribbon) de Hallmark con paleta Sastre laboral en español/inglés y modos light+dark",
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "date": "2026-11-26"
+ },
+ {
+  "shape": "Workbench",
+  "theme": "furrow",
+  "axes": "light/grotesk-sans/warm",
+  "hero": "Stage",
+  "nav": "masthead",
+  "footer": "colophon block",
+  "imagery": "the product",
+  "photos": [],
+  "entry": "src/pages/index.astro",
+  "fingerprint": "workbench-stage-masthead-colophon-switcher-table",
+  "sections": [
+   "Hero",
+   "Switcher",
+   "Table",
+   "Steps",
+   "Footer"
+  ],
+  "signature": "live job prompt notebook card over contour survey",
+  "waived": [],
+  "prompt": "CV Tailor web app in Furrow light+dark",
+  "date": "2026-11-26",
+  "mode": "build"
+ }
+]

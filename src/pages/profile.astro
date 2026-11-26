@@ -1,0 +1,71 @@
+---
+import { clerkClient } from '@clerk/astro/server';
+import AppLayout from '../layouts/AppLayout.astro';
+import ProfileManager from '../components/ProfileManager';
+import { getOrCreateProfile, listUploadedCvs } from '../lib/supabase';
+import { getMessages, resolveRequestLocale } from '../lib/i18n';
+import { createEmptyMasterProfile, type UploadedCvRecord } from '../types/cv';
+
+const { userId } = Astro.locals.auth();
+if (!userId) {
+  return Astro.redirect('/sign-in');
+}
+
+const { locale } = resolveRequestLocale(Astro.request);
+const t = getMessages(locale);
+
+const continuePrompt = Astro.url.searchParams.get('continuePrompt') === '1';
+
+let defaultName = '';
+let defaultEmail = '';
+try {
+  const user = await clerkClient(Astro).users.getUser(userId);
+  defaultName = user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ');
+  defaultEmail = user.primaryEmailAddress?.emailAddress || '';
+} catch {
+  // Fallback to empty defaults
+}
+
+let profile = createEmptyMasterProfile({ fullName: defaultName, email: defaultEmail });
+let isComplete = false;
+let uploads: UploadedCvRecord[] = [];
+let loadError = '';
+
+try {
+  const [row, uploadedList] = await Promise.all([
+    getOrCreateProfile(userId, { fullName: defaultName, email: defaultEmail }),
+    listUploadedCvs(userId),
+  ]);
+  profile = row.profile_data;
+  isComplete = row.is_complete;
+  uploads = uploadedList;
+} catch (err) {
+  loadError = err instanceof Error ? err.message : t.profile.loadErrorFallback;
+}
+---
+
+<AppLayout title={t.meta.profileTitle} isProfileComplete={isComplete} locale={locale}>
+  <div class="container app-page workspace-stack">
+    <div class="page-head">
+      <div>
+        <h1>{t.profile.heading}</h1>
+        <p class="lead">{t.profile.lead}</p>
+      </div>
+    </div>
+
+    {loadError && (
+      <div class="status-banner" role="alert">
+        <strong>{t.profile.dbErrorPrefix}</strong> {loadError}
+      </div>
+    )}
+
+    <ProfileManager
+      client:load
+      initialProfile={profile}
+      initialIsComplete={isComplete}
+      initialUploads={uploads}
+      continuePrompt={continuePrompt}
+      locale={locale}
+    />
+  </div>
+</AppLayout>
