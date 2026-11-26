@@ -376,6 +376,16 @@ Responsibilities:
         'Marca las herramientas de la oferta que realmente manejas y, si quieres, escribe brevemente dónde o cómo las aplicaste para integrarlas con contexto real en tu CV.',
       gapHonestyTip:
         'Recuerda ser fiel a las habilidades que realmente dominas: agrega solo herramientas y logros que puedas respaldar con soltura en una entrevista.',
+      gapBridgesHeading: 'Sugerencias con respaldo en tu perfil',
+      gapEvidencePrefix: 'Evidencia en tu perfil: ',
+      gapRequiredGroup: 'Requisitos obligatorios ausentes',
+      gapPreferredGroup: 'Deseables (Nice to have) ausentes',
+      gapLevelNone: 'No lo conozco',
+      gapLevelLearning: 'En aprendizaje',
+      gapLevelProficient: 'Lo uso',
+      contextEcosystemLabel: 'Ecosistema informativo del equipo (no exigido ni resta puntaje): ',
+      breakdownSummary: (reqM: number, reqT: number, prefM: number, prefT: number) =>
+        `Obligatorias ${reqM}/${reqT} · Deseables ${prefM}/${prefT}`,
       gapSelectAria: 'Habilidades detectadas en la oferta que aún no figuran en tu perfil',
       gapContextLabel:
         'Habilidades adicionales o contexto real (opcional: en qué cargo o proyecto las usaste)',
@@ -742,6 +752,16 @@ Requisitos:
         'Select any flagged job skills you actually possess and optionally add a brief note on where or how you used them so the AI weaves them truthfully into your CV.',
       gapHonestyTip:
         'Remember to stay faithful to the skills you truly know—only add tools and experience you can confidently back up in an interview.',
+      gapBridgesHeading: 'Suggestions backed by your profile',
+      gapEvidencePrefix: 'Profile evidence: ',
+      gapRequiredGroup: 'Missing required skills',
+      gapPreferredGroup: 'Missing nice-to-have skills',
+      gapLevelNone: 'Don’t know it',
+      gapLevelLearning: 'Learning / basic',
+      gapLevelProficient: 'I use it',
+      contextEcosystemLabel: 'Team ecosystem context (informational, does not penalize score): ',
+      breakdownSummary: (reqM: number, reqT: number, prefM: number, prefT: number) =>
+        `Required ${reqM}/${reqT} · Preferred ${prefM}/${prefT}`,
       gapSelectAria: 'Job skills not yet listed in your profile',
       gapContextLabel:
         'Additional skills or real context (optional: which role or project you used them in)',

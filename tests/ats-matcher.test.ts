@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateDeterministicAtsBreakdown,
   computeJobHash,
+  detectSkillBridges,
 } from '../src/lib/ats-matcher';
 import { createEmptyMasterProfile, type ExtractedJobKeyword } from '../src/types/cv';
 
@@ -111,5 +112,40 @@ describe('Deterministic ATS Matcher & Tier Classification (Natixis Test Case)', 
     const h1 = await computeJobHash('Senior Engineer  \n  Remote');
     const h2 = await computeJobHash('senior engineer remote');
     expect(h1).toBe(h2);
+  });
+
+  it('detects profile evidence bridges such as Codex/Antigravity/OpenCode -> Agentic AI', () => {
+    const profile = {
+      ...createEmptyMasterProfile({ fullName: 'Nicolás Bazaes', email: 'nbazaes@bazaes.cl' }),
+      skills: [
+        'Python',
+        'SQL',
+        'PostgresSQL',
+        'Supabase',
+        'AWS',
+        'Codex',
+        'Antigravity',
+        'OpenCode',
+        'Power BI',
+      ],
+    };
+
+    const breakdown = calculateDeterministicAtsBreakdown({
+      keywords: natixisKeywords,
+      masterProfile: profile,
+    });
+
+    const bridges = detectSkillBridges({
+      breakdown,
+      masterProfile: profile,
+    });
+
+    const agenticBridge = bridges.find((b) => b.missingTerm === 'Agentic AI');
+    expect(agenticBridge).toBeDefined();
+    expect(agenticBridge?.profileEvidence).toEqual(['Codex', 'Antigravity', 'OpenCode']);
+
+    const gcpBridge = bridges.find((b) => b.missingTerm === 'GCP');
+    expect(gcpBridge).toBeDefined();
+    expect(gcpBridge?.profileEvidence).toContain('AWS');
   });
 });

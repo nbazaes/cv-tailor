@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getMessages, type Locale } from '../lib/i18n';
-import type { TailoredCV } from '../types/cv';
+import type { SkillClaimItem, SkillClaimLevel, TailoredCV } from '../types/cv';
 
 interface Props {
   tailoredId: string;
@@ -24,7 +24,7 @@ export default function TailoredCvWorkspace({
   const [errorMsg, setErrorMsg] = useState('');
 
   // Missing-skills & forgotten-experience AI refinement prompt state
-  const [selectedMissingSkills, setSelectedMissingSkills] = useState<string[]>([]);
+  const [skillLevels, setSkillLevels] = useState<Record<string, SkillClaimLevel>>({});
   const [additionalContext, setAdditionalContext] = useState('');
   const [saveToProfile, setSaveToProfile] = useState(true);
   const [gapPromptExpanded, setGapPromptExpanded] = useState(
@@ -61,11 +61,12 @@ export default function TailoredCvWorkspace({
     setStatusMsg('');
   };
 
-  const toggleMissingSkill = (skill: string) => {
+  const setLevelForSkill = (skill: string, level: SkillClaimLevel) => {
     setGapError('');
-    setSelectedMissingSkills((prev) =>
-      prev.includes(skill) ? prev.filter((item) => item !== skill) : [...prev, skill]
-    );
+    setSkillLevels((prev) => ({
+      ...prev,
+      [skill]: level,
+    }));
   };
 
   const handleRefineMissing = async (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -73,7 +74,14 @@ export default function TailoredCvWorkspace({
     setGapError('');
     setErrorMsg('');
 
-    if (selectedMissingSkills.length === 0 && !additionalContext.trim()) {
+    const activeClaims: SkillClaimItem[] = Object.entries(skillLevels)
+      .filter(([, level]) => level === 'proficient' || level === 'learning')
+      .map(([skill, level]) => ({
+        skill,
+        level: level as 'proficient' | 'learning',
+      }));
+
+    if (activeClaims.length === 0 && !additionalContext.trim()) {
       setGapError(t.gapValidationError);
       return;
     }
@@ -87,7 +95,10 @@ export default function TailoredCvWorkspace({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          claimedSkills: selectedMissingSkills,
+          skillClaims: activeClaims,
+          claimedSkills: activeClaims
+            .filter((c) => c.level === 'proficient')
+            .map((c) => c.skill),
           additionalContext: additionalContext.trim(),
           saveToProfile,
           onePage: Boolean(cv.onePage),
@@ -105,7 +116,7 @@ export default function TailoredCvWorkspace({
       const nextCv = data.record.tailored_data;
       setCv(nextCv);
       setSkillsText((nextCv.skills || []).join(', '));
-      setSelectedMissingSkills([]);
+      setSkillLevels({});
       setAdditionalContext('');
       setDirty(false);
       if (!nextCv.missingKeywords || nextCv.missingKeywords.length === 0) {
@@ -172,8 +183,84 @@ export default function TailoredCvWorkspace({
   };
 
   const busy = saving || refining;
+  const breakdown = cv.atsBreakdown;
+  const bridges = cv.suggestedBridges || [];
+  const bridgeSkillSet = new Set(bridges.map((b) => b.missingTerm));
+  const requiredMissingRest = (breakdown?.requiredMissing || []).filter(
+    (s) => !bridgeSkillSet.has(s)
+  );
+  const preferredMissingRest = (breakdown?.preferredMissing || []).filter(
+    (s) => !bridgeSkillSet.has(s)
+  );
+  const legacyMissingRest = breakdown
+    ? []
+    : (cv.missingKeywords || []).filter((s) => !bridgeSkillSet.has(s));
+
   const hasMissingKeywords = Boolean(cv.missingKeywords && cv.missingKeywords.length > 0);
   const showGapPanel = hasMissingKeywords || gapPromptExpanded;
+
+  const renderSkillLevelRow = (
+    skill: string,
+    evidence?: string[],
+    isBridge?: boolean
+  ) => {
+    const activeLevel: SkillClaimLevel = skillLevels[skill] || 'none';
+    return (
+      <div
+        key={skill}
+        className={isBridge ? 'skill-claim-row skill-claim-row--bridge' : 'skill-claim-row'}
+      >
+        <div className="skill-claim-row__info">
+          <strong>{skill}</strong>
+          {evidence && evidence.length > 0 && (
+            <span className="skill-claim-row__evidence">
+              {t.gapEvidencePrefix}
+              {evidence.join(', ')}
+            </span>
+          )}
+        </div>
+        <div className="skill-levels" role="group" aria-label={skill}>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={activeLevel === 'none'}
+            className={
+              activeLevel === 'none' ? 'skill-levels__btn is-none' : 'skill-levels__btn'
+            }
+            onClick={() => setLevelForSkill(skill, 'none')}
+          >
+            {t.gapLevelNone}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={activeLevel === 'learning'}
+            className={
+              activeLevel === 'learning'
+                ? 'skill-levels__btn is-learning'
+                : 'skill-levels__btn'
+            }
+            onClick={() => setLevelForSkill(skill, 'learning')}
+          >
+            {t.gapLevelLearning}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={activeLevel === 'proficient'}
+            className={
+              activeLevel === 'proficient'
+                ? 'skill-levels__btn is-proficient'
+                : 'skill-levels__btn'
+            }
+            onClick={() => setLevelForSkill(skill, 'proficient')}
+          >
+            {t.gapLevelProficient}
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="workspace-stack">
@@ -232,6 +319,19 @@ export default function TailoredCvWorkspace({
           <div className="ats-scan-box__head">
             <span className="ats-scan-box__score">
               {t.atsMatch}: <strong className="num">{clampedScore}%</strong>
+              {breakdown && (
+                <>
+                  {' · '}
+                  <span className="num">
+                    {t.breakdownSummary(
+                      breakdown.requiredMatched.length,
+                      breakdown.requiredMatched.length + breakdown.requiredMissing.length,
+                      breakdown.preferredMatched.length,
+                      breakdown.preferredMatched.length + breakdown.preferredMissing.length
+                    )}
+                  </span>
+                </>
+              )}
             </span>
             <span className="num">{t.atsTargetHint}</span>
           </div>
@@ -287,6 +387,12 @@ export default function TailoredCvWorkspace({
               <span>{cv.missingKeywords.join(', ')}</span>
             </div>
           )}
+          {breakdown && breakdown.contextMentions.length > 0 && (
+            <div>
+              <strong>{t.contextEcosystemLabel}</strong>
+              <span>{breakdown.contextMentions.join(', ')}</span>
+            </div>
+          )}
           {cv.tailoringNotes?.trim() && (
             <div>
               <strong>{t.atsNotesLabel}</strong>
@@ -327,22 +433,37 @@ export default function TailoredCvWorkspace({
             </div>
 
             {hasMissingKeywords && (
-              <div className="chip-group" role="group" aria-label={t.gapSelectAria}>
-                {cv.missingKeywords.map((skill) => {
-                  const selected = selectedMissingSkills.includes(skill);
-                  return (
-                    <button
-                      key={skill}
-                      type="button"
-                      aria-pressed={selected}
-                      disabled={busy}
-                      className={selected ? 'chip-btn is-selected' : 'chip-btn'}
-                      onClick={() => toggleMissingSkill(skill)}
-                    >
-                      {selected ? `✓ ${skill}` : `+ ${skill}`}
-                    </button>
-                  );
-                })}
+              <div className="skill-claim-list" role="group" aria-label={t.gapSelectAria}>
+                {bridges.length > 0 && (
+                  <>
+                    <p className="panel-copy">
+                      <strong>{t.gapBridgesHeading}</strong>
+                    </p>
+                    {bridges.map((b) =>
+                      renderSkillLevelRow(b.missingTerm, b.profileEvidence, true)
+                    )}
+                  </>
+                )}
+
+                {requiredMissingRest.length > 0 && (
+                  <>
+                    <p className="panel-copy">
+                      <strong>{t.gapRequiredGroup}</strong>
+                    </p>
+                    {requiredMissingRest.map((skill) => renderSkillLevelRow(skill))}
+                  </>
+                )}
+
+                {preferredMissingRest.length > 0 && (
+                  <>
+                    <p className="panel-copy">
+                      <strong>{t.gapPreferredGroup}</strong>
+                    </p>
+                    {preferredMissingRest.map((skill) => renderSkillLevelRow(skill))}
+                  </>
+                )}
+
+                {legacyMissingRest.map((skill) => renderSkillLevelRow(skill))}
               </div>
             )}
 

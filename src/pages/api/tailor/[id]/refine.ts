@@ -13,6 +13,7 @@ import {
   updateTailoredCvData,
   upsertMasterProfile,
 } from '../../../../lib/supabase';
+import type { SkillClaimItem } from '../../../../types/cv';
 
 export const POST: APIRoute = async (context) => {
   const { locale } = resolveRequestLocale(context.request);
@@ -38,14 +39,42 @@ export const POST: APIRoute = async (context) => {
 
     const body = (await context.request.json()) as {
       claimedSkills?: string[];
+      skillClaims?: SkillClaimItem[];
       additionalContext?: string;
       saveToProfile?: boolean;
       onePage?: boolean;
     };
 
-    const claimedSkills = Array.isArray(body?.claimedSkills)
+    const rawSkillClaims: SkillClaimItem[] = Array.isArray(body?.skillClaims)
+      ? body.skillClaims
+          .filter(
+            (c) =>
+              c &&
+              typeof c.skill === 'string' &&
+              c.skill.trim().length > 0 &&
+              (c.level === 'proficient' || c.level === 'learning')
+          )
+          .map((c) => ({ skill: c.skill.trim(), level: c.level }))
+      : [];
+
+    const legacyClaimedSkills = Array.isArray(body?.claimedSkills)
       ? body.claimedSkills.map((s) => String(s).trim()).filter(Boolean)
       : [];
+
+    const proficientSkills = Array.from(
+      new Set([
+        ...legacyClaimedSkills,
+        ...rawSkillClaims.filter((c) => c.level === 'proficient').map((c) => c.skill),
+      ])
+    );
+
+    const normalizedClaims: SkillClaimItem[] = [
+      ...proficientSkills.map((skill) => ({ skill, level: 'proficient' as const })),
+      ...rawSkillClaims
+        .filter((c) => c.level === 'learning' && !proficientSkills.includes(c.skill))
+        .map((c) => ({ skill: c.skill, level: 'learning' as const })),
+    ];
+
     const additionalContext = body?.additionalContext?.trim() || '';
     const saveToProfile = body?.saveToProfile !== false;
     const onePage =
@@ -53,7 +82,7 @@ export const POST: APIRoute = async (context) => {
         ? body.onePage
         : Boolean(existing.tailored_data?.onePage);
 
-    if (claimedSkills.length === 0 && additionalContext.length === 0) {
+    if (normalizedClaims.length === 0 && additionalContext.length === 0) {
       return new Response(JSON.stringify({ error: t.missingRefinementInput }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
@@ -62,7 +91,8 @@ export const POST: APIRoute = async (context) => {
 
     const profileRow = await getOrCreateProfile(userId);
     const enrichedProfile = await enrichProfileWithCandidateAdditions(profileRow.profile_data, {
-      claimedSkills,
+      claimedSkills: proficientSkills,
+      skillClaims: normalizedClaims,
       additionalContext,
     });
 
@@ -77,8 +107,9 @@ export const POST: APIRoute = async (context) => {
       jobDescription: existing.job_description,
       onePage,
       cachedSnapshot: existing.tailored_data?.jobAnalysisSnapshot || null,
+      skillClaims: normalizedClaims,
       candidateAdditions: {
-        claimedSkills,
+        claimedSkills: proficientSkills,
         additionalContext,
       },
     });

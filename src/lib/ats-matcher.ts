@@ -4,6 +4,7 @@ import type {
   KeywordTier,
   MasterProfile,
   SkillClaimItem,
+  SuggestedSkillBridge,
   TailoredCV,
 } from '../types/cv';
 
@@ -251,4 +252,118 @@ export function calculateDeterministicAtsBreakdown(params: {
     preferredMissing,
     contextMentions,
   };
+}
+
+const ADJACENT_EVIDENCE_RULES: ReadonlyArray<{
+  missingPatterns: string[];
+  evidenceCandidates: string[];
+  reasonCode: string;
+}> = [
+  {
+    missingPatterns: ['agentic ai', 'ai agents', 'autonomous agents', 'ai coding', 'ai-powered tools'],
+    evidenceCandidates: [
+      'codex',
+      'antigravity',
+      'opencode',
+      'claude code',
+      'cursor',
+      'github copilot',
+      'langgraph',
+      'langchain',
+      'crewai',
+      'autogen',
+      'llms',
+      'generative ai',
+    ],
+    reasonCode: 'coding_agents',
+  },
+  {
+    missingPatterns: ['data visualization', 'reporting', 'dashboards', 'business intelligence'],
+    evidenceCandidates: ['power bi', 'tableau', 'looker', 'metabase', 'superset', 'grafana', 'd3', 'chart.js'],
+    reasonCode: 'bi_tools',
+  },
+  {
+    missingPatterns: ['etl/elt', 'etl', 'elt', 'data pipelines', 'data cleaning', 'data transformation', 'data integration'],
+    evidenceCandidates: ['python', 'sql', 'postgresql', 'postgressql', 'mysql', 'supabase', 'django (rest api)', 'django rest api', 'pandas', 'airflow'],
+    reasonCode: 'data_workflows',
+  },
+  {
+    missingPatterns: ['gcp', 'google cloud', 'azure', 'aws'],
+    evidenceCandidates: ['aws', 'gcp', 'azure', 'cloudflare workers', 'cloudflare r2', 'vps', 'supabase'],
+    reasonCode: 'cloud_transferable',
+  },
+  {
+    missingPatterns: ['machine learning', 'statistical analysis', 'statistics'],
+    evidenceCandidates: ['python', 'r', 'differential calculus', 'calculus', 'scikit-learn', 'pytorch', 'tensorflow', 'llms'],
+    reasonCode: 'quant_foundations',
+  },
+];
+
+/**
+ * Finds missing required/preferred keywords that have concrete adjacent evidence in the candidate's MasterProfile
+ * (e.g., "Agentic AI" backed by "Codex, Antigravity, OpenCode") so the UI can propose them with visible proof.
+ */
+export function detectSkillBridges(params: {
+  breakdown: AtsBreakdown;
+  masterProfile?: MasterProfile | null;
+}): SuggestedSkillBridge[] {
+  const { breakdown, masterProfile } = params;
+  if (!masterProfile) return [];
+
+  const profileTokens: string[] = [
+    ...(masterProfile.skills || []),
+    ...(masterProfile.learningSkills || []),
+    ...(masterProfile.certifications || []),
+  ];
+  const educationAndWorkCorpus = normalizeSkillToken(
+    [
+      masterProfile.summary || '',
+      ...(masterProfile.experience || []).flatMap((e) => [e.role, ...(e.highlights || [])]),
+      ...(masterProfile.projects || []).flatMap((p) => [p.name, ...(p.highlights || [])]),
+      ...(masterProfile.education || []).flatMap((ed) => [ed.degree, ed.field, ed.details]),
+    ].join(' | ')
+  );
+
+  const missingEntries: Array<{ term: string; tier: 'required' | 'preferred' }> = [
+    ...breakdown.requiredMissing.map((term) => ({ term, tier: 'required' as const })),
+    ...breakdown.preferredMissing.map((term) => ({ term, tier: 'preferred' as const })),
+  ];
+
+  const bridges: SuggestedSkillBridge[] = [];
+
+  for (const entry of missingEntries) {
+    const normMissing = normalizeSkillToken(entry.term);
+    for (const rule of ADJACENT_EVIDENCE_RULES) {
+      const matchesRule = rule.missingPatterns.some(
+        (p) => normMissing === p || normMissing.includes(p) || p.includes(normMissing)
+      );
+      if (!matchesRule) continue;
+
+      const matchedEvidence: string[] = [];
+      for (const candidate of rule.evidenceCandidates) {
+        if (normalizeSkillToken(candidate) === normMissing) continue;
+        const explicitSkill = profileTokens.find(
+          (tok) => normalizeSkillToken(tok) === normalizeSkillToken(candidate)
+        );
+        if (explicitSkill) {
+          matchedEvidence.push(explicitSkill.replace(/^postgressql$/i, 'PostgreSQL'));
+        } else if (containsWholeTerm(educationAndWorkCorpus, candidate)) {
+          matchedEvidence.push(candidate);
+        }
+      }
+
+      const uniqueEvidence = Array.from(new Set(matchedEvidence)).slice(0, 4);
+      if (uniqueEvidence.length > 0) {
+        bridges.push({
+          missingTerm: entry.term,
+          tier: entry.tier,
+          profileEvidence: uniqueEvidence,
+          reason: rule.reasonCode,
+        });
+        break;
+      }
+    }
+  }
+
+  return bridges;
 }

@@ -5,6 +5,7 @@ import {
   calculateDeterministicAtsBreakdown,
   computeJobHash,
   deduplicateJobKeywords,
+  detectSkillBridges,
 } from './ats-matcher';
 import { enforceProfileGrounding } from './ats-grounding';
 import {
@@ -339,19 +340,40 @@ export function mergeSkillsCaseInsensitive(existing: string[], added: string[]):
 
 export async function enrichProfileWithCandidateAdditions(
   existingProfile: MasterProfile,
-  additions: CandidateAdditionsInput
+  additions: CandidateAdditionsInput & { skillClaims?: SkillClaimItem[] }
 ): Promise<MasterProfile> {
-  const claimedSkills = (additions.claimedSkills || [])
-    .map((s) => s.trim())
+  const proficientFromClaims = (additions.skillClaims || [])
+    .filter((c) => c.level === 'proficient')
+    .map((c) => c.skill.trim())
     .filter(Boolean);
+  const learningFromClaims = (additions.skillClaims || [])
+    .filter((c) => c.level === 'learning')
+    .map((c) => c.skill.trim())
+    .filter(Boolean);
+
+  const claimedProficient = mergeSkillsCaseInsensitive(
+    (additions.claimedSkills || []).map((s) => s.trim()).filter(Boolean),
+    proficientFromClaims
+  );
   const additionalContext = additions.additionalContext?.trim() || '';
+
+  const mergedProficient = mergeSkillsCaseInsensitive(
+    existingProfile.skills || [],
+    claimedProficient
+  );
+  const proficientLower = new Set(mergedProficient.map((s) => s.toLowerCase()));
+  const mergedLearning = mergeSkillsCaseInsensitive(
+    existingProfile.learningSkills || [],
+    learningFromClaims
+  ).filter((s) => !proficientLower.has(s.toLowerCase()));
 
   const deterministicallyMerged: MasterProfile = ensureIds({
     ...existingProfile,
-    skills: mergeSkillsCaseInsensitive(existingProfile.skills || [], claimedSkills),
+    skills: mergedProficient,
+    learningSkills: mergedLearning,
   });
 
-  // Fast path: if the user only selected/listed skill tags without free-form career prose, no extra LLM call is needed
+  // Fast path: if the user only selected skill levels without free-form career prose, no extra LLM call is needed
   if (!additionalContext) {
     return deterministicallyMerged;
   }
@@ -362,15 +384,18 @@ export async function enrichProfileWithCandidateAdditions(
 The candidate is providing real skills, tools, certifications, or experience context that they actually have, which were missing from their previously uploaded CV.
 Rules:
 1. Preserve 100% of existing roles, dates, education, projects, certifications, contact details, and skills in EXISTING MASTER PROFILE JSON.
-2. Merge the candidate's newly confirmed skills into "skills" (and certifications into "certifications" if they explicitly mention holding a certification).
-3. If the candidate's context describes how or where they used a skill in an existing role or project, add or refine a concise factual achievement bullet on that matching role/project. If they describe general experience without naming a specific employer, weave it concisely into "summary" and "skills" without inventing any employer or dates.
+2. Merge proficient skills into "skills" and foundational/currently-learning skills into "learningSkills" (never promote a learning-only skill to expert).
+3. If the candidate's context describes how or where they used a skill in an existing role or project, add or refine a concise factual achievement bullet on that matching role/project. If they describe general experience without naming a specific employer, weave it concisely into "summary" without inventing any employer or dates.
 4. NEVER fabricate companies, job titles, dates, degrees, or metrics that the candidate did not state.`;
 
   const prompt = `EXISTING MASTER PROFILE JSON:
 ${JSON.stringify(deterministicallyMerged, null, 2)}
 
-NEWLY CONFIRMED SKILLS:
-${claimedSkills.length > 0 ? claimedSkills.join(', ') : '(see context below)'}
+CONFIRMED PROFICIENT SKILLS:
+${claimedProficient.length > 0 ? claimedProficient.join(', ') : '(none)'}
+
+CONFIRMED LEARNING / FOUNDATIONAL SKILLS:
+${learningFromClaims.length > 0 ? learningFromClaims.join(', ') : '(none)'}
 
 CANDIDATE'S ADDITIONAL CONTEXT / EXPERIENCE NOTES:
 ${additionalContext}
@@ -394,9 +419,17 @@ Return the updated MasterProfile JSON preserving all existing career facts and i
   }
 
   const parsed = JSON.parse(rawText) as MasterProfile;
+  const finalProficient = mergeSkillsCaseInsensitive(parsed.skills || [], claimedProficient);
+  const finalProfLower = new Set(finalProficient.map((s) => s.toLowerCase()));
+  const finalLearning = mergeSkillsCaseInsensitive(
+    parsed.learningSkills || [],
+    mergedLearning
+  ).filter((s) => !finalProfLower.has(s.toLowerCase()));
+
   return ensureIds({
     ...parsed,
-    skills: mergeSkillsCaseInsensitive(parsed.skills || [], claimedSkills),
+    skills: finalProficient,
+    learningSkills: finalLearning,
   });
 }
 
@@ -591,6 +624,11 @@ Apply the resume-ats-optimizer checklist and keyword placement strategy to gener
     claims: jobInput.skillClaims,
   });
 
+  const suggestedBridges = detectSkillBridges({
+    breakdown: finalBreakdown,
+    masterProfile,
+  });
+
   return {
     ...grounded,
     language: jobSnapshot.language || grounded.language || 'en',
@@ -602,6 +640,7 @@ Apply the resume-ats-optimizer checklist and keyword placement strategy to gener
     missingKeywords: [...finalBreakdown.requiredMissing, ...finalBreakdown.preferredMissing],
     atsBreakdown: finalBreakdown,
     jobConstraints: jobSnapshot.constraints,
+    suggestedBridges,
     jobAnalysisSnapshot: jobSnapshot,
   };
 }
