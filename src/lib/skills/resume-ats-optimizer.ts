@@ -25,13 +25,12 @@ export const RESUME_ATS_OPTIMIZER_METADATA = {
 export const RESUME_ATS_OPTIMIZER_SKILL_INSTRUCTIONS = `
 # Resume ATS Optimizer Skill Instructions
 
-## The ATS Problem & Core Principles
-75% of resumes are rejected by Applicant Tracking Systems before a human sees them because of:
-1. Poor formatting (tables, columns, headers/footers)
-2. Missing keywords from job description
-3. Inconsistent or creative section headers
-4. Non-standard fonts or special characters
-5. Text embedded in images
+## Core ATS Principles
+Applicant Tracking Systems parse resumes into structured fields and rank candidates on keyword relevance. Resumes commonly fail parsing or screening due to:
+1. Poor formatting (tables, multi-column layouts, headers/footers)
+2. Missing terminology matching the job description
+3. Unconventional or creative section headers
+4. Non-standard fonts or decorative graphics
 
 ## ATS Compatibility Checklist
 ### Font, Dates & Contact Formatting
@@ -55,45 +54,43 @@ Always use standard ATS-recognizable section headers (localized to the job posti
 2. **Soft Skills**: Leadership, collaboration, communication, problem-solving, analytical thinking, project management, stakeholder management.
 3. **Industry Terms**: B2B, SaaS, e-commerce, Enterprise, SMB, ARR, MRR, churn rate, P&L, ROI, KPI, HIPAA, SEO, PPC.
 
-### Step 2 & Step 3: Match Analysis & Honest Match Score
-For every required/important keyword in the Job Description:
-1. Check if the exact phrase or a truthful synonym/variation exists in the candidate's MasterProfile.
-2. When a truthful synonym exists (e.g., MasterProfile has "Postgres" and JD requires "PostgreSQL", or MasterProfile shows "risk mitigation" and JD asks for "risk management"), normalize to the **exact terminology from the Job Description** and record it in \`matchedKeywords\`.
-3. Calculate \`atsMatchScore\` honestly:
-   \`Match Score = round((Keywords Matched / Total Required Keywords) * 100)\` (Target: 80%+ when truthfully supported by the candidate's real background).
+### Step 2: Truthful Synonym Normalization
+When a truthful synonym exists in the candidate's MasterProfile (e.g., MasterProfile has "Postgres" and JD requires "PostgreSQL"), normalize to the **exact terminology from the Job Description** ONLY when both terms refer to the exact same technology or skill.
 
-### Step 4: Keyword Placement & Density Strategy
+### Step 3: Keyword Placement & Anti-Stuffing Ceiling
 - **Priority 1 — Professional Summary (Top of Resume)**:
-  Include 5-8 of the most critical matched keywords naturally inside a cohesive paragraph at the top of the CV.
+  Include the most relevant matched keywords naturally inside a cohesive 2-4 sentence paragraph at the top of the CV, grounded strictly in the candidate's real background.
 - **Priority 2 — Skills Section**:
-  List matched keywords explicitly using the exact phrasing from the Job Description. Avoid Pattern 4 Keyword Stuffing (NEVER write "Python, Python programming, Python developer, Python expert"; list clean distinct skills like "Python, SQL, TypeScript, React" and weave context into experience bullets).
-- **Priority 3 — Experience Bullets**:
-  Incorporate matched keywords naturally into action-verb-led, metrics-backed achievement statements. Vary phrasing naturally (e.g., "led team" and "team leadership").
-- **Keyword Density Guidelines**:
-  - Critical matched keywords: reinforce 2-4 times naturally across Summary, Skills, and Experience.
-  - Important matched keywords: include 1-2 times naturally.
-  - Never force or stuff keywords unnaturally.
+  List ONLY skills truthfully present in the candidate's MasterProfile (or explicitly confirmed by the candidate). Avoid Pattern 4 Keyword Stuffing (NEVER write "Python, Python programming, Python developer, Python expert"; list clean distinct skills).
+- **Priority 3 — Experience & Project Bullets**:
+  Order roles, projects, and bullets by relevance to the target job. Use clear action verbs and preserve the exact meaning and metrics of the candidate's real achievements.
+- **Keyword Density Ceiling (Upper Limit, NOT a Target)**:
+  - Critical matched keywords: cap at 2-4 mentions maximum across the entire CV (this is an upper anti-stuffing ceiling, NEVER a quota to force into unrelated roles).
+  - Important matched keywords: 1-2 mentions naturally where truthful.
+  - Never force keywords into roles where those tools were not used.
 
 ## Industry-Specific & Edge-Case Rules
-- **Tech**: Emphasize languages, frameworks, cloud/tooling, certifications, and portfolio/GitHub links.
-- **Business/Finance**: Emphasize software proficiency (Excel, SAP, Salesforce), certifications (CPA, CFA, PMP), and financial KPIs (P&L, ROI, KPI, budget scope).
-- **Healthcare**: Highlight licenses, clinical/EHR systems (Epic, Cerner, MEDITECH), and compliance (HIPAA, Joint Commission).
-- **Marketing**: Highlight platforms (HubSpot, Salesforce, Google Analytics), channels (SEO, PPC, email marketing), and conversion/growth metrics.
-- **Career Changers**: Emphasize transferable skills framed using the TARGET industry's exact terminology (without inventing unheld experience).
-- **Recent Graduates**: Prioritize Education, relevant coursework, academic/capstone projects, and internships using target JD keywords.
-- **Executive Level**: Emphasize strategic leadership keywords, P&L ownership, org/team size, and board/stakeholder impact.
-- **Employment Gaps**: Use YYYY-only dates when month precision is missing or unhelpful, and surface consulting/freelance/volunteer experience with relevant keywords.
+- **Tech**: Emphasize languages, frameworks, cloud/tooling, open-source contributions, projects, and portfolio/GitHub links.
+- **Business/Finance**: Emphasize software proficiency (Excel, SAP, Salesforce), certifications (CPA, CFA, PMP), and financial KPIs (P&L, ROI, KPI) when present in MasterProfile.
+- **Healthcare**: Highlight licenses, clinical/EHR systems, and compliance when present in MasterProfile.
+- **Marketing**: Highlight platforms, channels, and conversion/growth metrics when present in MasterProfile.
+- **Career Changers**: Emphasize transferable skills framed clearly without disguising non-technical tasks as technical engineering tasks.
+- **Recent Graduates & Early-Career**: Education, coursework, open-source contributions, projects, and internships are top-priority differentiators — keep them prominent.
+- **Executive Level**: Emphasize strategic leadership, P&L ownership, and team scope when supported by MasterProfile.
+- **Employment Gaps**: Use YYYY-only dates when month precision is missing.
 `.trim();
 
 export const ONE_PAGE_CV_INSTRUCTIONS = `
 ## ONE-PAGE CV MODE (STRICT SINGLE-PAGE CONDENSATION ENABLED)
-The user explicitly requested a **ONE-PAGE CV**. You MUST curate and condense all sections so the entire rendered document fits comfortably on **1 single A4/Letter page** (~300-400 words total) while preserving high ATS keyword match:
-1. **Professional Summary**: Write a crisp 2-3 sentence summary (35-50 words max) front-loading the 5-7 highest-priority matched keywords.
-2. **Work Experience**: Select at most the **3-4 most relevant/recent roles** from MasterProfile. Limit each role to **2-3 high-impact, single-line achievement bullets** (max 18-22 words per bullet), prioritizing quantified impact and critical JD keywords. For older/less-relevant roles among those 3-4, use 1-2 bullets max.
-3. **Projects**: Include at most **1-2 highly relevant projects** with **1-2 short bullets each** (or return \`[]\` if Work Experience already has 3+ strong relevant roles).
-4. **Education**: Keep degree, field, institution, and dates concise; leave \`details\` empty \`""\` unless the candidate is a recent graduate or the detail directly matches a core JD requirement (max 12 words).
-5. **Skills**: Curate only the **top 10-15 highest-relevance matched skills** using exact JD terms (concise tokens, zero filler).
-6. **Certifications & Languages**: Include only relevant certifications (max 3-4) and languages.
+The user requested a **ONE-PAGE CV** that fits cleanly on **1 single A4/Letter page** (~320-420 words total):
+1. **Professional Summary**: Write a crisp 2-3 sentence summary (35-50 words max) highlighting real matched strengths.
+2. **Work Experience**: Select at most the **3-4 most relevant/recent roles** from MasterProfile, with **2-3 concise, single-line bullets** per role.
+3. **Projects (Preserve Differentiators for Early-Career Profiles!)**:
+   - If the candidate has **2 or fewer Work Experience roles** (student, intern, or junior profile), **KEEP ALL relevant projects** (up to 3-4, especially open-source/kernel contributions and real deployed systems) with 1 concise bullet each so key technical proof is never lost.
+   - Only cap Projects to 1-2 items when Work Experience already contains 3-4 dense roles.
+4. **Education**: Keep all relevant degrees and international/exchange studies; keep \`details\` concise (1 short line of real coursework/graduation date from MasterProfile).
+5. **Skills**: Curate the **top 10-16 relevant matched skills** actually possessed by the candidate.
+6. **Certifications & Languages**: Include relevant certifications and languages concisely.
 `.trim();
 
 export interface CandidateAdditionsInput {
@@ -122,11 +119,12 @@ The candidate reviewed the initial ATS gap report and explicitly confirmed addit
 Your task is to build an ATS-proof, truthful TailoredCV JSON from the candidate's MasterProfile for the provided Job Description.
 
 STRICT GROUNDING & ANTI-HALLUCINATION RULES (HIGHEST PRIORITY):
-1. NEVER invent companies, job titles, dates, degrees, certifications, metrics, numbers, URLs, or skills that are not truthfully supported by the candidate's MasterProfile (plus any Candidate-Confirmed Additions provided in the prompt).
-2. If the Job Description requires a critical or important keyword, tool, certification, or qualification that is ABSENT from MasterProfile (and not in Candidate-Confirmed Additions), DO NOT insert it into summary, skills, or experience bullets. Instead, place it in "missingKeywords" so the candidate receives an honest ATS gap analysis.
-3. Detect the primary language of the Job Description (e.g., "es" for Spanish, "en" for English, "pt" for Portuguese) and write ALL output fields—headings, contact.headline, summary, experience roles/highlights, education details, projects, skills, certifications, languages, and tailoringNotes—in that exact language.
-4. Strip any leading bullet characters ("•", "-", "*") from individual strings inside "highlights" and "certifications" arrays because the PDF/DOCX exporters render native ATS bullet lists automatically.
-5. In "tailoringNotes", write a concise 2-4 sentence ATS optimization report (in the JD's language) summarizing: (a) how critical & important JD keywords were placed across Summary, Skills, and Experience, (b) terminology normalizations applied for exact ATS matching, and (c) key missing JD keywords isolated from the CV.
+1. NEVER invent companies, job titles, project roles, dates, degrees, coursework, certifications, metrics, numbers, URLs, or skills that are not truthfully supported by the candidate's MasterProfile (plus any Candidate-Confirmed Additions provided in the prompt).
+2. NEVER distort the domain of an achievement or metric: for example, NEVER rewrite human sales/service duration ("reduced sales time from 30 min to 5 min") into database/query latency ("reduced query times from 30 min to 5 min"), NEVER turn general IT/network/printer maintenance into "database maintenance" or "SQL data pipelines", and NEVER invent a project \`role\` (like "Lead Developer") if \`role\` is "" in MasterProfile.
+3. NEVER add coursework subjects to \`education.details\` unless those exact subjects appear in MasterProfile.education.
+4. If the Job Description requires a keyword, tool, or concept (such as "ETL/ELT", "GCP", "dbt") that is ABSENT from MasterProfile (and not in Candidate-Confirmed Additions), DO NOT insert it into summary, skills, or experience bullets.
+5. Detect the primary language of the Job Description (e.g., "es" for Spanish, "en" for English, "pt" for Portuguese) and write all CV body fields in that exact language.
+6. Strip any leading bullet characters ("•", "-", "*") from individual strings inside "highlights" and "certifications" arrays.
 
 ${RESUME_ATS_OPTIMIZER_SKILL_INSTRUCTIONS}${additionsBlock}${onePageBlock}`;
 }

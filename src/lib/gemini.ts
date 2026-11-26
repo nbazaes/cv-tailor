@@ -6,6 +6,7 @@ import {
   computeJobHash,
   deduplicateJobKeywords,
 } from './ats-matcher';
+import { enforceProfileGrounding } from './ats-grounding';
 import {
   buildAtsOptimizerSystemInstruction,
   type CandidateAdditionsInput,
@@ -571,19 +572,30 @@ Apply the resume-ats-optimizer checklist and keyword placement strategy to gener
 
   const parsed = JSON.parse(rawText) as TailoredCV;
 
+  const grounded = enforceProfileGrounding({
+    masterProfile,
+    tailoredCv: {
+      ...parsed,
+      language: jobSnapshot.language || parsed.language || 'en',
+    },
+    claimedSkills,
+    skillClaims: jobInput.skillClaims,
+    additionalContext,
+  });
+
   // Deterministic code-computed score and keyword lists (overrides any LLM-guessed numbers)
   const finalBreakdown = calculateDeterministicAtsBreakdown({
     keywords: jobSnapshot.keywords,
     masterProfile,
-    tailoredCv: parsed,
+    tailoredCv: grounded,
     claims: jobInput.skillClaims,
   });
 
   return {
-    ...parsed,
-    language: jobSnapshot.language || parsed.language || 'en',
-    targetJobTitle: parsed.targetJobTitle || jobSnapshot.targetJobTitle || jobInput.jobTitle || '',
-    targetCompany: parsed.targetCompany || jobSnapshot.targetCompany || jobInput.companyName || '',
+    ...grounded,
+    language: jobSnapshot.language || grounded.language || 'en',
+    targetJobTitle: grounded.targetJobTitle || jobSnapshot.targetJobTitle || jobInput.jobTitle || '',
+    targetCompany: grounded.targetCompany || jobSnapshot.targetCompany || jobInput.companyName || '',
     onePage,
     atsMatchScore: finalBreakdown.score,
     matchedKeywords: [...finalBreakdown.requiredMatched, ...finalBreakdown.preferredMatched],

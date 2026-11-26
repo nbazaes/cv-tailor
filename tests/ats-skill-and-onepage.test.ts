@@ -139,7 +139,7 @@ describe('Resume ATS Optimizer skill & One-Page CV mode', () => {
     expect(standardPrompt).toContain('Soft Skills');
     expect(standardPrompt).toContain('Industry Terms');
     expect(standardPrompt).toContain('Priority 1 — Professional Summary');
-    expect(standardPrompt).toContain('Critical matched keywords: reinforce 2-4 times');
+    expect(standardPrompt).toContain('cap at 2-4 mentions maximum');
     expect(standardPrompt).toContain('MM/YYYY');
     expect(standardPrompt).not.toContain('ONE-PAGE CV MODE (STRICT SINGLE-PAGE CONDENSATION ENABLED)');
 
