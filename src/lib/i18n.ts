@@ -338,6 +338,9 @@ Responsibilities:
       emptyUrlError: 'Pega primero la URL de una oferta laboral.',
       readingNotice: 'Leyendo la página de la oferta…',
       extractedNotice: 'Datos extraídos del enlace. Puedes editar cualquier texto antes de generar.',
+      extractedExpiredNotice:
+        'Datos extraídos, pero la oferta parece haber expirado o cerrado postulaciones.',
+      originalAtsLinkLabel: 'Portal directo detectado:',
       extractFallbackError:
         'No pudimos leer ese enlace automáticamente. Pega el texto de la oferta directamente abajo.',
       networkUrlError: 'Error de red al consultar el enlace. Pega la descripción del cargo abajo.',
@@ -447,6 +450,8 @@ Responsibilities:
       urlPrivateHostError: 'No se permiten direcciones de red privada o local.',
       urlBotGate:
         'Este portal requiere iniciar sesión o verificación anti-bots. Copia y pega el texto de la oferta abajo.',
+      urlExpiredJob:
+        'Esta oferta laboral figura como cerrada o vencida. Si aún deseas adaptarla, pega la descripción abajo.',
       urlTooShort:
         'No se pudo leer suficiente detalle desde este enlace (la página puede cargar dinámicamente o requerir acceso). Pega el texto de la oferta abajo.',
       urlTimeout:
@@ -716,6 +721,9 @@ Requisitos:
       emptyUrlError: 'Paste a job posting URL first.',
       readingNotice: 'Reading job posting page…',
       extractedNotice: 'Extracted job details from link. You can edit any text before tailoring.',
+      extractedExpiredNotice:
+        'Extracted job details, though this posting appears closed or past its deadline.',
+      originalAtsLinkLabel: 'Direct ATS link detected:',
       extractFallbackError:
         'Could not read that job link automatically. Paste the job description text directly below.',
       networkUrlError: 'Network error while reading URL. Paste the job description below instead.',
@@ -825,6 +833,8 @@ Requisitos:
       urlPrivateHostError: 'Private or local network URLs are not allowed.',
       urlBotGate:
         'This job board requires sign-in or bot verification. Paste the job description text below instead.',
+      urlExpiredJob:
+        'This job posting appears closed or no longer accepting applications. Paste the text below if you still want to tailor.',
       urlTooShort:
         'Could not read enough job details from this link (the page may load dynamically or require login). Paste the job description below.',
       urlTimeout:

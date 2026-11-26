@@ -19,6 +19,11 @@ export default function JobInputForm({ locale = 'en' }: Props) {
   const [generating, setGenerating] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [scraperHints, setScraperHints] = useState<{
+    location?: string;
+    isExpired?: boolean;
+    applyUrl?: string;
+  }>({});
 
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -65,6 +70,9 @@ export default function JobInputForm({ locale = 'en' }: Props) {
         title?: string;
         company?: string;
         description?: string;
+        location?: string;
+        isExpired?: boolean;
+        originalJobUrl?: string;
         message?: string;
       };
 
@@ -72,7 +80,12 @@ export default function JobInputForm({ locale = 'en' }: Props) {
         if (data.title && !jobTitle) setJobTitle(data.title);
         if (data.company && !companyName) setCompanyName(data.company);
         setJobDescription(data.description);
-        setNotice(t.extractedNotice);
+        setScraperHints({
+          location: data.location,
+          isExpired: data.isExpired,
+          applyUrl: data.originalJobUrl,
+        });
+        setNotice(data.isExpired ? t.extractedExpiredNotice : t.extractedNotice);
       } else {
         setNotice('');
         setError(data.message || data.error || t.extractFallbackError);
@@ -107,6 +120,9 @@ export default function JobInputForm({ locale = 'en' }: Props) {
           title?: string;
           company?: string;
           description?: string;
+          location?: string;
+          isExpired?: boolean;
+          originalJobUrl?: string;
           message?: string;
         };
         if (extractData.ok && extractData.description) {
@@ -114,6 +130,11 @@ export default function JobInputForm({ locale = 'en' }: Props) {
           setJobDescription(extractData.description);
           if (extractData.title && !jobTitle) setJobTitle(extractData.title);
           if (extractData.company && !companyName) setCompanyName(extractData.company);
+          setScraperHints({
+            location: extractData.location,
+            isExpired: extractData.isExpired,
+            applyUrl: extractData.originalJobUrl,
+          });
         } else {
           setGenerating(false);
           setNotice('');
@@ -149,6 +170,7 @@ export default function JobInputForm({ locale = 'en' }: Props) {
           jobUrl,
           jobDescription: activeDescription,
           onePage,
+          scraperHints,
         }),
       });
       const data = (await res.json()) as {
@@ -248,6 +270,15 @@ export default function JobInputForm({ locale = 'en' }: Props) {
           </label>
           <span className="panel-copy">{t.onePageHint}</span>
         </div>
+
+        {scraperHints.applyUrl && (
+          <p className="field-help">
+            {t.originalAtsLinkLabel}{' '}
+            <a href={scraperHints.applyUrl} target="_blank" rel="noopener noreferrer">
+              {scraperHints.applyUrl}
+            </a>
+          </p>
+        )}
 
         <p
           className={error ? 'field-help field-help--error' : 'field-help'}

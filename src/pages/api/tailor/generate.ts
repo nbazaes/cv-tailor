@@ -25,6 +25,11 @@ export const POST: APIRoute = async (context) => {
       jobUrl?: string;
       jobDescription?: string;
       onePage?: boolean;
+      scraperHints?: {
+        location?: string;
+        isExpired?: boolean;
+        applyUrl?: string;
+      };
     };
 
     const jobDescription = body?.jobDescription?.trim() || '';
@@ -49,6 +54,7 @@ export const POST: APIRoute = async (context) => {
       jobUrl: body.jobUrl?.trim(),
       jobDescription,
       onePage: Boolean(body.onePage),
+      scraperHints: body.scraperHints,
     });
 
     const tailoredId = crypto.randomUUID();
