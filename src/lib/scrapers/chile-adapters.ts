@@ -226,6 +226,31 @@ export function extractFromNextData(
   }
 }
 
+function extractFirstHeading(html: string, helpers: ChileAdapterHelpers): string | undefined {
+  const match = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+  if (!match?.[1]) return undefined;
+  const text = helpers.stripHtmlToText(match[1]);
+  return text.length >= 3 ? text : undefined;
+}
+
+function extractLabeledContainer(
+  html: string,
+  pattern: RegExp,
+  helpers: ChileAdapterHelpers
+): string | undefined {
+  const match = html.match(pattern);
+  if (!match?.[1]) return undefined;
+  const text = helpers.stripHtmlToText(match[1]);
+  return text.length >= 120 ? text : undefined;
+}
+
+function extractChileLocationFromText(text: string): string | undefined {
+  const match = text.match(
+    /(?:ubicaci[oó]n|comuna|regi[oó]n|lugar)\s*[:\-]\s*([^\n]{3,70})/i
+  );
+  return match?.[1]?.trim() || undefined;
+}
+
 function getPathSegments(url: URL): string[] {
   return url.pathname
     .split('/')
@@ -294,7 +319,17 @@ const chiletrabajosAdapter: ChileSiteAdapter = {
         company: sanitizeCompanyName(ld.company),
       };
     }
-    return null;
+    const detailText = extractLabeledContainer(
+      html,
+      /<(?:div|section|article)\b[^>]*(?:id|class)=["'][^"']*(?:detalle[-_]?oferta|job[-_]?detail|job[-_]?description|descripcion[-_]?oferta|aviso[-_]?detalle)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section|article)>/i,
+      helpers
+    );
+    if (!detailText) return null;
+    return {
+      title: cleanBoardTitle(extractFirstHeading(html, helpers), 'Chiletrabajos'),
+      description: detailText.slice(0, 18_000),
+      location: extractChileLocationFromText(detailText),
+    };
   },
 };
 
@@ -324,7 +359,17 @@ const mipleoAdapter: ChileSiteAdapter = {
         company: sanitizeCompanyName(ld.company),
       };
     }
-    return null;
+    const detailText = extractLabeledContainer(
+      html,
+      /<(?:div|section|article)\b[^>]*(?:id|class)=["'][^"']*(?:detalle[-_]?empleo|job[-_]?content|oferta[-_]?descripcion|descripcion[-_]?aviso)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section|article)>/i,
+      helpers
+    );
+    if (!detailText) return null;
+    return {
+      title: cleanBoardTitle(extractFirstHeading(html, helpers), 'Mipleo'),
+      description: detailText.slice(0, 18_000),
+      location: extractChileLocationFromText(detailText),
+    };
   },
 };
 
@@ -367,7 +412,17 @@ const bneAdapter: ChileSiteAdapter = {
         company: sanitizeCompanyName(ld.company),
       };
     }
-    return null;
+    const detailText = extractLabeledContainer(
+      html,
+      /<(?:div|section|article)\b[^>]*(?:id|class)=["'][^"']*(?:detalle[-_]?oferta|oferta[-_]?detalle|bne[-_]?oferta)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section|article)>/i,
+      helpers
+    );
+    if (!detailText) return null;
+    return {
+      title: cleanBoardTitle(extractFirstHeading(html, helpers), 'BNE'),
+      description: detailText.slice(0, 18_000),
+      location: extractChileLocationFromText(detailText),
+    };
   },
 };
 

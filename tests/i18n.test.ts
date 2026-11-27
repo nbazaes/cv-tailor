@@ -63,7 +63,9 @@ describe('Sastre laboral bilingual i18n negotiation', () => {
     expect(es.home.faqItems.length).toBe(en.home.faqItems.length);
     expect(es.home.compareRows.length).toBe(en.home.compareRows.length);
     expect(es.home.compareRows.length).toBe(6);
-    expect(es.home.faqItems.length).toBe(6);
+    expect(es.home.faqItems.length).toBe(7);
+    expect(es.home.chileRows.length).toBe(3);
+    expect(es.home.chileRows.length).toBe(en.home.chileRows.length);
     expect(JSON.stringify(es.home)).not.toContain('PDF 1.7');
     expect(JSON.stringify(en.home)).not.toContain('PDF 1.7');
   });

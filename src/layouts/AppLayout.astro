@@ -85,6 +85,7 @@ const googleFontsHref =
 
     {!noindex && alternates && (
       <>
+        <link rel="alternate" hreflang="es-CL" href={alternates.es} />
         <link rel="alternate" hreflang="es" href={alternates.es} />
         <link rel="alternate" hreflang="en" href={alternates.en} />
         <link rel="alternate" hreflang="x-default" href={alternates.xDefault} />
@@ -229,6 +230,7 @@ const googleFontsHref =
             </>
           ) : (
             <>
+              <a class="nav-link" href={`${publicAnchorPrefix}#chile-boards`}>{t.layout.navChile}</a>
               <a class="nav-link" href={`${publicAnchorPrefix}#how-it-works`}>{t.layout.navHowItWorks}</a>
               <a class="nav-link" href={`${publicAnchorPrefix}#why-sastre`}>{t.layout.navWhySastre}</a>
               <a class="nav-link" href={`${publicAnchorPrefix}#pricing`}>{t.layout.navPricing}</a>
@@ -287,6 +289,7 @@ const googleFontsHref =
             </>
           ) : (
             <>
+              <a class="nav-link" href={`${publicAnchorPrefix}#chile-boards`}>{t.layout.navChile}</a>
               <a class="nav-link" href={`${publicAnchorPrefix}#how-it-works`}>{t.layout.navHowItWorks}</a>
               <a class="nav-link" href={`${publicAnchorPrefix}#why-sastre`}>{t.layout.navWhySastre}</a>
               <a class="nav-link" href={`${publicAnchorPrefix}#pricing`}>{t.layout.navPricing}</a>
@@ -340,6 +343,7 @@ const googleFontsHref =
               <p class="colophon__heading">{t.layout.footerGroupProduct}</p>
               <ul class="colophon__list">
                 <li><a href={locale === 'en' ? '/en' : '/'}>{t.layout.footerHome}</a></li>
+                <li><a href={`${publicAnchorPrefix}#chile-boards`}>{t.layout.navChile}</a></li>
                 <li><a href={`${publicAnchorPrefix}#how-it-works`}>{t.layout.navHowItWorks}</a></li>
                 <li><a href={`${publicAnchorPrefix}#why-sastre`}>{t.layout.navWhySastre}</a></li>
                 <li><a href={`${publicAnchorPrefix}#pricing`}>{t.layout.navPricing}</a></li>

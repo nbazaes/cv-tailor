@@ -95,6 +95,27 @@ const structuredData = buildLandingStructuredData({
     </div>
   </section>
 
+  <section id="chile-boards" class="section-block">
+    <div class="container">
+      <div class="head-block">
+        <h2>{h.chileTitle}</h2>
+        <p class="lead">{h.chileLead}</p>
+      </div>
+
+      <ul class="level-rows">
+        {h.chileRows.map((row) => (
+          <li class="level-row">
+            <div class="level-row__copy">
+              <span class="level-row__name">{row.name}</span>
+              <p class="panel-copy">{row.detail}</p>
+            </div>
+            <span class="level-row__figure">{row.figure}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
   <section id="how-it-works" class="band-worsted">
     <div class="container">
       <div class="head-block">

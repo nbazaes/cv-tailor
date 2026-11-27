@@ -20,6 +20,7 @@ export interface ExtractedJobResult {
   isExpired?: boolean;
   originalJobUrl?: string;
   sourceBoard?: string;
+  needsReview?: boolean;
   fallbackToPaste?: boolean;
   message?: string;
 }
@@ -441,13 +442,31 @@ export function parseJobHtml(
     };
   }
 
+const GENERIC_BOARD_TITLE_RE =
+  /^(?:chiletrabajos|mipleo|bne|bolsa nacional de empleo|trabajando(?:\.cl)?|computrabajo(?:\s+chile)?|get on board|ofertas de empleo|trabajo en chile|bolsa de trabajo)$/i;
+
+function shouldFlagExtractionForReview(title: string | undefined, bodyText: string): boolean {
+  if (bodyText.length < 320) return true;
+  if (!title || GENERIC_BOARD_TITLE_RE.test(title.trim())) return true;
+  const lines = bodyText
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length >= 8) {
+    const shortLines = lines.filter((l) => l.length < 25).length;
+    if (shortLines / lines.length > 0.65) return true;
+  }
+  return false;
+}
+
   return {
     ok: true,
-    title: rawTitle,
+    title: rawTitle && !GENERIC_BOARD_TITLE_RE.test(rawTitle) ? rawTitle : undefined,
     description: bodyText.slice(0, 18_000),
     isExpired: closedInHtml,
     originalJobUrl,
     sourceBoard: adapter?.label,
+    needsReview: shouldFlagExtractionForReview(rawTitle, bodyText),
   };
 }
 

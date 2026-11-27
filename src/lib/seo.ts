@@ -96,6 +96,7 @@ export function buildSitemapXml(origin: string, lastmod?: string): string {
     <loc>${escapeXml(loc)}</loc>${dateTag}
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
+    <xhtml:link rel="alternate" hreflang="es-CL" href="${escapeXml(alt.es)}" />
     <xhtml:link rel="alternate" hreflang="es" href="${escapeXml(alt.es)}" />
     <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(alt.en)}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(alt.xDefault)}" />
@@ -133,14 +134,22 @@ export function buildLandingStructuredData(params: {
         name: BRAND_NAME,
         url: `${cleanOrigin}/`,
         logo: `${cleanOrigin}/favicon.svg`,
+        contactPoint: {
+          '@type': 'ContactPoint',
+          email: 'contacto@bazaes.cl',
+          contactType: 'customer support',
+          areaServed: 'CL',
+          availableLanguage: ['Spanish', 'English'],
+        },
       },
       {
         '@type': 'WebSite',
         '@id': `${cleanOrigin}/#website`,
         url: `${cleanOrigin}/`,
         name: BRAND_NAME,
+        description: params.description,
         publisher: { '@id': `${cleanOrigin}/#organization` },
-        inLanguage: ['es', 'en'],
+        inLanguage: ['es-CL', 'es', 'en'],
       },
       {
         '@type': 'SoftwareApplication',
@@ -152,8 +161,27 @@ export function buildLandingStructuredData(params: {
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web',
         inLanguage: params.locale,
+        areaServed: [
+          { '@type': 'Country', name: 'Chile' },
+          { '@type': 'Place', name: 'Latin America' },
+        ],
+        featureList:
+          params.locale === 'es'
+            ? [
+                'Extracción directa desde Get on Board, Chiletrabajos, Mipleo, BNE, Buk y AIRA',
+                'Score ATS determinista sin inventar habilidades ni penalizar Ley 21.015 o pretensiones de renta',
+                'Adaptación bilingüe automática Español e Inglés desde un único Perfil Maestro',
+                'Exportación limpia de una sola columna en PDF y Word (.docx) con modo 1 página',
+              ]
+            : [
+                'Direct job extraction for Get on Board, Chiletrabajos, Mipleo, BNE, Buk, and AIRA',
+                'Deterministic ATS scoring without fabricated skills or penalties for Ley 21.015 or salary clauses',
+                'Automatic Spanish and English tailoring from one unified Master Profile',
+                'Clean single-column PDF and editable Word (.docx) export with optional 1-page fit',
+              ],
         offers: {
           '@type': 'Offer',
+          url: `${cleanOrigin}/sign-up`,
           price: '0',
           priceCurrency: 'USD',
           availability: 'https://schema.org/InStock',

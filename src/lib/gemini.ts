@@ -8,6 +8,7 @@ import {
   detectSkillBridges,
 } from './ats-matcher';
 import { enforceProfileGrounding } from './ats-grounding';
+import { sanitizeCompanyName } from './scrapers/chile-adapters';
 import {
   buildAtsOptimizerSystemInstruction,
   type CandidateAdditionsInput,
@@ -458,13 +459,13 @@ export async function analyzeJobPosting(jobInput: {
 CRITICAL KEYWORD TIER CLASSIFICATION RULES:
 1. "required": Skills, technologies, or core competencies explicitly required under Qualifications / Requirements / Hard Skills / Must-Have, OR technologies explicitly named in the Job Title itself (e.g. "Full-Stack Developer (Python, Django, React)").
 2. "preferred": Skills explicitly listed under Nice-to-Have / Preferred / Bonus / Desirable / Plus, or phrased as "Exposure to...", "Interest in...", "Familiarity with... is a plus".
-3. "context": Tools or platforms mentioned ONLY to describe the company's or broader team's general technology ecosystem (e.g., "Our team operates across a diverse ecosystem including Informatica, Talend, dbt, Dataiku, Alteryx...") that are NOT requested as candidate qualifications. NEVER classify team-ecosystem examples as "required" or "preferred" unless they also appear in the candidate requirements/nice-to-have sections.
+3. "context": Tools or platforms mentioned ONLY to describe the company's or broader team's general technology ecosystem (e.g., "Our team operates across a diverse ecosystem including Informatica, Talend, dbt, Dataiku, Alteryx...") that are NOT requested as candidate qualifications, AND administrative/legal job-board clauses (such as Chilean "Ley 21.015" / Ley de Inclusión Laboral, "pretensiones de renta", "Art. 22", or "disponibilidad inmediata"). NEVER classify team-ecosystem examples or legal/salary clauses as "required" or "preferred".
 4. ALTERNATIVE ("OR") REQUIREMENTS: When a requirement offers alternatives with "or" / "o" / "/" (e.g. "Django o NestJS", "React or Vue", "PostgreSQL o MySQL"), DO NOT split them into two separate "required" entries that unfairly penalize candidates who know one of them! Emit ONE entry (e.g. term: "Django / NestJS", aliases: ["Django", "NestJS"]) so matching either alternative satisfies the requirement.
 5. Keep "term" concise (e.g. "Python", "SQL", "Power BI", "GCP", "Relational Databases", "ETL/ELT", "Agentic AI"). Do NOT include soft personality traits in keywords; keep technical/domain/methodological skills only. Always include exact English AND Spanish equivalents in "aliases" when applicable.
 
 PRACTICAL CONSTRAINTS EXTRACTION RULES:
-- "location": Specific city/country required (e.g. "Porto / Lisbon, Portugal"), or "" if unrestricted worldwide.
-- "workMode": "hybrid", "onsite", "remote", or "unspecified" based on the body text (note: job board headers sometimes say remote while the text specifies "Hybrid Work Policy" or "distributed across Porto and Lisbon" — always trust the body text!).
+- "location": Specific comuna/city/region/country required (e.g. "Las Condes, Región Metropolitana, Chile" or "Porto / Lisbon, Portugal"), or "" if unrestricted worldwide.
+- "workMode": "hybrid" (including "Híbrido"), "onsite" (including "Presencial"), "remote" (including "Teletrabajo" / "100% Remoto"), or "unspecified" based on the body text (always trust the body text over generic headers).
 - "requiredCvLanguage": ISO code like "en" or "es" ONLY if the job explicitly states CVs must be submitted in a specific language (e.g. "We will only consider CVs in English" -> "en"), otherwise "".
 - "workAuthorization": Visa/relocation/residency requirement if stated, otherwise "".
 - "educationOrExperience": Degree or years of experience required if stated, otherwise "".
@@ -500,7 +501,10 @@ PRACTICAL CONSTRAINTS EXTRACTION RULES:
     jobHash,
     language: parsed.language || 'en',
     targetJobTitle: parsed.targetJobTitle || jobInput.jobTitle || '',
-    targetCompany: parsed.targetCompany || jobInput.companyName || '',
+    targetCompany:
+      sanitizeCompanyName(parsed.targetCompany) ||
+      sanitizeCompanyName(jobInput.companyName) ||
+      '',
     keywords: deduplicateJobKeywords(parsed.keywords || []),
     constraints: {
       ...parsed.constraints,

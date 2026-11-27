@@ -81,9 +81,9 @@ const MESSAGES = {
     slogan: 'CVs a medida',
     meta: {
       defaultDescription:
-        'Adapta tu CV a cualquier oferta laboral sin inventar habilidades. Score ATS determinista, una sola columna limpia y descarga inmediata en PDF y Word (.docx).',
-      homeTitle: 'Sastre laboral Beta: CVs a medida para ATS en PDF y DOCX',
-      ogImageAlt: 'Sastre laboral Beta — CVs a medida para filtros ATS en PDF y Word',
+        'Adapta tu CV ATS para Chile con enlaces de Get on Board, Chiletrabajos, BNE o Buk sin inventar habilidades. Descarga gratis en PDF y Word (.docx).',
+      homeTitle: 'CV ATS para Chile en PDF y DOCX | Sastre laboral Beta',
+      ogImageAlt: 'Sastre laboral Beta: CVs a medida para filtros ATS en Chile en PDF y Word',
       dashboardTitle: 'Panel: Sastre laboral Beta',
       profileTitle: 'Perfil maestro: Sastre laboral Beta',
       tailorTitle: 'Adaptar CV: Sastre laboral Beta',
@@ -102,6 +102,7 @@ const MESSAGES = {
       navTailor: 'Adaptar CV',
       navTailorLocked: 'Adaptar CV (completa tu perfil)',
       navHowItWorks: 'Cómo funciona',
+      navChile: 'Portales Chile',
       navWhySastre: 'Comparativa',
       navFormats: 'Salidas PDF y DOCX',
       navPricing: 'Acceso Beta',
@@ -136,9 +137,9 @@ const MESSAGES = {
       ariaLabel: 'Switch site language to English',
     },
     home: {
-      heroTitle: 'CVs a medida para filtros ATS, sin inventar nada.',
+      heroTitle: 'CVs a medida para postular en Chile.',
       heroLead:
-        'Sube tus CVs una vez, pega cualquier oferta de trabajo y deja que el Sastre Laboral haga tus currículums a medida en PDF y DOCX en el idioma exacto del aviso.',
+        'Sube tus CVs una vez, pega una oferta de Get on Board, Chiletrabajos, BNE o Buk y deja que el Sastre Laboral haga tus currículums a medida en PDF y DOCX.',
       ctaOpenTailor: 'Adaptar un CV',
       ctaUploadCv: 'Subir mi CV gratis',
       ctaHowItWorks: 'Ver motor ATS',
@@ -157,7 +158,7 @@ const MESSAGES = {
       tabMasterRecord: 'Antes de postular',
       panel1Title: 'Una columna limpia + diff real contra tu CV base',
       panel1Copy:
-        'Sin tablas multicolumna ni gráficos que rompan Workday, Greenhouse, Lever o Buk. Ves exactamente qué cambió respecto a tu Perfil Maestro antes de descargar.',
+        'Sin tablas multicolumna ni gráficos que rompan Workday, Greenhouse, Lever, Buk o AIRA. Ves exactamente qué cambió respecto a tu Perfil Maestro antes de descargar.',
       sampleHeadline: 'Ingeniera Backend & Datos Senior',
       sampleWorkHeading: 'Experiencia laboral',
       sampleRoleCompany: 'Ingeniera Líder, Sur Systems',
@@ -209,7 +210,7 @@ const MESSAGES = {
       compareColTemplates: 'Plantillas de 2 columnas',
       compareRows: [
         {
-          criteria: 'Lectura en Workday, Greenhouse, Lever y Buk',
+          criteria: 'Lectura en Workday, Greenhouse, Lever, Buk y AIRA',
           sastre: '1 columna nativa sin tablas ni cajas flotantes',
           chat: 'Texto plano sin maquetación lista para entregar',
           templates: 'Suele mezclar columnas y perder fechas o cargos',
@@ -222,7 +223,7 @@ const MESSAGES = {
         },
         {
           criteria: 'Evaluación de palabras clave ATS',
-          sastre: 'Score determinista (75% obligatorias / 25% deseables / 0% contexto)',
+          sastre: 'Score determinista (75% obligatorias / 25% deseables / 0% contexto y Ley 21.015)',
           chat: 'Estimaciones subjetivas que cambian en cada intento',
           templates: 'Sin análisis de la oferta laboral',
         },
@@ -245,6 +246,29 @@ const MESSAGES = {
           templates: 'Suelen pedir perfil público, cookies publicitarias o cesión a terceros',
         },
       ],
+      chileTitle: 'Pensado para los portales de empleo de Chile',
+      chileLead:
+        'Construido desde cero para los portales, sistemas ATS y reglas con las que se postula en Chile y en roles remotos bilingües.',
+      chileRows: [
+        {
+          name: 'Lectura directa por enlace',
+          detail:
+            'Extrae ofertas desde Get on Board, Chiletrabajos, BNE (Bolsa Nacional de Empleo), Mipleo, Buk y AIRA, detectando comuna, región y modalidad.',
+          figure: '6 portales',
+        },
+        {
+          name: 'Listo para Trabajando.cl y Computrabajo',
+          detail:
+            'En portales con protección anti-bot (incluidos portales universitarios de Trabajando.cl y LinkedIn) pegas el aviso y el motor filtra “Empresa confidencial” y ruido lateral.',
+          figure: 'Sin ruido',
+        },
+        {
+          name: 'Score ATS calibrado para avisos chilenos',
+          detail:
+            'Cláusulas locales como Ley 21.015 (Inclusión), pretensiones de renta o Art. 22 se tratan como contexto informativo y nunca te restan puntaje.',
+          figure: 'Ley 21.015',
+        },
+      ],
       formatsTitle: 'Dos archivos listos en cada entrega',
       colDeliverable: 'Entregable',
       colStandard: 'Estándar',
@@ -259,7 +283,8 @@ const MESSAGES = {
       step1Title: 'Consolida tu Perfil Maestro',
       step1Copy: 'Sube uno o varios CVs existentes en PDF, DOCX, ODT o TXT una sola vez.',
       step2Title: 'Pega el enlace o aviso',
-      step2Copy: 'Extrae ofertas públicas con un clic o pega la descripción completa del cargo.',
+      step2Copy:
+        'Extrae enlaces de Get on Board, Chiletrabajos, BNE o Mipleo en un clic, o pega el texto desde Trabajando.cl, Computrabajo o LinkedIn.',
       step3Title: 'Revisa el diff y exporta',
       step3Copy: 'Confirma brechas reales, edita en vivo y descarga en PDF y Word (.docx).',
       pricingTitle: 'Empieza gratis en la Beta pública',
@@ -322,6 +347,11 @@ const MESSAGES = {
           question: '¿Qué pasa con mis CVs y datos personales? ¿Los venden o comparten con terceros?',
           answer:
             'No vendemos ni cedemos tus CVs a reclutadores, bolsas de empleo ni anunciantes. Tus archivos se guardan de forma privada y aislada bajo tu cuenta (sin enlaces públicos ni rastreadores publicitarios) y solo se procesan para generar tus adaptaciones. Puedes editar tu perfil, eliminar CVs o cerrar tu cuenta cuando quieras; el detalle técnico completo está en nuestra Política de privacidad.',
+        },
+        {
+          question: '¿Con qué portales de empleo de Chile funciona Sastre laboral?',
+          answer:
+            'Puedes pegar enlaces directos de Get on Board, Chiletrabajos, Mipleo, BNE (Bolsa Nacional de Empleo) y portales corporativos como Buk, AIRA, Greenhouse o Lever. En portales que bloquean lectura automática desde servidor (como Computrabajo, Trabajando.cl o LinkedIn) simplemente copias y pegas el texto del aviso: el motor detecta comuna y región, modalidad, ignora “Empresa confidencial” y no te penaliza por cláusulas como Ley 21.015 o pretensiones de renta.',
         },
       ],
     },
@@ -402,7 +432,7 @@ Responsibilities:
         },
       ],
       jobLinkLabel: 'Enlace de la oferta',
-      jobLinkPlaceholder: 'https://boards.greenhouse.io/...',
+      jobLinkPlaceholder: 'https://www.getonbrd.com/jobs/…',
       jobTextLabel: 'O texto de la oferta laboral',
       jobTextPlaceholder: 'Pega responsabilidades, requisitos y tecnologías del cargo...',
       onePageLabel: 'CV en una sola página',
@@ -540,6 +570,8 @@ Responsibilities:
       extractedNotice: 'Datos extraídos del enlace. Puedes editar cualquier texto antes de generar.',
       extractedFromBoardNotice: (board: string) =>
         `Datos extraídos desde ${board}. Puedes editar cualquier texto antes de generar.`,
+      extractedNeedsReviewNotice:
+        'Extracción parcial detectada: verifica que el texto de la oferta abajo esté completo antes de generar tu CV.',
       extractedExpiredNotice:
         'Datos extraídos, pero la oferta parece haber expirado o cerrado postulaciones.',
       originalAtsLinkLabel: 'Portal directo detectado:',
@@ -721,9 +753,9 @@ Responsibilities:
     slogan: 'Tailored CVs, made to measure',
     meta: {
       defaultDescription:
-        'Tailor your resume to any job description without inventing skills. Deterministic ATS score, clean single-column layout, and instant PDF & Word (.docx) export.',
-      homeTitle: 'Sastre laboral Beta: Tailored ATS Resumes in PDF & DOCX',
-      ogImageAlt: 'Sastre laboral Beta — Tailored single-column ATS resumes in PDF and Word',
+        'Tailor your ATS resume for Chile and LATAM from Get on Board, Chiletrabajos, BNE, or Buk without inventing skills. Export free in PDF and Word (.docx).',
+      homeTitle: 'Tailored ATS CVs for Chile & LATAM | Sastre laboral Beta',
+      ogImageAlt: 'Sastre laboral Beta: Tailored single-column ATS resumes for Chile and LATAM in PDF and Word',
       dashboardTitle: 'Workspace: Sastre laboral Beta',
       profileTitle: 'Master profile: Sastre laboral Beta',
       tailorTitle: 'Tailor CV: Sastre laboral Beta',
@@ -742,6 +774,7 @@ Responsibilities:
       navTailor: 'Tailor CV',
       navTailorLocked: 'Tailor CV (complete profile first)',
       navHowItWorks: 'How it works',
+      navChile: 'Chile boards',
       navWhySastre: 'Comparison',
       navFormats: 'PDF & DOCX outputs',
       navPricing: 'Beta access',
@@ -776,9 +809,9 @@ Responsibilities:
       ariaLabel: 'Cambiar el idioma del sitio a Español',
     },
     home: {
-      heroTitle: 'Tailored ATS resumes from your real career.',
+      heroTitle: 'Tailored ATS resumes built for Chile.',
       heroLead:
-        'Upload your CVs once, paste any job posting, and let Sastre Laboral craft your tailored resumes in PDF and DOCX in the exact language of the job post.',
+        'Upload your CVs once, paste any job from Get on Board, Chiletrabajos, BNE, or Buk, and let Sastre Laboral craft your tailored resumes in PDF and DOCX.',
       ctaOpenTailor: 'Tailor a CV',
       ctaUploadCv: 'Upload my CV free',
       ctaHowItWorks: 'Inspect ATS engine',
@@ -885,6 +918,29 @@ Responsibilities:
           templates: 'Often require public profiles, ad cookies, or third-party sharing',
         },
       ],
+      chileTitle: 'Built for Chilean job boards and local ATS workflows',
+      chileLead:
+        'Purpose-built for the job boards, ATS platforms, and hiring conventions used across Chile and bilingual remote roles.',
+      chileRows: [
+        {
+          name: 'Direct link extraction',
+          detail:
+            'Reads postings directly from Get on Board, Chiletrabajos, BNE (National Employment Board), Mipleo, Buk, and AIRA, capturing comuna, region, and work mode.',
+          figure: '6 boards',
+        },
+        {
+          name: 'Ready for Trabajando.cl and Computrabajo',
+          detail:
+            'For bot-protected portals (including Chilean university Trabajando.cl boards and LinkedIn), paste the posting text and the engine filters “Empresa confidencial” and sidebar noise.',
+          figure: 'Clean text',
+        },
+        {
+          name: 'ATS score calibrated for Chilean postings',
+          detail:
+            'Local clauses like Ley 21.015 (Inclusion Law), salary expectations, or Art. 22 are classified as context so they never penalize your ATS score.',
+          figure: 'Ley 21.015',
+        },
+      ],
       formatsTitle: 'Two files ready on every run',
       colDeliverable: 'Deliverable',
       colStandard: 'Standard',
@@ -899,7 +955,8 @@ Responsibilities:
       step1Title: 'Build your Master Profile',
       step1Copy: 'Drop one or multiple PDF, DOCX, ODT, or TXT resumes once.',
       step2Title: 'Attach the target job',
-      step2Copy: 'Extract public job links in one click or paste the full posting text.',
+      step2Copy:
+        'Extract links from Get on Board, Chiletrabajos, BNE, or Mipleo in one click, or paste job text from Trabajando.cl, Computrabajo, or LinkedIn.',
       step3Title: 'Verify diff and export',
       step3Copy: 'Confirm honest skill gaps, fine-tune live, and download PDF & Word (.docx).',
       pricingTitle: 'Start free in Public Beta',
@@ -961,7 +1018,12 @@ Responsibilities:
         {
           question: 'What happens to my CVs and personal data? Do you sell or share them?',
           answer:
-            'We never sell or share your resumes with recruiters, job boards, or advertisers. Your files stay privately isolated under your account (with no public links and no ad trackers) and are processed only to generate your tailored applications. You can edit your profile, delete resumes, or close your account at any time—full technical details are listed in our Privacy Policy.',
+            'We never sell or share your resumes with recruiters, job boards, or advertisers. Your files stay privately isolated under your account (with no public links and no ad trackers) and are processed only to generate your tailored applications. You can edit your profile, delete resumes, or close your account at any time. Full technical details are listed in our Privacy Policy.',
+        },
+        {
+          question: 'Which Chilean and international job boards does Sastre laboral support?',
+          answer:
+            'You can paste direct links from Get on Board, Chiletrabajos, Mipleo, BNE (Chile’s National Employment Board), and ATS portals like Buk, AIRA, Greenhouse, or Lever. For boards that block automated server reading (such as Computrabajo, Trabajando.cl, or LinkedIn), simply paste the job text: the engine still parses location and work mode, filters out “Empresa confidencial”, and never penalizes Chilean legal clauses like Ley 21.015 or salary expectations.',
         },
       ],
     },
@@ -1179,6 +1241,8 @@ Requisitos:
       extractedNotice: 'Extracted job details from link. You can edit any text before tailoring.',
       extractedFromBoardNotice: (board: string) =>
         `Extracted job details from ${board}. You can edit any text before tailoring.`,
+      extractedNeedsReviewNotice:
+        'Partial extraction detected: double-check that the full job description is present below before tailoring.',
       extractedExpiredNotice:
         'Extracted job details, though this posting appears closed or past its deadline.',
       originalAtsLinkLabel: 'Direct ATS link detected:',

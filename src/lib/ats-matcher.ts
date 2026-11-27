@@ -131,6 +131,14 @@ function expandSearchVariants(kw: ExtractedJobKeyword): string[] {
   return Array.from(variants);
 }
 
+const CHILEAN_ADMIN_CONTEXT_RE =
+  /^(?:ley\s*n?[°º]?\s*21\.?015|ley\s+de\s+inclusi[oó]n(?:\s+laboral)?|inclusi[oó]n\s+laboral\s*21\.?015|pretensiones?\s+de\s+renta|expectativas?\s+salarial(?:es)?|renta\s+l[ií]quida|sueldo\s+l[ií]quido|art[ií]culo\s*22|art\.?\s*22|disponibilidad\s+inmediata|rut\s+vigente|c[eé]dula\s+de\s+identidad)$/i;
+
+export function isChileanAdminContextTerm(raw: string): boolean {
+  const norm = normalizeSkillToken(raw);
+  return Boolean(norm && CHILEAN_ADMIN_CONTEXT_RE.test(norm));
+}
+
 export function deduplicateJobKeywords(keywords: ExtractedJobKeyword[]): ExtractedJobKeyword[] {
   const byKey = new Map<string, ExtractedJobKeyword>();
 
@@ -140,18 +148,24 @@ export function deduplicateJobKeywords(keywords: ExtractedJobKeyword[]): Extract
     const key = normalizeSkillToken(cleanTerm);
     if (!key) continue;
 
+    const normalizedTier: KeywordTier = isChileanAdminContextTerm(cleanTerm)
+      ? 'context'
+      : item.tier;
+
     const existing = byKey.get(key);
     if (!existing) {
       byKey.set(key, {
         term: cleanTerm,
-        tier: item.tier,
+        tier: normalizedTier,
         aliases: item.aliases?.filter(Boolean) || [],
       });
       continue;
     }
 
     const winningTier =
-      TIER_PRIORITY[item.tier] > TIER_PRIORITY[existing.tier] ? item.tier : existing.tier;
+      TIER_PRIORITY[normalizedTier] > TIER_PRIORITY[existing.tier]
+        ? normalizedTier
+        : existing.tier;
     const mergedAliases = Array.from(
       new Set([...(existing.aliases || []), ...(item.aliases || [])].filter(Boolean))
     );

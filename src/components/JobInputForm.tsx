@@ -97,6 +97,7 @@ export default function JobInputForm({
         isExpired?: boolean;
         originalJobUrl?: string;
         sourceBoard?: string;
+        needsReview?: boolean;
         message?: string;
       };
 
@@ -115,9 +116,11 @@ export default function JobInputForm({
         setNotice(
           data.isExpired
             ? t.extractedExpiredNotice
-            : data.sourceBoard
-              ? t.extractedFromBoardNotice(data.sourceBoard)
-              : t.extractedNotice
+            : data.needsReview
+              ? t.extractedNeedsReviewNotice
+              : data.sourceBoard
+                ? t.extractedFromBoardNotice(data.sourceBoard)
+                : t.extractedNotice
         );
       } else {
         setNotice('');

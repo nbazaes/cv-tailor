@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import {
+  calculateDeterministicAtsBreakdown,
+  deduplicateJobKeywords,
+} from '../src/lib/ats-matcher';
 import { extractJobFromUrl, parseJobHtml } from '../src/lib/job-scraper';
 import {
   resolveChileAdapter,
@@ -209,5 +213,76 @@ describe('Chilean job board adapters and core scraper improvements', () => {
     expect(res.ok).toBe(true);
     expect(res.isExpired).toBe(true);
     expect(res.originalJobUrl).toBe('https://miempresa.buk.cl/trabaja-con-nosotros/jefe-operaciones');
+  });
+
+  it('extracts Chiletrabajos DOM fallback when JSON-LD is absent and flags partial generic extractions for review', async () => {
+    const domHtml = `<!doctype html><html><head><title>Desarrollador Python - Chiletrabajos</title></head><body>
+      <h1>Desarrollador Python Backend</h1>
+      <div class="detalle-oferta">
+        <p>Ubicación: Las Condes, Región Metropolitana</p>
+        <p>Buscamos Desarrollador Python con experiencia en FastAPI, PostgreSQL, Docker y despliegue en la nube para integrar sistemas críticos de facturación electrónica en Chile.</p>
+      </div>
+    </body></html>`;
+
+    const domRes = await extractJobFromUrl(
+      'https://www.chiletrabajos.cl/trabajo/desarrollador-python-998811',
+      async () => new Response(domHtml, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }),
+      'es'
+    );
+    expect(domRes.ok).toBe(true);
+    expect(domRes.title).toBe('Desarrollador Python Backend');
+    expect(domRes.location).toContain('Las Condes');
+    expect(domRes.needsReview).toBeUndefined();
+
+    const sparseHtml = `<!doctype html><html><head><title>Chiletrabajos</title></head><body><main>
+      <p>Se busca profesional con experiencia en atención a clientes y gestión administrativa en Santiago centro para incorporación inmediata en equipo comercial.</p>
+      <p>Enviar antecedentes actualizados para evaluación.</p>
+    </main></body></html>`;
+
+    const sparseRes = parseJobHtml(sparseHtml, 'es');
+    expect(sparseRes.ok).toBe(true);
+    expect(sparseRes.title).toBeUndefined();
+    expect(sparseRes.needsReview).toBe(true);
+  });
+
+  it('reclassifies Chilean legal/admin clauses (Ley 21.015, pretensiones de renta, Art. 22) as 0%-penalty context', () => {
+    const deduped = deduplicateJobKeywords([
+      { term: 'TypeScript', tier: 'required', aliases: [] },
+      { term: 'Ley 21.015', tier: 'required', aliases: [] },
+      { term: 'Pretensiones de renta', tier: 'required', aliases: [] },
+      { term: 'Artículo 22', tier: 'preferred', aliases: [] },
+    ]);
+
+    expect(deduped.find((k) => k.term === 'Ley 21.015')?.tier).toBe('context');
+    expect(deduped.find((k) => k.term === 'Pretensiones de renta')?.tier).toBe('context');
+    expect(deduped.find((k) => k.term === 'Artículo 22')?.tier).toBe('context');
+
+    const breakdown = calculateDeterministicAtsBreakdown({
+      keywords: deduped,
+      masterProfile: {
+        contact: {
+          fullName: 'Camila Soto',
+          headline: 'Ingeniera de Software',
+          email: 'camila@example.com',
+          phone: '',
+          location: 'Santiago, Chile',
+          linkedinUrl: '',
+          portfolioUrl: '',
+        },
+        summary: 'Desarrolladora TypeScript.',
+        experience: [],
+        education: [],
+        skills: ['TypeScript'],
+        learningSkills: [],
+        certifications: [],
+        projects: [],
+        languages: [],
+      },
+    });
+
+    expect(breakdown.score).toBe(100);
+    expect(breakdown.requiredMissing).toEqual([]);
+    expect(breakdown.contextMentions).toContain('Ley 21.015');
+    expect(breakdown.contextMentions).toContain('Pretensiones de renta');
   });
 });

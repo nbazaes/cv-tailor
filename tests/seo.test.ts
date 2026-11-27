@@ -49,6 +49,7 @@ describe('Bilingual technical & structured SEO helpers', () => {
     expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
     expect(xml).toContain('<loc>https://sastre.bazaes.cl/</loc>');
     expect(xml).toContain('<loc>https://sastre.bazaes.cl/en</loc>');
+    expect(xml).toContain('hreflang="es-CL" href="https://sastre.bazaes.cl/"');
     expect(xml).toContain('hreflang="es" href="https://sastre.bazaes.cl/"');
     expect(xml).toContain('hreflang="en" href="https://sastre.bazaes.cl/en"');
     expect(xml).toContain('hreflang="x-default" href="https://sastre.bazaes.cl/"');
@@ -73,6 +74,10 @@ describe('Bilingual technical & structured SEO helpers', () => {
     expect(json).toContain('"@type":"SoftwareApplication"');
     expect(json).toContain('"@type":"FAQPage"');
     expect(json).toContain('"price":"0"');
+    expect(json).toContain('"name":"Chile"');
+    expect(json).toContain('Get on Board');
+    expect(json).toContain('"@type":"ContactPoint"');
+    expect(json).toContain('"url":"https://sastre.bazaes.cl/sign-up"');
     expect(json).not.toContain('aggregateRating');
 
     const graph = (data['@graph'] as Array<Record<string, unknown>>) || [];
