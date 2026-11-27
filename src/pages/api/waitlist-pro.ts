@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { clerkClient } from '@clerk/astro/server';
+import { getServerEnv } from '../../lib/env';
 import { getMessages, normalizeLocaleTag, resolveRequestLocale } from '../../lib/i18n';
 import { upsertProWaitlistEntry } from '../../lib/supabase';
 
@@ -11,11 +12,39 @@ export function isValidWaitlistEmail(email: string): boolean {
   return trimmed.length >= 5 && trimmed.length <= 254 && EMAIL_PATTERN.test(trimmed);
 }
 
+function getClientIp(request: Request): string {
+  const cfIp = request.headers.get('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+  const xff = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return xff || 'unknown';
+}
+
 export const POST: APIRoute = async (context) => {
   const { locale: reqLocale } = resolveRequestLocale(context.request);
   const t = getMessages(reqLocale).api;
 
   try {
+    const env = await getServerEnv();
+    if (env.WAITLIST_RATE_LIMITER) {
+      const clientIp = getClientIp(context.request);
+      const { success } = await env.WAITLIST_RATE_LIMITER.limit({
+        key: `waitlist:${clientIp}`,
+      });
+      if (!success) {
+        const message =
+          reqLocale === 'en'
+            ? 'Too many requests. Please wait a minute and try again.'
+            : 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.';
+        return new Response(JSON.stringify({ error: message }), {
+          status: 429,
+          headers: {
+            'Content-Type': 'application/json',
+            'Retry-After': '60',
+          },
+        });
+      }
+    }
+
     const rawBody = await context.request.text();
     if (rawBody.length > 4096) {
       return new Response(JSON.stringify({ error: t.invalidWaitlistEmail }), {

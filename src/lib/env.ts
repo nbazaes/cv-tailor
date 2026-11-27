@@ -1,5 +1,10 @@
+export interface RateLimitBinding {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface RuntimeEnv {
   CV_BUCKET?: R2Bucket;
+  WAITLIST_RATE_LIMITER?: RateLimitBinding;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   GEMINI_API_KEY?: string;
@@ -36,6 +41,7 @@ export async function getServerEnv(): Promise<RuntimeEnv> {
 
   return {
     CV_BUCKET: cfEnv.CV_BUCKET,
+    WAITLIST_RATE_LIMITER: cfEnv.WAITLIST_RATE_LIMITER,
     SUPABASE_URL: cfEnv.SUPABASE_URL || metaEnv.SUPABASE_URL || procEnv.SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY:
       cfEnv.SUPABASE_SERVICE_ROLE_KEY ||
