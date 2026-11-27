@@ -77,8 +77,21 @@ const PRIVACY_ES: LegalDocument = {
       ],
     },
     {
+      id: 'arquitectura-privacidad',
+      heading: '4. Cómo protegemos y aislamos tus archivos',
+      paragraphs: [
+        'La privacidad en Sastre laboral no depende solo de una declaración de buenas prácticas, sino de cómo está construida la plataforma:',
+      ],
+      bullets: [
+        'Aislamiento de archivos en almacenamiento privado: cada CV subido y cada PDF o DOCX generado se guarda en Cloudflare R2 bajo un prefijo exclusivo para tu cuenta, sin URLs públicas ni acceso cruzado entre usuarios.',
+        'Base de datos protegida por cuenta: tu Perfil Maestro y tu historial en PostgreSQL (Supabase) operan con Row Level Security (RLS) y validación de sesión autenticada vía Clerk en cada solicitud.',
+        'Cero cookies publicitarias ni rastreadores: solo guardamos preferencias técnicas mínimas en tu navegador (sl_locale para el idioma y tu preferencia de tema claro u oscuro en localStorage).',
+        'Procesamiento puntual para adaptar tu CV: el texto de tus CVs y ofertas se envía a Google Gemini API únicamente para estructurar tu perfil y redactar las adaptaciones que solicitas.',
+      ],
+    },
+    {
       id: 'proveedores',
-      heading: '4. Servicios externos que hacen funcionar la plataforma',
+      heading: '5. Servicios externos que hacen funcionar la plataforma',
       paragraphs: [
         'Aunque Sastre laboral solo almacena tus datos en sus bases de datos internas y no los vende ni cede, la aplicación depende de proveedores tecnológicos especializados para operar. Cada proveedor procesa la parte técnica que le corresponde bajo sus propias políticas de privacidad y seguridad:',
       ],
@@ -97,14 +110,14 @@ const PRIVACY_ES: LegalDocument = {
     },
     {
       id: 'enlaces-externos',
-      heading: '5. Enlaces de ofertas laborales',
+      heading: '6. Enlaces de ofertas laborales',
       paragraphs: [
         'Cuando pegas la URL pública de una oferta laboral, nuestro servidor consulta esa página únicamente para leer el texto del aviso. Si un portal bloquea la lectura automática o pide iniciar sesión, puedes pegar el texto manualmente.',
       ],
     },
     {
       id: 'control',
-      heading: '6. Conservación y control sobre tus datos',
+      heading: '7. Conservación y control sobre tus datos',
       paragraphs: [
         'Conservamos tu Perfil Maestro y tus CVs adaptados mientras mantengas tu cuenta activa para que puedas reutilizarlos y descargarlos cuando los necesites.',
         'Puedes editar tu información en cualquier momento desde tu Perfil Maestro, eliminar CVs adaptados desde tu espacio de trabajo o eliminar tu cuenta desde la gestión de cuenta de tu perfil de usuario.',
@@ -112,10 +125,12 @@ const PRIVACY_ES: LegalDocument = {
     },
     {
       id: 'cambios',
-      heading: '7. Cambios en esta política',
+      heading: '8. Cambios en esta política y contacto',
       paragraphs: [
         'Si realizamos cambios relevantes en cómo manejamos la privacidad o en los proveedores que utilizamos, actualizaremos esta página y la fecha visible al comienzo del documento.',
+        'Si tienes dudas sobre tus datos o deseas solicitar la eliminación completa de tu cuenta y archivos, escríbenos a contacto@bazaes.cl.',
       ],
+      links: [{ label: 'contacto@bazaes.cl', href: 'mailto:contacto@bazaes.cl' }],
     },
   ],
 };
@@ -164,8 +179,21 @@ const PRIVACY_EN: LegalDocument = {
       ],
     },
     {
+      id: 'privacy-architecture',
+      heading: '4. How we isolate and protect your files',
+      paragraphs: [
+        'Privacy in Sastre laboral is enforced by architecture, not just by policy:',
+      ],
+      bullets: [
+        'Isolated private file storage: every uploaded CV and exported PDF or DOCX is stored in Cloudflare R2 under an exclusive per-user prefix, with no public URLs and no cross-account access.',
+        'Per-account database isolation: your Master Profile and tailored CV history in PostgreSQL (Supabase) run with Row Level Security (RLS) and authenticated Clerk session checks on every request.',
+        'Zero ad cookies or trackers: we only store minimal functional preferences in your browser (sl_locale for language and your light/dark theme override in localStorage).',
+        'On-demand processing for tailoring: your CV and job description text is sent to the Google Gemini API solely to structure your profile and draft the tailored versions you request.',
+      ],
+    },
+    {
       id: 'providers',
-      heading: '4. Third-party infrastructure providers',
+      heading: '5. Third-party infrastructure providers',
       paragraphs: [
         'While Sastre laboral keeps your records in its internal databases and never sells them, the platform relies on specialized technology providers to operate. Each provider handles its technical role according to its own privacy policy and terms:',
       ],
@@ -184,14 +212,14 @@ const PRIVACY_EN: LegalDocument = {
     },
     {
       id: 'external-links',
-      heading: '5. Public job posting links',
+      heading: '6. Public job posting links',
       paragraphs: [
         'When you submit a public job URL, our server fetches that page solely to read the job description. If a job board blocks automated reading or requires sign-in, you can paste the text directly instead.',
       ],
     },
     {
       id: 'control',
-      heading: '6. Retention and your control',
+      heading: '7. Retention and your control',
       paragraphs: [
         'We retain your Master Profile and tailored resumes while your account remains active so you can reuse and download them whenever you apply.',
         'You can edit your Master Profile at any time, delete tailored resumes from your workspace, or delete your account through your Clerk account management settings.',
@@ -199,10 +227,12 @@ const PRIVACY_EN: LegalDocument = {
     },
     {
       id: 'changes',
-      heading: '7. Updates to this policy',
+      heading: '8. Updates and contact',
       paragraphs: [
         'If we make meaningful changes to how we handle privacy or to the providers we rely on, we will update this page and reflect the new date at the top.',
+        'If you have questions about your data or want to request full deletion of your account and files, email us at contacto@bazaes.cl.',
       ],
+      links: [{ label: 'contacto@bazaes.cl', href: 'mailto:contacto@bazaes.cl' }],
     },
   ],
 };
@@ -285,11 +315,12 @@ const TERMS_ES: LegalDocument = {
     },
     {
       id: 'cambios',
-      heading: '9. Terminación y cambios en estos términos',
+      heading: '9. Terminación, cambios y contacto',
       paragraphs: [
         'Puedes dejar de usar el servicio y cerrar tu cuenta en cualquier momento. También podemos suspender o cancelar cuentas que incumplan estos términos o pongan en riesgo la plataforma.',
-        'Podemos actualizar estos términos cuando el servicio evolucione. La versión vigente estará siempre disponible en esta página con su fecha de actualización.',
+        'Podemos actualizar estos términos cuando el servicio evolucione. La versión vigente estará siempre disponible en esta página con su fecha de actualización. Para consultas sobre estos términos, escríbenos a contacto@bazaes.cl.',
       ],
+      links: [{ label: 'contacto@bazaes.cl', href: 'mailto:contacto@bazaes.cl' }],
     },
   ],
 };
@@ -372,11 +403,12 @@ const TERMS_EN: LegalDocument = {
     },
     {
       id: 'changes',
-      heading: '9. Termination and updates',
+      heading: '9. Termination, updates, and contact',
       paragraphs: [
         'You may stop using Sastre laboral and close your account at any time. We may suspend or terminate accounts that violate these terms or threaten platform security.',
-        'We may update these terms as the product evolves. The current version will always be published on this page with its latest revision date.',
+        'We may update these terms as the product evolves. The current version will always be published on this page with its latest revision date. For questions about these terms, reach us at contacto@bazaes.cl.',
       ],
+      links: [{ label: 'contacto@bazaes.cl', href: 'mailto:contacto@bazaes.cl' }],
     },
   ],
 };

@@ -234,9 +234,15 @@ const MESSAGES = {
         },
         {
           criteria: 'Archivos finales listos para enviar o retocar',
-          sastre: 'PDF 1.7 seleccionable + Word (.docx) editable al instante',
+          sastre: 'PDF seleccionable + Word (.docx) editable al instante',
           chat: 'Requiere maquetar aparte en un procesador de texto',
           templates: 'Casi siempre solo PDF con texto fragmentado',
+        },
+        {
+          criteria: 'Privacidad y control de tus CVs',
+          sastre: 'Almacenamiento privado por cuenta, cero venta de datos y sin rastreadores',
+          chat: 'Historial en chats externos con retención según el plan',
+          templates: 'Suelen pedir perfil público, cookies publicitarias o cesión a terceros',
         },
       ],
       formatsTitle: 'Dos archivos listos en cada entrega',
@@ -245,7 +251,7 @@ const MESSAGES = {
       colPurpose: 'Propósito',
       rowPdfName: 'PDF para portales ATS',
       rowPdfPurpose:
-        'PDF 1.7 de una sola columna con texto 100% seleccionable y opción de ajuste exacto a 1 página.',
+        'PDF de una sola columna con texto 100% seleccionable y opción de ajuste exacto a 1 página.',
       rowDocxName: 'Documento Word editable',
       rowDocxPurpose:
         'OOXML nativo (.docx) listo para abrir en Microsoft Word, Google Docs o LibreOffice sin perder estructura.',
@@ -269,7 +275,7 @@ const MESSAGES = {
         'Perfil Maestro unificado desde múltiples archivos PDF, DOCX, ODT o TXT',
         '5 CVs a medida completos con Score ATS determinista y diff en vivo',
         'Opción de condensación exacta a 1 página y adaptación automática ES / EN',
-        'Descargas ilimitadas en PDF 1.7 y Word (.docx) de tus CVs generados',
+        'Descargas ilimitadas en PDF y Word (.docx) de tus CVs generados',
       ],
       freePlanCtaSignedOut: 'Crear cuenta gratis',
       freePlanCtaSignedIn: 'Ir a mi panel',
@@ -305,12 +311,17 @@ const MESSAGES = {
         {
           question: '¿Por qué entrega tanto PDF como Microsoft Word (.docx) en cada postulación?',
           answer:
-            'El archivo PDF 1.7 con texto seleccionable asegura que cualquier portal o reclutador vea exactamente la misma maquetación (incluyendo el modo de 1 página exacta). El archivo .docx nativo te permite hacer retoques de último minuto en Word, Google Docs o LibreOffice y cumplir con portales que exigen formato Word.',
+            'El archivo PDF con texto seleccionable asegura que cualquier portal o reclutador vea exactamente la misma maquetación (incluyendo el modo de 1 página exacta). El archivo .docx nativo te permite hacer retoques de último minuto en Word, Google Docs o LibreOffice y cumplir con portales que exigen formato Word.',
         },
         {
           question: '¿Qué incluye el Acceso Beta Gratuito y qué pasa al usar mis 5 CVs?',
           answer:
             'Crear tu cuenta y consolidar tu Perfil Maestro es gratis e incluye 5 CVs a medida completos. Los CVs que ya generaste siguen siendo tuyos siempre: puedes editarlos manualmente y descargarlos en PDF o DOCX cuantas veces quieras sin consumir cupo. Si necesitas más adaptaciones, podrás anotarte con prioridad para el próximo Pase de Búsqueda Pro.',
+        },
+        {
+          question: '¿Qué pasa con mis CVs y datos personales? ¿Los venden o comparten con terceros?',
+          answer:
+            'No vendemos ni cedemos tus CVs a reclutadores, bolsas de empleo ni anunciantes. Tus archivos se guardan de forma privada y aislada bajo tu cuenta (sin enlaces públicos ni rastreadores publicitarios) y solo se procesan para generar tus adaptaciones. Puedes editar tu perfil, eliminar CVs o cerrar tu cuenta cuando quieras; el detalle técnico completo está en nuestra Política de privacidad.',
         },
       ],
     },
@@ -553,7 +564,7 @@ Responsibilities:
           'Seleccionando tu mejor perfil, cargos y logros relevantes…',
           'Alineando palabras clave ATS sin inventar habilidades…',
           'Verificando métricas y respaldo real contra tu Perfil Maestro…',
-          'Maquetando tus archivos PDF 1.7 y Word (.docx) en una columna…',
+          'Maquetando tus archivos PDF y Word (.docx) en una columna…',
         ],
         successTitle: '¡Tu CV a medida está listo!',
         successSub: (score?: number) =>
@@ -857,9 +868,15 @@ Responsibilities:
         },
         {
           criteria: 'Ready-to-submit & editable deliverables',
-          sastre: 'Selectable PDF 1.7 + native editable Word (.docx) every time',
+          sastre: 'Selectable PDF + native editable Word (.docx) every time',
           chat: 'Requires manual typesetting in a separate editor',
           templates: 'Usually locked to PDF with fragmented text boxes',
+        },
+        {
+          criteria: 'Privacy and control over your CVs',
+          sastre: 'Private per-account storage, zero data sales, and no ad trackers',
+          chat: 'External chat history with retention varying by plan',
+          templates: 'Often require public profiles, ad cookies, or third-party sharing',
         },
       ],
       formatsTitle: 'Two files ready on every run',
@@ -868,7 +885,7 @@ Responsibilities:
       colPurpose: 'Purpose',
       rowPdfName: 'ATS-ready PDF',
       rowPdfPurpose:
-        'Single-column PDF 1.7 with 100% selectable text and optional guaranteed 1-page auto-fit.',
+        'Single-column PDF with 100% selectable text and optional guaranteed 1-page auto-fit.',
       rowDocxName: 'Editable Word document',
       rowDocxPurpose:
         'Native OOXML (.docx) ready for Microsoft Word, Google Docs, and LibreOffice without broken tables.',
@@ -892,7 +909,7 @@ Responsibilities:
         'Unified Master Profile merged from multiple PDF, DOCX, ODT, or TXT files',
         '5 complete tailored CVs with deterministic ATS score and live diff',
         'Guaranteed 1-page condensation option & automatic ES / EN matching',
-        'Unlimited PDF 1.7 and Word (.docx) downloads of your generated CVs',
+        'Unlimited PDF and Word (.docx) downloads of your generated CVs',
       ],
       freePlanCtaSignedOut: 'Create free account',
       freePlanCtaSignedIn: 'Open my workspace',
@@ -928,12 +945,17 @@ Responsibilities:
         {
           question: 'Why does every run generate both a PDF and an editable Microsoft Word (.docx) file?',
           answer:
-            'Selectable PDF 1.7 guarantees identical typography and optional strict 1-page fit on any recruiter screen, while native OOXML (.docx) lets you make last-minute tweaks in Microsoft Word, Google Docs, or LibreOffice and satisfy portals that specifically request Word files.',
+            'Selectable PDF guarantees identical typography and optional strict 1-page fit on any recruiter screen, while native OOXML (.docx) lets you make last-minute tweaks in Microsoft Word, Google Docs, or LibreOffice and satisfy portals that specifically request Word files.',
         },
         {
           question: 'What is included in Free Beta Access and what happens after 5 tailored CVs?',
           answer:
             'Creating an account and building your Master Profile is free and includes 5 complete tailored CVs. Every CV you generate remains yours permanently—you can manually edit sections and download PDF and DOCX files as many times as you like without using quota. When you need additional runs, you can join the priority list for the upcoming Pro Job-Search Pass.',
+        },
+        {
+          question: 'What happens to my CVs and personal data? Do you sell or share them?',
+          answer:
+            'We never sell or share your resumes with recruiters, job boards, or advertisers. Your files stay privately isolated under your account (with no public links and no ad trackers) and are processed only to generate your tailored applications. You can edit your profile, delete resumes, or close your account at any time—full technical details are listed in our Privacy Policy.',
         },
       ],
     },
@@ -1175,7 +1197,7 @@ Requisitos:
           'Selecting your strongest profile roles and achievements…',
           'Aligning ATS keywords without inventing skills…',
           'Verifying metrics and grounding against your Master Profile…',
-          'Typesetting single-column PDF 1.7 and Word (.docx) files…',
+          'Typesetting single-column PDF and Word (.docx) files…',
         ],
         successTitle: 'Your tailored CV is ready!',
         successSub: (score?: number) =>

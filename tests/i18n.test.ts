@@ -60,6 +60,10 @@ describe('Sastre laboral bilingual i18n negotiation', () => {
     expect(Object.keys(es.home)).toEqual(Object.keys(en.home));
     expect(es.home.faqItems.length).toBe(en.home.faqItems.length);
     expect(es.home.compareRows.length).toBe(en.home.compareRows.length);
+    expect(es.home.compareRows.length).toBe(6);
+    expect(es.home.faqItems.length).toBe(6);
+    expect(JSON.stringify(es.home)).not.toContain('PDF 1.7');
+    expect(JSON.stringify(en.home)).not.toContain('PDF 1.7');
   });
 
   it('formats Spanish CV DOCX exports with Actualidad, en, and Sastre laboral metadata', () => {

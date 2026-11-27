@@ -94,16 +94,19 @@ const homeHref = locale === 'en' ? '/en' : '/';
           )}
           {section.links && section.links.length > 0 && (
             <div class="legal-doc__links">
-              {section.links.map((link) => (
-                <a
-                  class="btn btn--quiet btn--compact"
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {link.label}
-                </a>
-              ))}
+              {section.links.map((link) => {
+                const isExternal = link.href.startsWith('http');
+                return (
+                  <a
+                    class="btn btn--quiet btn--compact"
+                    href={link.href}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                  >
+                    {link.label}
+                  </a>
+                );
+              })}
             </div>
           )}
         </section>
