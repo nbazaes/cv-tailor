@@ -58,6 +58,8 @@ describe('Sastre laboral bilingual i18n negotiation', () => {
     expect(es.home.heroLead).toContain('deja que el Sastre Laboral haga tus currículums a medida');
     expect(Object.keys(es)).toEqual(Object.keys(en));
     expect(Object.keys(es.home)).toEqual(Object.keys(en.home));
+    expect(Object.keys(es.api)).toEqual(Object.keys(en.api));
+    expect(Object.keys(es.tailor)).toEqual(Object.keys(en.tailor));
     expect(es.home.faqItems.length).toBe(en.home.faqItems.length);
     expect(es.home.compareRows.length).toBe(en.home.compareRows.length);
     expect(es.home.compareRows.length).toBe(6);

@@ -519,7 +519,7 @@ Responsibilities:
       reviewProfile: 'Revisar perfil maestro',
       cardTitle: 'Especificación de la oferta objetivo',
       cardTag: 'ATS una columna',
-      urlLabel: 'Enlace del aviso (Greenhouse, Lever, portales públicos)',
+      urlLabel: 'Enlace del aviso (Get on Board, Chiletrabajos, BNE, Greenhouse, Lever…)',
       urlPlaceholder: 'https://...',
       readingUrlBtn: 'Leyendo enlace…',
       extractUrlBtn: 'Extraer del enlace',
@@ -538,6 +538,8 @@ Responsibilities:
       emptyUrlError: 'Pega primero la URL de una oferta laboral.',
       readingNotice: 'Leyendo la página de la oferta…',
       extractedNotice: 'Datos extraídos del enlace. Puedes editar cualquier texto antes de generar.',
+      extractedFromBoardNotice: (board: string) =>
+        `Datos extraídos desde ${board}. Puedes editar cualquier texto antes de generar.`,
       extractedExpiredNotice:
         'Datos extraídos, pero la oferta parece haber expirado o cerrado postulaciones.',
       originalAtsLinkLabel: 'Portal directo detectado:',
@@ -708,6 +710,10 @@ Responsibilities:
         'El sitio de la oferta no respondió en 8 segundos. Pega el texto del aviso directamente abajo.',
       urlBlockedStatus: (status: number) =>
         `El portal bloqueó la lectura automática (HTTP ${status}). Copia y pega el texto de la oferta abajo.`,
+      urlBoardProtected: (board: string) =>
+        `${board} protege sus avisos contra lectura automática. Copia y pega el texto de la oferta directamente abajo.`,
+      urlSearchListingError: (board: string) =>
+        `Este enlace parece ser un listado de búsqueda de ${board}, no una oferta individual. Abre el aviso específico y pega ese enlace o copia el texto abajo.`,
     },
   },
   en: {
@@ -1171,6 +1177,8 @@ Requisitos:
       emptyUrlError: 'Paste a job posting URL first.',
       readingNotice: 'Reading job posting page…',
       extractedNotice: 'Extracted job details from link. You can edit any text before tailoring.',
+      extractedFromBoardNotice: (board: string) =>
+        `Extracted job details from ${board}. You can edit any text before tailoring.`,
       extractedExpiredNotice:
         'Extracted job details, though this posting appears closed or past its deadline.',
       originalAtsLinkLabel: 'Direct ATS link detected:',
@@ -1341,6 +1349,10 @@ Requisitos:
         'Could not reach that job URL within 8 seconds. Paste the job description text directly below.',
       urlBlockedStatus: (status: number) =>
         `The job site blocked automated reading (HTTP ${status}). Copy and paste the job text below.`,
+      urlBoardProtected: (board: string) =>
+        `${board} protects its listings against automated reading. Copy and paste the job description directly below.`,
+      urlSearchListingError: (board: string) =>
+        `This link looks like a ${board} search listing rather than a single job posting. Open the specific role and paste that URL, or paste the job text below.`,
     },
   },
 } as const;

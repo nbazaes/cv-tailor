@@ -96,6 +96,7 @@ export default function JobInputForm({
         location?: string;
         isExpired?: boolean;
         originalJobUrl?: string;
+        sourceBoard?: string;
         message?: string;
       };
 
@@ -111,7 +112,13 @@ export default function JobInputForm({
         setExtractedFlash(true);
         if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
         flashTimerRef.current = window.setTimeout(() => setExtractedFlash(false), 280);
-        setNotice(data.isExpired ? t.extractedExpiredNotice : t.extractedNotice);
+        setNotice(
+          data.isExpired
+            ? t.extractedExpiredNotice
+            : data.sourceBoard
+              ? t.extractedFromBoardNotice(data.sourceBoard)
+              : t.extractedNotice
+        );
       } else {
         setNotice('');
         setError(data.message || data.error || t.extractFallbackError);

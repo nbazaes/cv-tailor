@@ -1,4 +1,13 @@
 import { getMessages, type Locale } from './i18n';
+import {
+  cleanBoardTitle,
+  extractFromNextData,
+  resolveChileAdapter,
+  sanitizeCompanyName,
+  stripTrackingParams,
+  type AdapterExtractedData,
+  type ChileSiteAdapter,
+} from './scrapers/chile-adapters';
 
 const MAX_HTML_BYTES = 1_048_576; // 1 MB max stream buffer
 
@@ -10,6 +19,7 @@ export interface ExtractedJobResult {
   location?: string;
   isExpired?: boolean;
   originalJobUrl?: string;
+  sourceBoard?: string;
   fallbackToPaste?: boolean;
   message?: string;
 }
@@ -57,10 +67,43 @@ export function validatePublicJobUrl(rawUrl: string, locale: Locale = 'en'): URL
   return parsed;
 }
 
+function detectCharsetFromHeader(contentType: string | null): string | null {
+  if (!contentType) return null;
+  const match = contentType.match(/charset\s*=\s*["']?([a-z0-9._-]+)["']?/i);
+  return match?.[1]?.trim().toLowerCase() || null;
+}
+
+function detectCharsetFromBytes(bytes: Uint8Array): string | null {
+  const head = new TextDecoder('ascii', { fatal: false }).decode(
+    bytes.subarray(0, Math.min(bytes.byteLength, 2048))
+  );
+  const metaMatch =
+    head.match(/<meta[^>]+charset\s*=\s*["']?\s*([a-z0-9._-]+)\s*["']?/i) ||
+    head.match(/<meta[^>]+content\s*=\s*["'][^"']*charset\s*=\s*([a-z0-9._-]+)/i);
+  return metaMatch?.[1]?.trim().toLowerCase() || null;
+}
+
+function decodeHtmlBytes(bytes: Uint8Array, contentType: string | null): string {
+  const rawCharset = detectCharsetFromHeader(contentType) || detectCharsetFromBytes(bytes);
+  if (rawCharset && rawCharset !== 'utf-8' && rawCharset !== 'utf8') {
+    const normalized =
+      rawCharset === 'latin1' || rawCharset === 'iso-8859-1' || rawCharset === 'iso_8859-1'
+        ? 'windows-1252'
+        : rawCharset;
+    try {
+      return new TextDecoder(normalized).decode(bytes);
+    } catch {
+      // Fallback to UTF-8 if label is unsupported in runtime
+    }
+  }
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
 async function readCappedText(response: Response, maxBytes: number): Promise<string> {
+  const contentType = response.headers.get('content-type');
   if (!response.body) {
-    const text = await response.text();
-    return text.slice(0, maxBytes);
+    const buf = new Uint8Array(await response.arrayBuffer());
+    return decodeHtmlBytes(buf.subarray(0, maxBytes), contentType);
   }
 
   const reader = response.body.getReader();
@@ -88,7 +131,7 @@ async function readCappedText(response: Response, maxBytes: number): Promise<str
     offset += chunk.byteLength;
   }
 
-  return new TextDecoder('utf-8').decode(combined);
+  return decodeHtmlBytes(combined, contentType);
 }
 
 const NAMED_HTML_ENTITIES: Record<string, string> = {
@@ -140,14 +183,14 @@ export function decodeHtmlEntities(input: string): string {
 
 function stripAggregatorNoiseHtml(html: string): string {
   return html.replace(
-    /<(?:section|div|aside|ul)\b[^>]*(?:id|class)=["'][^"']*(?:similar[-_]?jobs|related[-_]?jobs|recommended[-_]?jobs|more[-_]?jobs|other[-_]?jobs|cookie[-_]?banner|newsletter|share[-_]?buttons)[^"']*["'][^>]*>[\s\S]*?<\/(?:section|div|aside|ul)>/gi,
+    /<(?:section|div|aside|ul)\b[^>]*(?:id|class)=["'][^"']*(?:similar[-_]?jobs|related[-_]?jobs|recommended[-_]?jobs|more[-_]?jobs|other[-_]?jobs|avisos[-_]?relacionados|ofertas[-_]?similares|ofertas[-_]?relacionadas|cookie[-_]?banner|newsletter|share[-_]?buttons)[^"']*["'][^>]*>[\s\S]*?<\/(?:section|div|aside|ul)>/gi,
     ' '
   );
 }
 
 function trimTrailingSimilarJobsText(text: string): string {
   const cutoff = text.search(
-    /\n\s*(?:Similar Jobs|Related Jobs|Jobs You Might Like|More Jobs at|Empleos similares|Ofertas similares|Otros empleos)\s*\n/i
+    /\n\s*(?:Similar Jobs|Related Jobs|Jobs You Might Like|More Jobs at|Empleos similares|Empleos relacionados|Ofertas similares|Ofertas recomendadas|Otras ofertas de esta empresa|Otros empleos|Avisos relacionados|Vacantes similares|También te puede interesar|Denunciar aviso|Comparte esta oferta)\s*(?:\n|$)/i
   );
   return cutoff > 200 ? text.slice(0, cutoff).trim() : text;
 }
@@ -224,13 +267,13 @@ function isJobNodeExpired(jobNode: Record<string, unknown>): boolean {
 
 function detectExternalAtsUrl(html: string): string | undefined {
   const atsPattern =
-    /href=["'](https?:\/\/(?:boards\.greenhouse\.io|job-boards\.greenhouse\.io|jobs\.lever\.co|[a-z0-9-]+\.myworkdayjobs\.com|jobs\.ashbyhq\.com|jobs\.smartrecruiters\.com|apply\.workable\.com)\/[^"'\s<>]+)["']/i;
+    /href=["'](https?:\/\/(?:boards\.greenhouse\.io|job-boards\.greenhouse\.io|jobs\.lever\.co|[a-z0-9-]+\.myworkdayjobs\.com|jobs\.ashbyhq\.com|jobs\.smartrecruiters\.com|apply\.workable\.com|[a-z0-9-]+\.buk\.cl|(?:[a-z0-9-]+\.)?airavirtual\.com|[a-z0-9-]+\.rankmi\.com|(?:www\.)?firstjob\.me)\/[^"'\s<>]+)["']/i;
   const match = html.match(atsPattern);
   return match?.[1] ? decodeHtmlEntities(match[1]) : undefined;
 }
 
 function hasClosedJobBanner(textOrHtml: string): boolean {
-  return /\b(?:no longer accepting applications|this job is no longer available|this position has been filled|job has expired|esta oferta ya no est[áa] disponible|proceso cerrado|vacante cubierta)\b/i.test(
+  return /\b(?:no longer accepting applications|this job is no longer available|this position has been filled|job has expired|esta oferta ya no est[áa] disponible|el aviso ya no se encuentra disponible|esta oferta ha finalizado|oferta vencida|aviso expirado|postulaci[óo]n cerrada|proceso de selecci[óo]n finalizado|proceso cerrado|vacante cubierta)\b/i.test(
     textOrHtml
   );
 }
@@ -261,7 +304,43 @@ function findJobPostingNode(node: unknown): Record<string, unknown> | null {
   return null;
 }
 
-export function parseJobHtml(html: string, locale: Locale = 'en'): ExtractedJobResult {
+function extractJsonLdJob(html: string): AdapterExtractedData | null {
+  const ldMatches = html.matchAll(
+    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+  );
+  for (const match of ldMatches) {
+    try {
+      const parsed = JSON.parse(match[1].trim());
+      const jobNode = findJobPostingNode(parsed);
+      if (jobNode && typeof jobNode.description === 'string') {
+        const cleanDesc = stripHtmlToText(jobNode.description);
+        if (cleanDesc.length >= 120) {
+          const org = jobNode.hiringOrganization as Record<string, unknown> | undefined;
+          const location = extractLocationFromJobNode(jobNode);
+          const isExpired = isJobNodeExpired(jobNode);
+          return {
+            title: typeof jobNode.title === 'string' ? stripHtmlToText(jobNode.title) : undefined,
+            company: sanitizeCompanyName(
+              org && typeof org.name === 'string' ? stripHtmlToText(org.name) : undefined
+            ),
+            description: cleanDesc.slice(0, 18_000),
+            location,
+            isExpired,
+          };
+        }
+      }
+    } catch {
+      // Ignore malformed JSON-LD blocks and continue
+    }
+  }
+  return null;
+}
+
+export function parseJobHtml(
+  html: string,
+  locale: Locale = 'en',
+  adapter?: ChileSiteAdapter | null
+): ExtractedJobResult {
   const t = getMessages(locale).api;
   const lower = html.toLowerCase();
   const hasBotGate =
@@ -275,46 +354,69 @@ export function parseJobHtml(html: string, locale: Locale = 'en'): ExtractedJobR
     return {
       ok: false,
       fallbackToPaste: true,
-      message: t.urlBotGate,
+      sourceBoard: adapter?.label,
+      message: adapter ? t.urlBoardProtected(adapter.label) : t.urlBotGate,
     };
   }
 
   const originalJobUrl = detectExternalAtsUrl(html);
   const closedInHtml = hasClosedJobBanner(html);
+  const helpers = {
+    stripHtmlToText,
+    extractJsonLd: extractJsonLdJob,
+  };
 
-  const ldMatches = html.matchAll(
-    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
-  );
-  for (const match of ldMatches) {
-    try {
-      const parsed = JSON.parse(match[1].trim());
-      const jobNode = findJobPostingNode(parsed);
-      if (jobNode && typeof jobNode.description === 'string') {
-        const cleanDesc = stripHtmlToText(jobNode.description);
-        if (cleanDesc.length >= 120) {
-          const org = jobNode.hiringOrganization as Record<string, unknown> | undefined;
-          const location = extractLocationFromJobNode(jobNode);
-          const isExpired = isJobNodeExpired(jobNode) || closedInHtml;
-          return {
-            ok: true,
-            title: typeof jobNode.title === 'string' ? stripHtmlToText(jobNode.title) : undefined,
-            company: org && typeof org.name === 'string' ? stripHtmlToText(org.name) : undefined,
-            description: cleanDesc.slice(0, 18_000),
-            location,
-            isExpired,
-            originalJobUrl,
-          };
-        }
-      }
-    } catch {
-      // Ignore malformed JSON-LD blocks and continue
+  if (adapter?.extractFromHtml) {
+    const adapted = adapter.extractFromHtml(html, helpers);
+    if (adapted?.description && adapted.description.length >= 120) {
+      return {
+        ok: true,
+        title: cleanBoardTitle(adapted.title, adapter.label),
+        company: sanitizeCompanyName(adapted.company),
+        description: adapted.description.slice(0, 18_000),
+        location: adapted.location,
+        isExpired: Boolean(adapted.isExpired) || closedInHtml,
+        originalJobUrl: adapted.originalJobUrl || originalJobUrl,
+        sourceBoard: adapter.label,
+      };
     }
+  }
+
+  const ldJob = extractJsonLdJob(html);
+  if (ldJob?.description) {
+    return {
+      ok: true,
+      title: cleanBoardTitle(ldJob.title, adapter?.label),
+      company: sanitizeCompanyName(ldJob.company),
+      description: ldJob.description.slice(0, 18_000),
+      location: ldJob.location,
+      isExpired: Boolean(ldJob.isExpired) || closedInHtml,
+      originalJobUrl,
+      sourceBoard: adapter?.label,
+    };
+  }
+
+  const nextJob = extractFromNextData(html, helpers);
+  if (nextJob?.description && nextJob.description.length >= 120) {
+    return {
+      ok: true,
+      title: cleanBoardTitle(nextJob.title, adapter?.label),
+      company: sanitizeCompanyName(nextJob.company),
+      description: nextJob.description.slice(0, 18_000),
+      location: nextJob.location,
+      isExpired: closedInHtml,
+      originalJobUrl,
+      sourceBoard: adapter?.label,
+    };
   }
 
   const titleMatch =
     html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
     html.match(/<title[^>]*>([^<]+)<\/title>/i);
-  const rawTitle = titleMatch ? stripHtmlToText(titleMatch[1]) : undefined;
+  const rawTitle = cleanBoardTitle(
+    titleMatch ? stripHtmlToText(titleMatch[1]) : undefined,
+    adapter?.label
+  );
 
   const deNoisedHtml = stripAggregatorNoiseHtml(html);
   const mainMatch =
@@ -330,7 +432,12 @@ export function parseJobHtml(html: string, locale: Locale = 'en'): ExtractedJobR
       fallbackToPaste: true,
       isExpired: closedInHtml,
       originalJobUrl,
-      message: closedInHtml ? t.urlExpiredJob : t.urlTooShort,
+      sourceBoard: adapter?.label,
+      message: closedInHtml
+        ? t.urlExpiredJob
+        : adapter
+          ? t.urlBoardProtected(adapter.label)
+          : t.urlTooShort,
     };
   }
 
@@ -340,6 +447,7 @@ export function parseJobHtml(html: string, locale: Locale = 'en'): ExtractedJobR
     description: bodyText.slice(0, 18_000),
     isExpired: closedInHtml,
     originalJobUrl,
+    sourceBoard: adapter?.label,
   };
 }
 
@@ -349,24 +457,41 @@ export async function extractJobFromUrl(
   locale: Locale = 'en'
 ): Promise<ExtractedJobResult> {
   const t = getMessages(locale).api;
-  const url = validatePublicJobUrl(rawUrl, locale);
+  const validatedUrl = validatePublicJobUrl(rawUrl, locale);
+  const adapter = resolveChileAdapter(validatedUrl);
+
+  if (adapter?.isSearchListingUrl?.(validatedUrl)) {
+    return {
+      ok: false,
+      fallbackToPaste: true,
+      sourceBoard: adapter.label,
+      message: t.urlSearchListingError(adapter.label),
+    };
+  }
+
+  const fetchUrl = adapter?.normalizeUrl
+    ? adapter.normalizeUrl(validatedUrl)
+    : stripTrackingParams(validatedUrl);
 
   let response: Response;
   try {
-    response = await fetcher(url.toString(), {
+    response = await fetcher(fetchUrl.toString(), {
       method: 'GET',
       redirect: 'follow',
       signal: AbortSignal.timeout(8000),
       headers: {
         'User-Agent':
-          'Mozilla/5.0 (compatible; SastreLaboralReader/1.0; +https://sastrelaboral.app)',
+          'Mozilla/5.0 (compatible; SastreLaboralReader/1.0; +https://sastre.bazaes.cl)',
         Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language':
+          locale === 'es' ? 'es-CL,es;q=0.9,en;q=0.8' : 'en-US,en;q=0.9,es;q=0.8',
       },
     });
   } catch {
     return {
       ok: false,
       fallbackToPaste: true,
+      sourceBoard: adapter?.label,
       message: t.urlTimeout,
     };
   }
@@ -381,10 +506,13 @@ export async function extractJobFromUrl(
     return {
       ok: false,
       fallbackToPaste: true,
-      message: t.urlBlockedStatus(response.status),
+      sourceBoard: adapter?.label,
+      message: adapter
+        ? t.urlBoardProtected(adapter.label)
+        : t.urlBlockedStatus(response.status),
     };
   }
 
   const html = await readCappedText(response, MAX_HTML_BYTES);
-  return parseJobHtml(html, locale);
+  return parseJobHtml(html, locale, adapter);
 }
