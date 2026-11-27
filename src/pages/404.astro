@@ -1,0 +1,142 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import { resolveRequestLocale, type Locale } from '../lib/i18n';
+
+Astro.response.status = 404;
+
+const pathname = Astro.url.pathname;
+const resolved = resolveRequestLocale(Astro.request);
+const locale: Locale = pathname === '/en' || pathname.startsWith('/en/') ? 'en' : resolved.locale;
+const { userId } = Astro.locals.auth();
+const isSignedIn = Boolean(userId);
+
+const copy =
+  locale === 'en'
+    ? {
+        pageTitle: 'Page not found — Sastre laboral',
+        description: 'The page you requested could not be found on Sastre laboral.',
+        code: '404',
+        heading: 'This pattern is not in the atelier.',
+        body: 'The page you are looking for may have been moved, mistyped, or no longer exists.',
+        homeHref: '/en',
+        homeLabel: 'Back to home',
+        secondaryHref: isSignedIn ? '/dashboard' : '/sign-up',
+        secondaryLabel: isSignedIn ? 'Go to dashboard' : 'Create free account',
+      }
+    : {
+        pageTitle: 'Página no encontrada — Sastre laboral',
+        description: 'La página que buscas no existe en Sastre laboral.',
+        code: '404',
+        heading: 'Este molde no está en el taller.',
+        body: 'La dirección que ingresaste puede estar mal escrita, haber cambiado o ya no existir.',
+        homeHref: '/',
+        homeLabel: 'Volver al inicio',
+        secondaryHref: isSignedIn ? '/dashboard' : '/sign-up',
+        secondaryLabel: isSignedIn ? 'Ir a mi panel' : 'Crear cuenta gratis',
+      };
+---
+
+<AppLayout
+  title={copy.pageTitle}
+  description={copy.description}
+  locale={locale}
+  noindex={true}
+>
+  <section class="not-found" aria-labelledby="not-found-title">
+    <div class="not-found__card">
+      <div class="not-found__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="6" r="3"></circle>
+          <circle cx="6" cy="18" r="3"></circle>
+          <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+          <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+          <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+        </svg>
+        <span class="not-found__code">{copy.code}</span>
+      </div>
+
+      <h1 id="not-found-title" class="not-found__title">{copy.heading}</h1>
+      <p class="not-found__body">{copy.body}</p>
+      <p class="not-found__path"><code>{pathname}</code></p>
+
+      <div class="not-found__actions">
+        <a href={copy.homeHref} class="btn btn--primary">{copy.homeLabel}</a>
+        <a href={copy.secondaryHref} class="btn btn--quiet">{copy.secondaryLabel}</a>
+      </div>
+    </div>
+  </section>
+</AppLayout>
+
+<style>
+  .not-found {
+    display: grid;
+    place-items: center;
+    padding: var(--space-3xl) var(--space-lg);
+    min-height: 62svh;
+  }
+
+  .not-found__card {
+    width: 100%;
+    max-width: 560px;
+    padding: var(--space-2xl) var(--space-xl);
+    background: var(--color-sheet);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-lg, 16px);
+    box-shadow: var(--shadow-panel);
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .not-found__mark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    color: var(--color-ink-2);
+  }
+
+  .not-found__code {
+    font-family: var(--font-mono);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .not-found__title {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--color-ink);
+  }
+
+  .not-found__body {
+    margin: 0;
+    font-size: var(--text-md);
+    line-height: 1.6;
+    color: var(--color-ink-2);
+  }
+
+  .not-found__path {
+    margin: 0;
+  }
+
+  .not-found__path code {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: var(--space-2xs) var(--space-sm);
+    background: var(--color-paper-3);
+    border: 1px solid var(--color-rule-2);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+
+  .not-found__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+  }
+</style>
