@@ -15,6 +15,7 @@
     "@astrojs/cloudflare": "^13.5.4",
     "@astrojs/react": "^5.0.7",
     "@clerk/astro": "^4.1.7",
+    "@clerk/localizations": "^4.28.0",
     "@google/genai": "^1.0.0",
     "@supabase/supabase-js": "^2.49.1",
     "astro": "^6.2.1",

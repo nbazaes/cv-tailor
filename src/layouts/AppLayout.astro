@@ -362,6 +362,7 @@ const googleFontsHref =
               <ul class="colophon__list">
                 <li><a href={termsHref}>{t.layout.footerTerms}</a></li>
                 <li><a href={privacyHref}>{t.layout.footerPrivacy}</a></li>
+                <li><a href="mailto:contacto@bazaes.cl">contacto@bazaes.cl</a></li>
               </ul>
             </div>
           </nav>
@@ -372,5 +373,31 @@ const googleFontsHref =
         </div>
       </div>
     </footer>
+    <script>
+      import { $isLoadedStore, updateClerkOptions } from '@clerk/astro/client';
+      import { getClerkLocalization } from '../lib/clerk-theme';
+
+      const applyClerkLocale = () => {
+        const lang = (document.documentElement.lang || 'es').toLowerCase();
+        try {
+          updateClerkOptions({
+            localization: getClerkLocalization(lang.startsWith('en') ? 'en' : 'es'),
+          });
+        } catch {
+          // Clerk instance not ready yet
+        }
+      };
+
+      if ($isLoadedStore.get()) {
+        applyClerkLocale();
+      } else {
+        const unsub = $isLoadedStore.subscribe((loaded) => {
+          if (loaded) {
+            applyClerkLocale();
+            unsub();
+          }
+        });
+      }
+    </script>
   </body>
 </html>

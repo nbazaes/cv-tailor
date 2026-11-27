@@ -334,6 +334,36 @@ const MESSAGES = {
       limitBannerBody:
         'Tus CVs ya creados siguen disponibles para editar texto manualmente y descargar en PDF o DOCX sin límite. Anótate abajo para recibir acceso prioritario al Pase de Búsqueda Pro.',
     },
+    auth: {
+      signInHeading: 'Retoma tu taller de postulaciones',
+      signInLead:
+        'Accede a tu Perfil Maestro, tus CVs adaptados y tus descargas en PDF y DOCX desde cualquier dispositivo.',
+      signUpHeading: 'Abre tu Perfil Maestro gratis',
+      signUpLead:
+        'Sube tus CVs previos una sola vez y genera postulaciones a medida en la Beta gratuita (5 CVs incluidos).',
+      panelSignInTitle: 'Iniciar sesión',
+      panelSignUpTitle: 'Crear cuenta',
+      panelSignInTag: 'PDF + DOCX',
+      panelSignUpTag: 'Beta · 5 CVs',
+      switchAria: 'Cambiar entre iniciar sesión y crear cuenta',
+      tabSignIn: 'Iniciar sesión',
+      tabSignUp: 'Crear cuenta',
+      factsAria: 'Garantías de Sastre laboral',
+      facts: [
+        {
+          label: 'Perfil Maestro único',
+          detail: 'Unifica PDF, DOCX u ODT previos sin reescribir tu trayectoria.',
+        },
+        {
+          label: 'Score ATS sin inventos',
+          detail: 'Cada adaptación usa solo hechos verificados de tu perfil.',
+        },
+        {
+          label: 'Privacidad por cuenta',
+          detail: 'Tus documentos se guardan de forma aislada en Cloudflare R2.',
+        },
+      ],
+    },
     prompt: {
       cardTitle: 'Prueba con una oferta real',
       cardTag: 'PDF + DOCX',
@@ -926,6 +956,36 @@ Responsibilities:
       limitBannerTitle: 'You’ve used all 5 CVs included in Free Beta',
       limitBannerBody:
         'Your existing tailored CVs remain unlocked for unlimited manual edits and PDF / DOCX downloads. Join below for priority access to the upcoming Pro Job-Search Pass.',
+    },
+    auth: {
+      signInHeading: 'Return to your tailoring desk',
+      signInLead:
+        'Access your Master Profile, tailored resumes, and single-column PDF and DOCX downloads.',
+      signUpHeading: 'Open your Master Profile',
+      signUpLead:
+        'Upload your existing resumes once and tailor truthful applications in the Free Beta (5 CVs included).',
+      panelSignInTitle: 'Sign in',
+      panelSignUpTitle: 'Create account',
+      panelSignInTag: 'PDF + DOCX',
+      panelSignUpTag: 'Beta · 5 CVs',
+      switchAria: 'Switch between sign in and create account',
+      tabSignIn: 'Sign in',
+      tabSignUp: 'Create account',
+      factsAria: 'Sastre laboral guarantees',
+      facts: [
+        {
+          label: 'Single Master Profile',
+          detail: 'Merge existing PDF, DOCX, or ODT resumes without starting over.',
+        },
+        {
+          label: 'Truthful ATS scoring',
+          detail: 'Every tailored CV draws strictly from verified facts in your profile.',
+        },
+        {
+          label: 'Per-account privacy',
+          detail: 'Uploaded documents stay isolated per account on Cloudflare R2.',
+        },
+      ],
     },
     prompt: {
       cardTitle: 'Live job prompt',

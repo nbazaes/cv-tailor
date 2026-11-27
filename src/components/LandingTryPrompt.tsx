@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { CLERK_APPEARANCE } from '../lib/clerk-theme';
+import { updateClerkOptions } from '@clerk/astro/client';
+import { CLERK_MODAL_APPEARANCE, getClerkLocalization } from '../lib/clerk-theme';
 import { getMessages, type Locale } from '../lib/i18n';
 import { prefersReducedMotion } from '../lib/motion';
 
 export const DRAFT_STORAGE_KEY = 'cv_tailor_pending_draft';
 
 interface ClerkGlobal {
+  loaded?: boolean;
   user?: { id: string } | null;
   mountSignUp?: (el: HTMLElement, props?: Record<string, unknown>) => void;
   unmountSignUp?: (el: HTMLElement) => void;
@@ -134,50 +136,82 @@ export default function LandingTryPrompt({
   }, [modalOpen]);
 
   useEffect(() => {
-    if (!modalOpen) return;
+    if (!modalOpen) {
+      setClerkMounted(false);
+      return;
+    }
+
     let cancelled = false;
     let mountedEl: HTMLDivElement | null = null;
     let mountedMode: 'signup' | 'signin' = authTab;
+    let intervalId: number | null = null;
 
-    const tryMountClerk = () => {
-      if (cancelled || !clerkContainerRef.current) return;
+    const tryMountClerk = (): boolean => {
+      if (cancelled || mountedEl || !clerkContainerRef.current) return Boolean(mountedEl);
       const clerk = getBrowserClerk();
-      if (!clerk || (!clerk.mountSignUp && !clerk.mountSignIn)) {
-        setClerkMounted(false);
-        return;
+      if (!clerk || clerk.loaded === false) {
+        return false;
+      }
+
+      const mountFn = authTab === 'signup' ? clerk.mountSignUp : clerk.mountSignIn;
+      if (!mountFn) {
+        return false;
       }
 
       const container = clerkContainerRef.current;
-      container.innerHTML = '';
       mountedEl = container;
       mountedMode = authTab;
+
+      try {
+        updateClerkOptions({
+          localization: getClerkLocalization(locale),
+        });
+      } catch {
+        // Ignore if Clerk store is not yet ready
+      }
 
       const redirectTarget = '/profile?continuePrompt=1';
       if (authTab === 'signup' && clerk.mountSignUp) {
         clerk.mountSignUp(container, {
+          routing: 'virtual',
           forceRedirectUrl: redirectTarget,
           fallbackRedirectUrl: redirectTarget,
           signInUrl: '/sign-in',
-          appearance: CLERK_APPEARANCE,
+          appearance: CLERK_MODAL_APPEARANCE,
         });
-        setClerkMounted(true);
       } else if (authTab === 'signin' && clerk.mountSignIn) {
         clerk.mountSignIn(container, {
+          routing: 'virtual',
           forceRedirectUrl: redirectTarget,
           fallbackRedirectUrl: redirectTarget,
           signUpUrl: '/sign-up',
-          appearance: CLERK_APPEARANCE,
+          appearance: CLERK_MODAL_APPEARANCE,
         });
-        setClerkMounted(true);
       }
+
+      setClerkMounted(true);
+      return true;
     };
 
-    tryMountClerk();
-    const timer = window.setTimeout(tryMountClerk, 450);
+    if (!tryMountClerk()) {
+      setClerkMounted(false);
+      let attempts = 0;
+      intervalId = window.setInterval(() => {
+        attempts += 1;
+        if (tryMountClerk() || attempts >= 25) {
+          if (intervalId !== null) {
+            window.clearInterval(intervalId);
+            intervalId = null;
+          }
+        }
+      }, 200);
+    }
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+      }
       const clerk = getBrowserClerk();
       if (mountedEl && clerk) {
         try {
@@ -187,8 +221,9 @@ export default function LandingTryPrompt({
           // Ignore unmount cleanup warnings
         }
       }
+      mountedEl = null;
     };
-  }, [modalOpen, authTab]);
+  }, [modalOpen, authTab, locale]);
 
   return (
     <>
@@ -326,69 +361,71 @@ export default function LandingTryPrompt({
             </button>
           </div>
 
-          <div
-            className="seg auth-dialog__tabs"
-            role="tablist"
-            aria-label={t.authTabsAria}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                e.preventDefault();
-                const next = authTab === 'signup' ? 'signin' : 'signup';
-                switchAuthTab(next);
-                if (next === 'signup') signUpTabRef.current?.focus();
-                else signInTabRef.current?.focus();
-              }
-            }}
-          >
-            <button
-              ref={signUpTabRef}
-              id="auth-tab-signup"
-              type="button"
-              role="tab"
-              aria-selected={authTab === 'signup'}
-              aria-controls="auth-tabpanel"
-              tabIndex={authTab === 'signup' ? 0 : -1}
-              className={authTab === 'signup' ? 'seg__btn is-active' : 'seg__btn'}
-              onClick={() => switchAuthTab('signup')}
+          <div className="notebook auth-dialog__bed">
+            <div
+              className="seg auth-dialog__tabs"
+              role="tablist"
+              aria-label={t.authTabsAria}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  const next = authTab === 'signup' ? 'signin' : 'signup';
+                  switchAuthTab(next);
+                  if (next === 'signup') signUpTabRef.current?.focus();
+                  else signInTabRef.current?.focus();
+                }
+              }}
             >
-              {t.tabSignUp}
-            </button>
-            <button
-              ref={signInTabRef}
-              id="auth-tab-signin"
-              type="button"
-              role="tab"
-              aria-selected={authTab === 'signin'}
-              aria-controls="auth-tabpanel"
-              tabIndex={authTab === 'signin' ? 0 : -1}
-              className={authTab === 'signin' ? 'seg__btn is-active' : 'seg__btn'}
-              onClick={() => switchAuthTab('signin')}
+              <button
+                ref={signUpTabRef}
+                id="auth-tab-signup"
+                type="button"
+                role="tab"
+                aria-selected={authTab === 'signup'}
+                aria-controls="auth-tabpanel"
+                tabIndex={authTab === 'signup' ? 0 : -1}
+                className={authTab === 'signup' ? 'seg__btn is-active' : 'seg__btn'}
+                onClick={() => switchAuthTab('signup')}
+              >
+                {t.tabSignUp}
+              </button>
+              <button
+                ref={signInTabRef}
+                id="auth-tab-signin"
+                type="button"
+                role="tab"
+                aria-selected={authTab === 'signin'}
+                aria-controls="auth-tabpanel"
+                tabIndex={authTab === 'signin' ? 0 : -1}
+                className={authTab === 'signin' ? 'seg__btn is-active' : 'seg__btn'}
+                onClick={() => switchAuthTab('signin')}
+              >
+                {t.tabSignIn}
+              </button>
+            </div>
+
+            <div
+              id="auth-tabpanel"
+              role="tabpanel"
+              aria-labelledby={authTab === 'signup' ? 'auth-tab-signup' : 'auth-tab-signin'}
             >
-              {t.tabSignIn}
-            </button>
-          </div>
+              <div ref={clerkContainerRef} className="auth-dialog__clerk" />
 
-          <div
-            id="auth-tabpanel"
-            role="tabpanel"
-            aria-labelledby={authTab === 'signup' ? 'auth-tab-signup' : 'auth-tab-signin'}
-          >
-            <div ref={clerkContainerRef} className="auth-dialog__clerk" />
-
-            {!clerkMounted && (
-              <div className="auth-dialog__fallback">
-                <a
-                  className="btn btn--primary"
-                  href={
-                    authTab === 'signup'
-                      ? '/sign-up?redirect_url=%2Fprofile%3FcontinuePrompt%3D1'
-                      : '/sign-in?redirect_url=%2Fprofile%3FcontinuePrompt%3D1'
-                  }
-                >
-                  {authTab === 'signup' ? t.fallbackSignUp : t.fallbackSignIn}
-                </a>
-              </div>
-            )}
+              {!clerkMounted && (
+                <div className="auth-dialog__fallback">
+                  <a
+                    className="btn btn--primary"
+                    href={
+                      authTab === 'signup'
+                        ? '/sign-up?redirect_url=%2Fprofile%3FcontinuePrompt%3D1'
+                        : '/sign-in?redirect_url=%2Fprofile%3FcontinuePrompt%3D1'
+                    }
+                  >
+                    {authTab === 'signup' ? t.fallbackSignUp : t.fallbackSignIn}
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </dialog>

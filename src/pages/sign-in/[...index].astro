@@ -1,21 +1,59 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import { SignIn } from '@clerk/astro/components';
-import { CLERK_APPEARANCE } from '../../lib/clerk-theme';
+import { CLERK_MODAL_APPEARANCE } from '../../lib/clerk-theme';
 import { getMessages, resolveRequestLocale } from '../../lib/i18n';
 
 const { locale } = resolveRequestLocale(Astro.request);
 const t = getMessages(locale);
+const a = t.auth;
+const search = Astro.url.search;
 ---
 
 <AppLayout title={t.meta.signInTitle} locale={locale} noindex={true}>
-  <div class="container auth-center">
-    <SignIn
-      routing="path"
-      path="/sign-in"
-      signUpUrl="/sign-up"
-      fallbackRedirectUrl="/dashboard"
-      appearance={CLERK_APPEARANCE}
-    />
-  </div>
+  <section class="auth-stage">
+    <div class="container auth-stage__grid">
+      <div class="auth-stage__copy">
+        <h1>{a.signInHeading}</h1>
+        <p class="lead">{a.signInLead}</p>
+
+        <ul class="auth-facts" aria-label={a.factsAria}>
+          {a.facts.map((fact) => (
+            <li class="auth-facts__item">
+              <span class="auth-facts__label">{fact.label}</span>
+              <span class="auth-facts__detail">{fact.detail}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="entry auth-panel">
+        <div class="entry__head">
+          <span class="entry__title">{a.panelSignInTitle}</span>
+          <span class="num entry__tag">{a.panelSignInTag}</span>
+        </div>
+
+        <div class="notebook auth-panel__bed">
+          <nav class="seg auth-panel__switch" aria-label={a.switchAria}>
+            <a class="seg__btn is-active" href={`/sign-in${search}`} aria-current="page">
+              {a.tabSignIn}
+            </a>
+            <a class="seg__btn" href={`/sign-up${search}`}>
+              {a.tabSignUp}
+            </a>
+          </nav>
+
+          <div class="auth-panel__clerk">
+            <SignIn
+              routing="path"
+              path="/sign-in"
+              signUpUrl="/sign-up"
+              fallbackRedirectUrl="/dashboard"
+              appearance={CLERK_MODAL_APPEARANCE}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </AppLayout>
