@@ -1,4 +1,4 @@
-import { defineConfig } from 'astro/config';
+import { defineConfig, sessionDrivers } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import clerk from '@clerk/astro';
 import react from '@astrojs/react';
@@ -12,7 +12,7 @@ export default defineConfig({
     imageService: 'passthrough',
   }),
   session: {
-    driver: 'memory',
+    driver: sessionDrivers.memory(),
   },
   integrations: [clerk(), react()],
   server: {

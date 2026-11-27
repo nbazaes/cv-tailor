@@ -2,6 +2,19 @@
   "name": "cv-tailor",
   "compatibility_date": "2026-11-24",
   "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "sastre.bazaes.cl",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "PUBLIC_SITE_URL": "https://sastre.bazaes.cl",
+    "PUBLIC_CLERK_SIGN_IN_URL": "/sign-in",
+    "PUBLIC_CLERK_SIGN_UP_URL": "/sign-up",
+    "GEMINI_MODEL": "gemini-2.5-flash",
+    "ENFORCE_QUOTAS": "true"
+  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,

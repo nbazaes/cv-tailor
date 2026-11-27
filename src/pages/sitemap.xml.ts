@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { getServerEnv } from '../lib/env';
 import { buildSitemapXml, normalizeSiteOrigin } from '../lib/seo';
 
-const LAST_MODIFIED = '2026-11-26';
+const LAST_MODIFIED = '2026-11-27';
 
 export const GET: APIRoute = async (context) => {
   const env = await getServerEnv();
