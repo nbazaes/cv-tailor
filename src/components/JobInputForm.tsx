@@ -1,13 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { getMessages, type Locale } from '../lib/i18n';
+import { prefersReducedMotion } from '../lib/motion';
+import BastingSpinner from './BastingSpinner';
 import { DRAFT_STORAGE_KEY } from './LandingTryPrompt';
+import ProWaitlistBox from './ProWaitlistBox';
+import TailoringOverlay, { type TailoringOverlayState } from './TailoringOverlay';
 
 interface Props {
   locale?: Locale;
+  initialLimitReached?: boolean;
+  userEmail?: string;
 }
 
-export default function JobInputForm({ locale = 'en' }: Props) {
-  const t = getMessages(locale).tailor;
+export default function JobInputForm({
+  locale = 'en',
+  initialLimitReached = false,
+  userEmail = '',
+}: Props) {
+  const messages = getMessages(locale);
+  const t = messages.tailor;
+  const q = messages.quota;
 
   const [jobUrl, setJobUrl] = useState('');
   const [jobTitle, setJobTitle] = useState('');
@@ -17,6 +29,10 @@ export default function JobInputForm({ locale = 'en' }: Props) {
 
   const [fetchingUrl, setFetchingUrl] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [overlayState, setOverlayState] = useState<TailoringOverlayState>('idle');
+  const [generatedScore, setGeneratedScore] = useState<number | undefined>(undefined);
+  const [extractedFlash, setExtractedFlash] = useState(false);
+  const [limitReached, setLimitReached] = useState(initialLimitReached);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [scraperHints, setScraperHints] = useState<{
@@ -26,6 +42,13 @@ export default function JobInputForm({ locale = 'en' }: Props) {
   }>({});
 
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -85,6 +108,9 @@ export default function JobInputForm({ locale = 'en' }: Props) {
           isExpired: data.isExpired,
           applyUrl: data.originalJobUrl,
         });
+        setExtractedFlash(true);
+        if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = window.setTimeout(() => setExtractedFlash(false), 280);
         setNotice(data.isExpired ? t.extractedExpiredNotice : t.extractedNotice);
       } else {
         setNotice('');
@@ -108,6 +134,7 @@ export default function JobInputForm({ locale = 'en' }: Props) {
 
     if (activeDescription.length < 40 && jobUrl.trim()) {
       setGenerating(true);
+      setOverlayState('running');
       setNotice(t.fetchingBeforeGenerate);
       try {
         const extractRes = await fetch('/api/jobs/extract-url', {
@@ -137,6 +164,7 @@ export default function JobInputForm({ locale = 'en' }: Props) {
           });
         } else {
           setGenerating(false);
+          setOverlayState('idle');
           setNotice('');
           setError(extractData.message || t.blockedSiteError);
           descriptionRef.current?.focus();
@@ -144,6 +172,7 @@ export default function JobInputForm({ locale = 'en' }: Props) {
         }
       } catch {
         setGenerating(false);
+        setOverlayState('idle');
         setNotice('');
         setError(t.networkUrlError);
         descriptionRef.current?.focus();
@@ -152,12 +181,15 @@ export default function JobInputForm({ locale = 'en' }: Props) {
     }
 
     if (activeDescription.length < 40) {
+      setOverlayState('idle');
+      setGenerating(false);
       setError(t.minCharsError);
       descriptionRef.current?.focus();
       return;
     }
 
     setGenerating(true);
+    setOverlayState('running');
     setNotice(t.generatingNotice);
 
     try {
@@ -175,19 +207,51 @@ export default function JobInputForm({ locale = 'en' }: Props) {
       });
       const data = (await res.json()) as {
         id?: string;
+        record?: { tailored_data?: { atsMatchScore?: number } };
         error?: string;
+        code?: string;
       };
+      if (data.code === 'FREE_CV_LIMIT_REACHED' || res.status === 402) {
+        setLimitReached(true);
+      }
       if (!res.ok || !data.id) {
         throw new Error(data.error || t.tailorFailed);
       }
 
-      window.location.href = `/tailor/${data.id}`;
+      setGeneratedScore(data.record?.tailored_data?.atsMatchScore);
+      setOverlayState('success');
+      const targetId = data.id;
+      const holdMs = prefersReducedMotion() ? 650 : 1200;
+      window.setTimeout(() => {
+        window.location.href = `/tailor/${targetId}`;
+      }, holdMs);
     } catch (err) {
       setGenerating(false);
+      setOverlayState('idle');
       setNotice('');
       setError(err instanceof Error ? err.message : t.tailorFailed);
     }
   };
+
+  if (limitReached) {
+    return (
+      <section className="entry">
+        <div className="entry__head">
+          <span className="entry__title">{q.limitBannerTitle}</span>
+          <span className="num entry__tag">5 / 5</span>
+        </div>
+        <div className="notebook upload-panel__body">
+          <p className="panel-copy">{q.limitBannerBody}</p>
+          <ProWaitlistBox
+            locale={locale}
+            isSignedIn={true}
+            defaultEmail={userEmail}
+            source="quota_limit"
+          />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <form className="entry tailor-form-card" onSubmit={handleGenerate} noValidate>
@@ -196,7 +260,10 @@ export default function JobInputForm({ locale = 'en' }: Props) {
         <span className="num entry__tag">{t.cardTag}</span>
       </div>
 
-      <div className="notebook tailor-form-card__body">
+      <div
+        className="notebook tailor-form-card__body"
+        data-extracted={extractedFlash ? 'true' : undefined}
+      >
         <div className="url-fetch-row">
           <div className="field-box url-fetch-row__input">
             <label htmlFor="tailor-job-url">{t.urlLabel}</label>
@@ -204,6 +271,7 @@ export default function JobInputForm({ locale = 'en' }: Props) {
               id="tailor-job-url"
               type="url"
               inputMode="url"
+              aria-describedby="tailor-form-help"
               placeholder={t.urlPlaceholder}
               value={jobUrl}
               onChange={(e) => setJobUrl(e.target.value)}
@@ -215,7 +283,8 @@ export default function JobInputForm({ locale = 'en' }: Props) {
             disabled={fetchingUrl || generating}
             onClick={handleFetchUrl}
           >
-            {fetchingUrl ? t.readingUrlBtn : t.extractUrlBtn}
+            <BastingSpinner active={fetchingUrl} />
+            <span>{fetchingUrl ? t.readingUrlBtn : t.extractUrlBtn}</span>
           </button>
         </div>
 
@@ -243,12 +312,18 @@ export default function JobInputForm({ locale = 'en' }: Props) {
         </div>
 
         <div className="field-box field-box--area">
-          <label htmlFor="tailor-desc">{t.descLabel}</label>
+          <label htmlFor="tailor-desc">
+            {t.descLabel}
+            <span className="req-mark" aria-hidden="true">*</span>
+          </label>
           <textarea
             ref={descriptionRef}
             id="tailor-desc"
             rows={10}
             required
+            aria-required="true"
+            aria-describedby="tailor-form-help"
+            aria-invalid={error ? 'true' : undefined}
             placeholder={t.descPlaceholder}
             value={jobDescription}
             onChange={(e) => {
@@ -281,8 +356,9 @@ export default function JobInputForm({ locale = 'en' }: Props) {
         )}
 
         <p
+          id="tailor-form-help"
           className={error ? 'field-help field-help--error' : 'field-help'}
-          role="status"
+          role={error ? 'alert' : 'status'}
           aria-live="polite"
         >
           {error || notice || t.defaultHint}
@@ -290,10 +366,17 @@ export default function JobInputForm({ locale = 'en' }: Props) {
 
         <div className="entry__foot">
           <button type="submit" className="btn btn--primary" disabled={generating}>
-            {generating ? t.generatingBtn : t.generateBtn}
+            <span>{generating ? t.generatingBtn : t.generateBtn}</span>
           </button>
         </div>
       </div>
+
+      <TailoringOverlay
+        state={overlayState}
+        mode="generate"
+        locale={locale}
+        score={generatedScore}
+      />
     </form>
   );
 }

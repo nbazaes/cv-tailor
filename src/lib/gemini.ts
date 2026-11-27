@@ -442,7 +442,7 @@ export async function analyzeJobPosting(jobInput: {
 }): Promise<JobAnalysisSnapshot> {
   const jobHash = await computeJobHash(jobInput.jobDescription);
 
-  if (jobInput.cachedSnapshot && jobInput.cachedSnapshot.jobHash === jobHash) {
+  if (jobInput.cachedSnapshot) {
     return jobInput.cachedSnapshot;
   }
 
@@ -456,10 +456,11 @@ export async function analyzeJobPosting(jobInput: {
   const systemInstruction = `You are a deterministic Job Description parser. Extract structured requirements and practical constraints from the job posting.
 
 CRITICAL KEYWORD TIER CLASSIFICATION RULES:
-1. "required": Skills, technologies, or core competencies explicitly required under Qualifications / Requirements / Hard Skills / Must-Have, or essential to perform the primary responsibilities.
+1. "required": Skills, technologies, or core competencies explicitly required under Qualifications / Requirements / Hard Skills / Must-Have, OR technologies explicitly named in the Job Title itself (e.g. "Full-Stack Developer (Python, Django, React)").
 2. "preferred": Skills explicitly listed under Nice-to-Have / Preferred / Bonus / Desirable / Plus, or phrased as "Exposure to...", "Interest in...", "Familiarity with... is a plus".
 3. "context": Tools or platforms mentioned ONLY to describe the company's or broader team's general technology ecosystem (e.g., "Our team operates across a diverse ecosystem including Informatica, Talend, dbt, Dataiku, Alteryx...") that are NOT requested as candidate qualifications. NEVER classify team-ecosystem examples as "required" or "preferred" unless they also appear in the candidate requirements/nice-to-have sections.
-4. Keep "term" concise (e.g. "Python", "SQL", "Power BI", "GCP", "Relational Databases", "ETL/ELT", "Agentic AI"). Do NOT include soft personality traits ("curiosity", "enjoys working with others") in keywords; keep technical/domain/methodological skills only. Include common exact synonyms in "aliases" (e.g. for "LLMs" -> ["Large Language Models"]).
+4. ALTERNATIVE ("OR") REQUIREMENTS: When a requirement offers alternatives with "or" / "o" / "/" (e.g. "Django o NestJS", "React or Vue", "PostgreSQL o MySQL"), DO NOT split them into two separate "required" entries that unfairly penalize candidates who know one of them! Emit ONE entry (e.g. term: "Django / NestJS", aliases: ["Django", "NestJS"]) so matching either alternative satisfies the requirement.
+5. Keep "term" concise (e.g. "Python", "SQL", "Power BI", "GCP", "Relational Databases", "ETL/ELT", "Agentic AI"). Do NOT include soft personality traits in keywords; keep technical/domain/methodological skills only. Always include exact English AND Spanish equivalents in "aliases" when applicable.
 
 PRACTICAL CONSTRAINTS EXTRACTION RULES:
 - "location": Specific city/country required (e.g. "Porto / Lisbon, Portugal"), or "" if unrestricted worldwide.
@@ -616,11 +617,10 @@ Apply the resume-ats-optimizer checklist and keyword placement strategy to gener
     additionalContext,
   });
 
-  // Deterministic code-computed score and keyword lists (overrides any LLM-guessed numbers)
+  // Deterministic code-computed score: depends strictly on MasterProfile + explicit user claims (never on stochastic LLM phrasing in `grounded`)
   const finalBreakdown = calculateDeterministicAtsBreakdown({
     keywords: jobSnapshot.keywords,
     masterProfile,
-    tailoredCv: grounded,
     claims: jobInput.skillClaims,
   });
 

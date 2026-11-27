@@ -1,0 +1,181 @@
+import { BRAND_NAME, type Locale } from './i18n';
+
+export const DEFAULT_SITE_URL = 'https://sastre.bazaes.cl';
+
+export interface HreflangAlternates {
+  es: string;
+  en: string;
+  xDefault: string;
+}
+
+export function normalizeSiteOrigin(raw?: string | URL | null): string {
+  const str = raw ? String(raw).trim() : '';
+  if (!str) return DEFAULT_SITE_URL;
+  try {
+    const parsed = new URL(str);
+    return parsed.origin;
+  } catch {
+    return DEFAULT_SITE_URL;
+  }
+}
+
+export function buildCanonicalUrl(origin: string, pathname: string): string {
+  const cleanOrigin = normalizeSiteOrigin(origin);
+  if (!pathname || pathname === '/') return `${cleanOrigin}/`;
+  const normalizedPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const trimmed = normalizedPath.length > 1 ? normalizedPath.replace(/\/+$/, '') : normalizedPath;
+  return `${cleanOrigin}${trimmed}`;
+}
+
+export function buildLandingAlternates(origin: string): HreflangAlternates {
+  const cleanOrigin = normalizeSiteOrigin(origin);
+  return {
+    es: `${cleanOrigin}/`,
+    en: `${cleanOrigin}/en`,
+    xDefault: `${cleanOrigin}/`,
+  };
+}
+
+export function buildTermsAlternates(origin: string): HreflangAlternates {
+  const cleanOrigin = normalizeSiteOrigin(origin);
+  return {
+    es: `${cleanOrigin}/terminos`,
+    en: `${cleanOrigin}/en/terms`,
+    xDefault: `${cleanOrigin}/terminos`,
+  };
+}
+
+export function buildPrivacyAlternates(origin: string): HreflangAlternates {
+  const cleanOrigin = normalizeSiteOrigin(origin);
+  return {
+    es: `${cleanOrigin}/privacidad`,
+    en: `${cleanOrigin}/en/privacy`,
+    xDefault: `${cleanOrigin}/privacidad`,
+  };
+}
+
+export function buildRobotsTxt(origin: string): string {
+  const cleanOrigin = normalizeSiteOrigin(origin);
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Allow: /en',
+    'Disallow: /api/',
+    'Disallow: /dashboard',
+    'Disallow: /profile',
+    'Disallow: /tailor',
+    'Disallow: /sign-in',
+    'Disallow: /sign-up',
+    '',
+    `Sitemap: ${cleanOrigin}/sitemap.xml`,
+    '',
+  ].join('\n');
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export function buildSitemapXml(origin: string, lastmod?: string): string {
+  const landing = buildLandingAlternates(origin);
+  const terms = buildTermsAlternates(origin);
+  const privacy = buildPrivacyAlternates(origin);
+  const dateTag = lastmod ? `\n    <lastmod>${escapeXml(lastmod)}</lastmod>` : '';
+
+  const renderUrlBlock = (
+    loc: string,
+    priority: string,
+    changefreq: 'weekly' | 'monthly',
+    alt: HreflangAlternates
+  ) => `  <url>
+    <loc>${escapeXml(loc)}</loc>${dateTag}
+    <changefreq>${changefreq}</changefreq>
+    <priority>${priority}</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="${escapeXml(alt.es)}" />
+    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(alt.en)}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(alt.xDefault)}" />
+  </url>`;
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${renderUrlBlock(landing.es, '1.0', 'weekly', landing)}
+${renderUrlBlock(landing.en, '0.9', 'weekly', landing)}
+${renderUrlBlock(terms.es, '0.4', 'monthly', terms)}
+${renderUrlBlock(terms.en, '0.4', 'monthly', terms)}
+${renderUrlBlock(privacy.es, '0.4', 'monthly', privacy)}
+${renderUrlBlock(privacy.en, '0.4', 'monthly', privacy)}
+</urlset>
+`;
+}
+
+export function buildLandingStructuredData(params: {
+  origin: string;
+  locale: Locale;
+  canonicalUrl: string;
+  title: string;
+  description: string;
+  faqItems: ReadonlyArray<{ question: string; answer: string }>;
+}): Record<string, unknown> {
+  const cleanOrigin = normalizeSiteOrigin(params.origin);
+  const ogImageUrl = `${cleanOrigin}/${params.locale === 'es' ? 'og-es.png' : 'og-en.png'}`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${cleanOrigin}/#organization`,
+        name: BRAND_NAME,
+        url: `${cleanOrigin}/`,
+        logo: `${cleanOrigin}/favicon.svg`,
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${cleanOrigin}/#website`,
+        url: `${cleanOrigin}/`,
+        name: BRAND_NAME,
+        publisher: { '@id': `${cleanOrigin}/#organization` },
+        inLanguage: ['es', 'en'],
+      },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${params.canonicalUrl}#app`,
+        name: `${BRAND_NAME} Beta`,
+        url: params.canonicalUrl,
+        image: ogImageUrl,
+        description: params.description,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        inLanguage: params.locale,
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+          availability: 'https://schema.org/InStock',
+          description:
+            params.locale === 'es'
+              ? 'Acceso Beta Gratuito con 5 CVs a medida incluidos en PDF y DOCX.'
+              : 'Free Beta Access with 5 tailored CVs included in PDF and DOCX.',
+        },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${params.canonicalUrl}#faq`,
+        inLanguage: params.locale,
+        mainEntity: params.faqItems.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.answer,
+          },
+        })),
+      },
+    ],
+  };
+}

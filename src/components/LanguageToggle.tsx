@@ -5,6 +5,7 @@ interface Props {
   targetLabel: string;
   targetShort: string;
   ariaLabel: string;
+  targetHref?: string;
 }
 
 export default function LanguageToggle({
@@ -12,6 +13,7 @@ export default function LanguageToggle({
   targetLabel,
   targetShort,
   ariaLabel,
+  targetHref,
 }: Props) {
   const nextLocale: Locale = locale === 'es' ? 'en' : 'es';
 
@@ -20,6 +22,10 @@ export default function LanguageToggle({
       document.cookie = `${LOCALE_COOKIE}=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
     } catch {
       // Ignore cookie write restrictions
+    }
+    if (targetHref) {
+      window.location.href = targetHref;
+      return;
     }
     window.location.reload();
   };
@@ -38,7 +44,7 @@ export default function LanguageToggle({
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"

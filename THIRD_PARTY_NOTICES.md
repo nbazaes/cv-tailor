@@ -46,6 +46,44 @@ SOFTWARE.
 
 ---
 
+## 1b. Embedded AI Agent Skill Pack — `web-animation-skills`
+
+Sastre laboral bundles the **Web Animation Skills** pack (`60fps-animation`, `accessible-animation`, `micro-interaction`, `svg-animation`, `page-transition-animation`, `glassmorphism`, `gsap-web`, `lottie-animation`, `ascii-animation`) in `.agents/skills/` to guide 60/120fps compositor-only UI motion, SVG vector kinematics, View Transitions, frosted masthead fallbacks, and tiered `prefers-reduced-motion` accessibility.
+
+- **Project**: [iart-ai/web-animation-skills](https://github.com/iart-ai/web-animation-skills)
+- **Upstream Commit SHA**: `ed3a045192679b24d32090ee7a983871311ababd`
+- **Author / Copyright**: Copyright (c) 2026 iart.ai
+- **SPDX License Identifier**: `MIT`
+- **Local License Copies**: `licenses/WebAnimationSkills-MIT.txt` and `.agents/skills/<skill-name>/LICENSE`
+
+### Verbatim MIT License (`iart-ai/web-animation-skills`)
+
+```text
+MIT License
+
+Copyright (c) 2026 iart.ai
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
 ## 2. Runtime Dependencies (`package.json` -> `dependencies`)
 
 | Package | Installed Version | SPDX License | Copyright / Maintainer | Upstream Repository |

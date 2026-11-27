@@ -3,11 +3,14 @@ import { parseUploadedCvBytes } from '../../../lib/cv-parser';
 import { extractAndMergeProfile } from '../../../lib/gemini';
 import { getMessages, resolveRequestLocale } from '../../../lib/i18n';
 import { buildUploadR2Key, putUserObject } from '../../../lib/r2';
+import { assertAndConsumeAiOp, QuotaExceededError } from '../../../lib/quota';
 import {
   getOrCreateProfile,
   insertUploadedCv,
   upsertMasterProfile,
 } from '../../../lib/supabase';
+
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 export const POST: APIRoute = async (context) => {
   const { locale } = resolveRequestLocale(context.request);
@@ -32,8 +35,17 @@ export const POST: APIRoute = async (context) => {
       });
     }
 
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return new Response(JSON.stringify({ error: t.fileTooLarge }), {
+        status: 413,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const bytes = new Uint8Array(await file.arrayBuffer());
     const parsedCv = parseUploadedCvBytes(bytes, file.name, file.type);
+
+    await assertAndConsumeAiOp(userId, 'upload');
 
     const existingRow = await getOrCreateProfile(userId);
     const fileId = crypto.randomUUID();
@@ -68,6 +80,15 @@ export const POST: APIRoute = async (context) => {
       { headers: { 'Content-Type': 'application/json' } }
     );
   } catch (err) {
+    if (err instanceof QuotaExceededError) {
+      return new Response(
+        JSON.stringify({ error: t.dailyAiLimitReached, code: err.code }),
+        {
+          status: err.status,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+    }
     const message = err instanceof Error ? err.message : t.processCvFailed;
     return new Response(JSON.stringify({ error: message }), {
       status: 400,

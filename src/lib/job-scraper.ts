@@ -152,6 +152,13 @@ function trimTrailingSimilarJobsText(text: string): string {
   return cutoff > 200 ? text.slice(0, cutoff).trim() : text;
 }
 
+const BOARD_WATERMARK_RE =
+  /\b(?:Official job site:\s*Get on Board\.?|Apply directly at getonbrd\.com\.?|Postula directamente en getonbrd\.com\.?|Originally posted on Get on Board\.?)\s*/gi;
+
+export function stripBoardWatermarks(text: string): string {
+  return text.replace(BOARD_WATERMARK_RE, ' ');
+}
+
 function stripHtmlToText(html: string): string {
   const withoutTags = html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
@@ -161,7 +168,7 @@ function stripHtmlToText(html: string): string {
     .replace(/<(?:br|p|div|li|h[1-6]|tr|section|article)\b[^>]*>/gi, '\n')
     .replace(/<[^>]+>/g, ' ');
 
-  return decodeHtmlEntities(withoutTags)
+  return stripBoardWatermarks(decodeHtmlEntities(withoutTags))
     .replace(/\u00a0/g, ' ')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n\s*\n+/g, '\n\n')

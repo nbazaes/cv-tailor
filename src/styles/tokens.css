@@ -25,9 +25,12 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-crisp: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-micro: 120ms;
+  --dur-exit: 160ms;
   --dur-short: 240ms;
   --dur-long: 460ms;
+  --dur-focal: 560ms;
   --container: 1440px;
   --gutter: 64px;
   --gap-columns: 40px;
@@ -57,6 +60,7 @@
   --color-rule: oklch(85.5% 0.016 254);
   --color-rule-2: oklch(90% 0.012 252);
   --color-brass: oklch(50% 0.105 78);
+  --color-brass-soft: oklch(94.5% 0.028 80);
   --color-accent: oklch(53% 0.2 28);
   --color-accent-hover: oklch(47% 0.19 28);
   --color-accent-ink: oklch(98.5% 0.005 85);
@@ -76,6 +80,7 @@
   --color-band-rule: oklch(30% 0.038 258);
 
   /* Ribbon Machined Lighting & Elevation */
+  --color-sheen: oklch(99.5% 0.004 248 / 0.52);
   --edge-light: inset 0 1px 0 oklch(99.5% 0.004 248 / 0.72);
   --edge-primary: inset 0 1px 0 oklch(99% 0.005 85 / 0.34);
   --shadow-part: 0 1px 0 oklch(18.5% 0.036 258 / 0.12), 0 10px 18px -8px oklch(18.5% 0.036 258 / 0.2);
@@ -111,6 +116,7 @@
   --color-rule: oklch(29% 0.034 258);
   --color-rule-2: oklch(24.5% 0.032 258);
   --color-brass: oklch(79% 0.115 80);
+  --color-brass-soft: oklch(24.5% 0.036 80);
   --color-accent: oklch(67% 0.19 29);
   --color-accent-hover: oklch(72% 0.18 30);
   --color-accent-ink: oklch(14.5% 0.03 258);
@@ -128,6 +134,7 @@
   --color-band-muted: oklch(75% 0.022 252);
   --color-band-rule: oklch(29.5% 0.036 258);
 
+  --color-sheen: oklch(95% 0.008 248 / 0.12);
   --edge-light: inset 0 1px 0 oklch(95% 0.008 248 / 0.08);
   --edge-primary: inset 0 1px 0 oklch(98% 0.006 85 / 0.28);
   --shadow-part: 0 1px 0 oklch(8% 0.024 258 / 0.5), 0 10px 20px -8px oklch(8% 0.024 258 / 0.6);
@@ -150,6 +157,7 @@
     --color-rule: oklch(29% 0.034 258);
     --color-rule-2: oklch(24.5% 0.032 258);
     --color-brass: oklch(79% 0.115 80);
+    --color-brass-soft: oklch(24.5% 0.036 80);
     --color-accent: oklch(67% 0.19 29);
     --color-accent-hover: oklch(72% 0.18 30);
     --color-accent-ink: oklch(14.5% 0.03 258);
@@ -167,6 +175,7 @@
     --color-band-muted: oklch(75% 0.022 252);
     --color-band-rule: oklch(29.5% 0.036 258);
 
+    --color-sheen: oklch(95% 0.008 248 / 0.12);
     --edge-light: inset 0 1px 0 oklch(95% 0.008 248 / 0.08);
     --edge-primary: inset 0 1px 0 oklch(98% 0.006 85 / 0.28);
     --shadow-part: 0 1px 0 oklch(8% 0.024 258 / 0.5), 0 10px 20px -8px oklch(8% 0.024 258 / 0.6);

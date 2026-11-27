@@ -1,10 +1,16 @@
 import type { APIRoute } from 'astro';
+import { computeJobHash } from '../../../lib/ats-matcher';
 import { generateTailoredCV } from '../../../lib/gemini';
 import { generateAtsPdf } from '../../../lib/exporters/pdf-generator';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../lib/exporters/docx-generator';
 import { getMessages, resolveRequestLocale } from '../../../lib/i18n';
 import { buildTailoredR2Key, putUserObject } from '../../../lib/r2';
-import { getOrCreateProfile, insertTailoredCv } from '../../../lib/supabase';
+import { assertAndConsumeAiOp, QuotaExceededError } from '../../../lib/quota';
+import {
+  findReusableJobSnapshot,
+  getOrCreateProfile,
+  insertTailoredCv,
+} from '../../../lib/supabase';
 
 export const POST: APIRoute = async (context) => {
   const { locale } = resolveRequestLocale(context.request);
@@ -40,13 +46,23 @@ export const POST: APIRoute = async (context) => {
       });
     }
 
-    const profileRow = await getOrCreateProfile(userId);
+    const jobHash = await computeJobHash(jobDescription);
+    const [profileRow, existingSnapshot] = await Promise.all([
+      getOrCreateProfile(userId),
+      findReusableJobSnapshot(userId, {
+        jobHash,
+        jobUrl: body.jobUrl?.trim(),
+        jobDescriptionLength: jobDescription.length,
+      }),
+    ]);
     if (!profileRow.is_complete) {
       return new Response(JSON.stringify({ error: t.completeProfileFirst }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
     }
+
+    await assertAndConsumeAiOp(userId, 'generate');
 
     const tailoredData = await generateTailoredCV(profileRow.profile_data, {
       jobTitle: body.jobTitle?.trim(),
@@ -55,6 +71,7 @@ export const POST: APIRoute = async (context) => {
       jobDescription,
       onePage: Boolean(body.onePage),
       scraperHints: body.scraperHints,
+      cachedSnapshot: existingSnapshot,
     });
 
     const tailoredId = crypto.randomUUID();
@@ -87,6 +104,16 @@ export const POST: APIRoute = async (context) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err) {
+    if (err instanceof QuotaExceededError) {
+      const quotaMsg =
+        err.code === 'FREE_CV_LIMIT_REACHED'
+          ? t.freeCvLimitReached(err.limit)
+          : t.dailyAiLimitReached;
+      return new Response(JSON.stringify({ error: quotaMsg, code: err.code }), {
+        status: err.status,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     const message = err instanceof Error ? err.message : t.generateFailed;
     return new Response(JSON.stringify({ error: message }), {
       status: 500,

@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getMessages, type Locale } from '../lib/i18n';
+import { prefersReducedMotion } from '../lib/motion';
+import BastingSpinner from './BastingSpinner';
+import TailoringOverlay, { type TailoringOverlayState } from './TailoringOverlay';
 import type {
   EducationItem,
   MasterProfile,
@@ -35,17 +38,28 @@ export default function ProfileManager({
   const [uploads, setUploads] = useState<UploadedCvRecord[]>(initialUploads);
 
   const [uploading, setUploading] = useState(false);
+  const [uploadOverlay, setUploadOverlay] = useState<TailoringOverlayState>('idle');
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [skillsDraft, setSkillsDraft] = useState(initialProfile.skills.join(', '));
   const [certsDraft, setCertsDraft] = useState(initialProfile.certifications.join(', '));
+  const uploadTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (uploadTimerRef.current !== null) {
+        window.clearTimeout(uploadTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     setUploading(true);
+    setUploadOverlay('running');
     setErrorMessage('');
     setStatusMessage(t.uploadingStatus);
 
@@ -79,17 +93,27 @@ export default function ProfileManager({
       }
 
       setStatusMessage(continuePrompt ? t.mergedContinueStatus : t.mergedStatus);
+      setUploadOverlay('success');
 
-      if (continuePrompt) {
-        window.setTimeout(() => {
-          window.location.href = '/tailor?fromPrompt=1';
-        }, 700);
+      const holdMs = prefersReducedMotion() ? 650 : 1100;
+      if (uploadTimerRef.current !== null) {
+        window.clearTimeout(uploadTimerRef.current);
       }
+      uploadTimerRef.current = window.setTimeout(() => {
+        uploadTimerRef.current = null;
+        if (continuePrompt) {
+          window.location.href = '/tailor?fromPrompt=1';
+          return;
+        }
+        setUploadOverlay('idle');
+        setUploading(false);
+      }, holdMs);
     } catch (err) {
+      setUploadOverlay('idle');
+      setUploading(false);
       setErrorMessage(err instanceof Error ? err.message : t.uploadFailed);
       setStatusMessage('');
     } finally {
-      setUploading(false);
       e.target.value = '';
     }
   };
@@ -219,7 +243,7 @@ export default function ProfileManager({
               htmlFor="cv-file-input"
               aria-disabled={uploading ? 'true' : undefined}
             >
-              {uploading ? t.uploadingBtn : t.selectFilesBtn}
+              <span>{uploading ? t.uploadingBtn : t.selectFilesBtn}</span>
             </label>
             <input
               id="cv-file-input"
@@ -239,8 +263,9 @@ export default function ProfileManager({
 
           {(statusMessage || errorMessage) && (
             <p
+              id="profile-status-help"
               className={errorMessage ? 'field-help field-help--error' : 'field-help'}
-              role="status"
+              role={errorMessage ? 'alert' : 'status'}
               aria-live="polite"
             >
               {errorMessage || statusMessage}
@@ -271,18 +296,23 @@ export default function ProfileManager({
               {isComplete ? t.badgeReady : t.badgeIncomplete}
             </span>
             <button type="submit" className="btn btn--primary" disabled={saving}>
-              {saving ? t.savingBtn : t.saveBtn}
+              <BastingSpinner active={saving} />
+              <span>{saving ? t.savingBtn : t.saveBtn}</span>
             </button>
           </div>
         </div>
 
         <div className="form-grid-2">
           <div className="field-box">
-            <label htmlFor="pf-name">{t.fullName}</label>
+            <label htmlFor="pf-name">
+              {t.fullName}
+              <span className="req-mark" aria-hidden="true">*</span>
+            </label>
             <input
               id="pf-name"
               type="text"
               required
+              aria-required="true"
               autoComplete="name"
               value={profile.contact.fullName}
               onChange={(e) =>
@@ -308,11 +338,15 @@ export default function ProfileManager({
             />
           </div>
           <div className="field-box">
-            <label htmlFor="pf-email">{t.email}</label>
+            <label htmlFor="pf-email">
+              {t.email}
+              <span className="req-mark" aria-hidden="true">*</span>
+            </label>
             <input
               id="pf-email"
               type="email"
               required
+              aria-required="true"
               autoComplete="email"
               value={profile.contact.email}
               onChange={(e) =>
@@ -556,10 +590,13 @@ export default function ProfileManager({
 
         <div className="form-footer">
           <button type="submit" className="btn btn--primary" disabled={saving}>
-            {saving ? t.savingBtn : t.saveBtn}
+            <BastingSpinner active={saving} />
+            <span>{saving ? t.savingBtn : t.saveBtn}</span>
           </button>
         </div>
       </form>
+
+      <TailoringOverlay state={uploadOverlay} mode="upload" locale={locale} />
     </div>
   );
 }

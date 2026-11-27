@@ -1,5 +1,7 @@
 ---
 import AppLayout from '../layouts/AppLayout.astro';
+import ProWaitlistBox from '../components/ProWaitlistBox';
+import { getUserQuotaStatus, type UserQuotaStatus } from '../lib/quota';
 import {
   getOrCreateProfile,
   listTailoredCvs,
@@ -46,22 +48,41 @@ const {
 let profileRow: UserProfileRow | null = null;
 let uploads: UploadedCvRecord[] = [];
 let tailoredList: TailoredCvRecord[] = [];
+let quotaStatus: UserQuotaStatus | null = null;
 let dbError = '';
 
 try {
-  [profileRow, uploads, tailoredList] = await Promise.all([
+  [profileRow, uploads, tailoredList, quotaStatus] = await Promise.all([
     getOrCreateProfile(userId),
     listUploadedCvs(userId),
     listTailoredCvs(userId),
+    getUserQuotaStatus(userId),
   ]);
 } catch (err) {
   dbError = err instanceof Error ? err.message : dbUnavailable;
 }
 
 const isComplete = Boolean(profileRow?.is_complete);
+const quotaBadge =
+  quotaStatus?.planTier === 'pro'
+    ? t.quota.badgePro
+    : quotaStatus && quotaStatus.maxTailoredCvs !== null
+      ? t.quota.badgeFree(quotaStatus.usedTailoredCvs, quotaStatus.maxTailoredCvs)
+      : null;
+
+const freeLimitReached =
+  Boolean(quotaStatus) &&
+  quotaStatus?.planTier === 'free' &&
+  quotaStatus.maxTailoredCvs !== null &&
+  quotaStatus.usedTailoredCvs >= quotaStatus.maxTailoredCvs;
 ---
 
-<AppLayout title={t.meta.dashboardTitle} isProfileComplete={isComplete} locale={locale}>
+<AppLayout
+  title={t.meta.dashboardTitle}
+  isProfileComplete={isComplete}
+  locale={locale}
+  noindex={true}
+>
   <div class="container app-page workspace-stack">
     <div class="page-head">
       <div>
@@ -71,12 +92,17 @@ const isComplete = Boolean(profileRow?.is_complete);
         </p>
       </div>
       <div class="section-bar__actions">
+        {quotaBadge && (
+          <span class={quotaStatus?.planTier === 'pro' ? 'badge badge--ready num' : 'badge num'}>
+            {quotaBadge}
+          </span>
+        )}
         {isComplete ? (
           <a class="btn btn--quiet" href="/profile">{editProfile}</a>
         ) : (
           <a class="btn btn--quiet" href="/profile">{createProfile}</a>
         )}
-        {isComplete && (
+        {isComplete && !freeLimitReached && (
           <a class="btn btn--primary" href="/tailor">{tailorCv}</a>
         )}
       </div>
@@ -86,6 +112,25 @@ const isComplete = Boolean(profileRow?.is_complete);
       <div class="status-banner" role="alert">
         <strong>{configCheck}</strong> {dbError}
       </div>
+    )}
+
+    {freeLimitReached && !dbError && (
+      <section class="entry">
+        <div class="entry__head">
+          <span class="entry__title">{t.quota.limitBannerTitle}</span>
+          <span class="num entry__tag">{quotaBadge}</span>
+        </div>
+        <div class="notebook upload-panel__body">
+          <p class="panel-copy">{t.quota.limitBannerBody}</p>
+          <ProWaitlistBox
+            client:load
+            locale={locale}
+            isSignedIn={true}
+            defaultEmail={profileRow?.email || ''}
+            source="dashboard"
+          />
+        </div>
+      </section>
     )}
 
     {!isComplete && !dbError && (
@@ -132,7 +177,7 @@ const isComplete = Boolean(profileRow?.is_complete);
           <tbody>
             {tailoredList.map((item) => (
               <tr>
-                <td>
+                <td data-label={colRole}>
                   <div class="section-bar__actions">
                     <a href={`/tailor/${item.id}`}>
                       {item.job_title}
@@ -148,11 +193,7 @@ const isComplete = Boolean(profileRow?.is_complete);
                     <span>{Math.max(0, Math.min(100, Math.round(item.ats_match_score || 0)))}%</span>
                     <div
                       class="ats-meter ats-meter--compact"
-                      role="progressbar"
-                      aria-label={colMatch}
-                      aria-valuemin="0"
-                      aria-valuemax="100"
-                      aria-valuenow={Math.max(0, Math.min(100, Math.round(item.ats_match_score || 0)))}
+                      aria-hidden="true"
                     >
                       <div
                         class={
@@ -166,7 +207,7 @@ const isComplete = Boolean(profileRow?.is_complete);
                   </div>
                 </td>
                 <td data-label={colLang}>{item.language.toUpperCase()}</td>
-                <td>
+                <td data-label={colActions}>
                   <div class="section-bar__actions">
                     <a class="btn btn--quiet btn--compact" href={`/tailor/${item.id}`}>
                       {editAction}

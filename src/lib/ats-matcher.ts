@@ -19,12 +19,15 @@ const TIER_PRIORITY: Record<KeywordTier, number> = {
  */
 const CANONICAL_EQUIVALENTS: ReadonlyArray<ReadonlyArray<string>> = [
   ['postgresql', 'postgres', 'postgressql'],
-  ['relational databases', 'relational database', 'mysql', 'postgresql', 'postgres', 'postgressql', 'supabase', 'mariadb', 'sqlite', 'sql server'],
-  ['apis', 'api', 'rest api', 'rest apis', 'restful apis', 'django (rest api)', 'django rest api'],
+  ['relational databases', 'relational database', 'bases de datos relacionales', 'mysql', 'postgresql', 'postgres', 'postgressql', 'supabase', 'mariadb', 'sqlite', 'sql server'],
+  ['nosql', 'bases de datos nosql', 'mongodb', 'dynamodb', 'firestore', 'cassandra', 'redis'],
+  ['google cloud platform', 'gcp', 'google cloud'],
+  ['apis', 'api', 'rest api', 'rest apis', 'apis rest', 'restful apis', 'django (rest api)', 'django rest api', 'django rest framework'],
+  ['django', 'django (rest api)', 'django rest api', 'django rest framework'],
   ['llms', 'llm', 'large language models', 'large language model'],
-  ['generative ai', 'genai', 'gen ai'],
-  ['git', 'version control'],
-  ['ci/cd', 'github actions', 'gitlab ci', 'continuous integration'],
+  ['generative ai', 'genai', 'gen ai', 'ia generativa'],
+  ['git', 'version control', 'control de versiones'],
+  ['ci/cd', 'github actions', 'gitlab ci', 'continuous integration', 'integracion continua'],
   ['linux', 'gnu/linux', 'linux/gnu'],
   ['javascript', 'js', 'ecmascript'],
   ['typescript', 'ts'],
@@ -42,8 +45,43 @@ export function normalizeSkillToken(raw: string): string {
     .trim();
 }
 
+const ROTATING_WATERMARK_RE =
+  /\b(?:official job site:\s*get on board\.?|apply directly at getonbrd\.com\.?|postula directamente en getonbrd\.com\.?|originally posted on get on board\.?)\s*/gi;
+
+export function canonicalizeJobUrl(rawUrl: string | null | undefined): string {
+  if (!rawUrl || !rawUrl.trim()) return '';
+  try {
+    const parsed = new URL(rawUrl.trim());
+    parsed.hash = '';
+    const trackingParams = [
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_term',
+      'utm_content',
+      'ref',
+      'source',
+      'fbclid',
+      'gclid',
+      'gh_jid',
+    ];
+    for (const key of trackingParams) {
+      if (key !== 'gh_jid') parsed.searchParams.delete(key);
+    }
+    parsed.hostname = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    parsed.pathname = parsed.pathname.replace(/\/+$/, '') || '/';
+    return parsed.toString();
+  } catch {
+    return rawUrl.trim().toLowerCase();
+  }
+}
+
 export async function computeJobHash(jobDescription: string): Promise<string> {
-  const normalized = jobDescription.replace(/\s+/g, ' ').trim().toLowerCase();
+  const normalized = jobDescription
+    .replace(ROTATING_WATERMARK_RE, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
   const bytes = new TextEncoder().encode(normalized);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest))
@@ -72,6 +110,14 @@ function expandSearchVariants(kw: ExtractedJobKeyword): string[] {
   for (const alias of kw.aliases || []) {
     const norm = normalizeSkillToken(alias);
     if (norm) variants.add(norm);
+  }
+
+  // Support slash/or compound terms like "Django / NestJS" or "Django o NestJS"
+  if (/\s+(?:\/|or|o)\s+/i.test(kw.term)) {
+    for (const part of kw.term.split(/\s+(?:\/|or|o)\s+/i)) {
+      const normPart = normalizeSkillToken(part);
+      if (normPart) variants.add(normPart);
+    }
   }
 
   for (const group of CANONICAL_EQUIVALENTS) {

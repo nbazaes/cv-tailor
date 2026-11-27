@@ -319,6 +319,15 @@ Every component feels finely machined, quiet at rest, and unmistakably tactile u
 - **Recessed Pill Switcher (`.seg` / `.seg__btn`):** `999px` `--color-bed` track (`4px` padding, `--shadow-bed`) holding `44px`-tall `.seg__btn` tabs with arrow-key roving focus; active tabs (`aria-selected="true"`) light up in `--color-accent` with `--color-accent-ink` and `--edge-primary`. Panels settle into view with a subtle `4px` / `0.72→1` opacity keyframe (`panel-settle`, `240ms` `--ease-out`).
 - **Hairline Level Rows (`.level-rows` / `.level-row`):** Borderless horizontal specification strips (`24px` vertical padding between `1px` `--color-rule` hairlines) pairing an `Instrument Sans` title + `Figtree` description on the left with a large tabular `2.441rem` `Instrument Sans` specification readout (`PDF 1.7`, `ODF 1.2`, `R2`) on the right.
 
+## Motion
+
+Motion behaves like a damped precision instrument—confirming state, preserving spatial continuity, and concentrating one authored arrival on the Hero Stage without making candidates wait through decorative scroll choreography.
+
+- **Timing & Easing Ramp (`tokens.css`):** Micro press feedback at `120ms` (`--dur-micro`), asymmetric exits at `160ms` (`--dur-exit`, `--ease-in`), routine state changes at `240ms` (`--dur-short`, `--ease-out`), meter/count transitions at `460ms` (`--dur-long`), and the single Hero Stage focal arrival at `560ms` (`--dur-focal`). Detent icon rotations use `--ease-spring` (`cubic-bezier(0.34, 1.32, 0.64, 1)`).
+- **60fps Compositor Discipline:** Interactive states animate `transform` and `opacity` (for example, `.btn::after` shadow opacity, FLIP `::before` pill slides across `.seg__btn` tabs, and `scaleX()` on `.ats-meter__fill`) without transitioning `box-shadow` or `outline` so `:focus-visible` rings appear instantaneously.
+- **Focal Stage, Shears & Continuity:** The Hero Stage remains visible by default via `@starting-style` while `.prompt-notebook` settles with a single top-bezel `--color-sheen` sweep and pointer-damped `<canvas data-hero-canvas>` horizon drift (automatically paused offscreen via `IntersectionObserver` and on `document.hidden`). The masthead `.wordmark__shear` articulates its two blades around the `(12, 12)` pivot on hover/focus, `<dialog class="auth-dialog">` and `<details class="faq-item">` animate discretely via `allow-discrete` / `interpolate-size: allow-keywords`, and cross-page navigation uses native `@view-transition { navigation: auto; }`.
+- **Tiered Reduced Motion & Transparency:** `prefers-reduced-motion: reduce` removes Tier-1 spatial transforms, sweeps, and canvas motion while preserving `160ms` Tier-2 opacity/color feedback and softening Tier-3 `BastingSpinner` stitch indicators to a stationary opacity pulse (`src/lib/motion.ts` + `base.css`). `prefers-reduced-transparency: reduce` switches `.masthead` to a solid `--color-paper` bar.
+
 ## Do's and Don'ts
 
 ### Do:

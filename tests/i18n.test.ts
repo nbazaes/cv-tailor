@@ -42,14 +42,24 @@ describe('Sastre laboral bilingual i18n negotiation', () => {
     expect(resolveRequestLocale(bareReq)).toEqual({ locale: 'en', source: 'default' });
   });
 
-  it('exposes Sastre laboral brand, CVs a medida slogan, and updated hero lead', () => {
+  it('exposes Sastre laboral brand, Beta SEO titles under 60 chars, and symmetric ES/EN keys', () => {
     const es = getMessages('es');
     const en = getMessages('en');
     expect(BRAND_NAME).toBe('Sastre laboral');
     expect(es.brand).toBe('Sastre laboral');
     expect(en.brand).toBe('Sastre laboral');
+    expect(es.layout.betaBadge).toBe('Beta');
+    expect(en.layout.betaBadge).toBe('Beta');
+    expect(es.meta.homeTitle).toContain('Beta');
+    expect(en.meta.homeTitle).toContain('Beta');
+    expect(es.meta.homeTitle.length).toBeLessThanOrEqual(60);
+    expect(en.meta.homeTitle.length).toBeLessThanOrEqual(60);
     expect(es.home.heroTitle).toContain('CVs a medida');
     expect(es.home.heroLead).toContain('deja que el Sastre Laboral haga tus currículums a medida');
+    expect(Object.keys(es)).toEqual(Object.keys(en));
+    expect(Object.keys(es.home)).toEqual(Object.keys(en.home));
+    expect(es.home.faqItems.length).toBe(en.home.faqItems.length);
+    expect(es.home.compareRows.length).toBe(en.home.compareRows.length);
   });
 
   it('formats Spanish CV DOCX exports with Actualidad, en, and Sastre laboral metadata', () => {

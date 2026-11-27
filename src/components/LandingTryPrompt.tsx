@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { CLERK_APPEARANCE } from '../lib/clerk-theme';
 import { getMessages, type Locale } from '../lib/i18n';
+import { prefersReducedMotion } from '../lib/motion';
 
 export const DRAFT_STORAGE_KEY = 'cv_tailor_pending_draft';
 
@@ -35,11 +37,54 @@ export default function LandingTryPrompt({
   const [modalOpen, setModalOpen] = useState(false);
   const [authTab, setAuthTab] = useState<'signup' | 'signin'>('signup');
   const [clerkMounted, setClerkMounted] = useState(false);
+  const [selectedSample, setSelectedSample] = useState('');
+  const [sampleFlash, setSampleFlash] = useState(false);
 
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const clerkContainerRef = useRef<HTMLDivElement | null>(null);
   const signUpTabRef = useRef<HTMLButtonElement | null>(null);
   const signInTabRef = useRef<HTMLButtonElement | null>(null);
+  const sampleTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (sampleTimerRef.current) window.clearTimeout(sampleTimerRef.current);
+    };
+  }, []);
+
+  const switchAuthTab = (next: 'signup' | 'signin') => {
+    if (next === authTab) return;
+    const prevEl = authTab === 'signup' ? signUpTabRef.current : signInTabRef.current;
+    const nextEl = next === 'signup' ? signUpTabRef.current : signInTabRef.current;
+    const prevRect = !prefersReducedMotion() && prevEl ? prevEl.getBoundingClientRect() : null;
+
+    setAuthTab(next);
+
+    if (prevRect && nextEl) {
+      window.requestAnimationFrame(() => {
+        const nextRect = nextEl.getBoundingClientRect();
+        const dx = prevRect.left - nextRect.left;
+        const dy = prevRect.top - nextRect.top;
+        const sx = nextRect.width > 0 ? prevRect.width / nextRect.width : 1;
+        try {
+          nextEl.animate(
+            [
+              {
+                transformOrigin: 'top left',
+                transform: `translate(${dx}px, ${dy}px) scaleX(${sx})`,
+              },
+              { transformOrigin: 'top left', transform: 'none' },
+            ],
+            {
+              duration: 220,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+              pseudoElement: '::before',
+            }
+          );
+        } catch {}
+      });
+    }
+  };
 
   const saveDraft = () => {
     try {
@@ -113,6 +158,7 @@ export default function LandingTryPrompt({
           forceRedirectUrl: redirectTarget,
           fallbackRedirectUrl: redirectTarget,
           signInUrl: '/sign-in',
+          appearance: CLERK_APPEARANCE,
         });
         setClerkMounted(true);
       } else if (authTab === 'signin' && clerk.mountSignIn) {
@@ -120,6 +166,7 @@ export default function LandingTryPrompt({
           forceRedirectUrl: redirectTarget,
           fallbackRedirectUrl: redirectTarget,
           signUpUrl: '/sign-up',
+          appearance: CLERK_APPEARANCE,
         });
         setClerkMounted(true);
       }
@@ -151,18 +198,35 @@ export default function LandingTryPrompt({
           <span className="num entry__tag">{t.cardTag}</span>
         </div>
 
-        <form className="notebook prompt-notebook__body" onSubmit={handleSubmit} noValidate>
+        <form
+          className="notebook prompt-notebook__body"
+          data-sample-flash={sampleFlash ? 'true' : undefined}
+          onSubmit={handleSubmit}
+          noValidate
+        >
           <div className="sample-row" role="group" aria-label={t.sampleGroupAria}>
             <span className="sample-row__label">{t.loadSample}</span>
             {t.samples.map((sample) => (
               <button
                 key={sample.label}
                 type="button"
-                className="chip-btn"
+                aria-pressed={selectedSample === sample.label}
+                className={
+                  selectedSample === sample.label ? 'chip-btn is-selected' : 'chip-btn'
+                }
                 onClick={() => {
                   setJobUrl(sample.url);
                   setJobText(sample.text);
+                  setSelectedSample(sample.label);
                   setErrorMsg('');
+                  if (sampleTimerRef.current) window.clearTimeout(sampleTimerRef.current);
+                  setSampleFlash(false);
+                  window.requestAnimationFrame(() => {
+                    setSampleFlash(true);
+                    sampleTimerRef.current = window.setTimeout(() => {
+                      setSampleFlash(false);
+                    }, 260);
+                  });
                 }}
               >
                 {sample.label}
@@ -178,10 +242,13 @@ export default function LandingTryPrompt({
               type="url"
               inputMode="url"
               autoComplete="off"
+              aria-describedby="landing-prompt-help"
+              aria-invalid={errorMsg ? 'true' : undefined}
               placeholder={t.jobLinkPlaceholder}
               value={jobUrl}
               onChange={(e) => {
                 setJobUrl(e.target.value);
+                if (selectedSample) setSelectedSample('');
                 if (errorMsg) setErrorMsg('');
               }}
             />
@@ -193,10 +260,13 @@ export default function LandingTryPrompt({
               id="landing-job-text"
               name="jobDescription"
               rows={6}
+              aria-describedby="landing-prompt-help"
+              aria-invalid={errorMsg ? 'true' : undefined}
               placeholder={t.jobTextPlaceholder}
               value={jobText}
               onChange={(e) => {
                 setJobText(e.target.value);
+                if (selectedSample) setSelectedSample('');
                 if (errorMsg) setErrorMsg('');
               }}
             />
@@ -213,8 +283,9 @@ export default function LandingTryPrompt({
           </label>
 
           <p
+            id="landing-prompt-help"
             className={errorMsg ? 'field-help field-help--error' : 'field-help'}
-            role="status"
+            role={errorMsg ? 'alert' : 'status'}
             aria-live="polite"
           >
             {errorMsg || t.defaultHint}
@@ -263,7 +334,7 @@ export default function LandingTryPrompt({
               if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                 e.preventDefault();
                 const next = authTab === 'signup' ? 'signin' : 'signup';
-                setAuthTab(next);
+                switchAuthTab(next);
                 if (next === 'signup') signUpTabRef.current?.focus();
                 else signInTabRef.current?.focus();
               }
@@ -278,7 +349,7 @@ export default function LandingTryPrompt({
               aria-controls="auth-tabpanel"
               tabIndex={authTab === 'signup' ? 0 : -1}
               className={authTab === 'signup' ? 'seg__btn is-active' : 'seg__btn'}
-              onClick={() => setAuthTab('signup')}
+              onClick={() => switchAuthTab('signup')}
             >
               {t.tabSignUp}
             </button>
@@ -291,7 +362,7 @@ export default function LandingTryPrompt({
               aria-controls="auth-tabpanel"
               tabIndex={authTab === 'signin' ? 0 : -1}
               className={authTab === 'signin' ? 'seg__btn is-active' : 'seg__btn'}
-              onClick={() => setAuthTab('signin')}
+              onClick={() => switchAuthTab('signin')}
             >
               {t.tabSignIn}
             </button>

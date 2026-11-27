@@ -1,8 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { canonicalizeJobUrl } from './ats-matcher';
 import { getServerEnv } from './env';
 import {
   createEmptyMasterProfile,
   isMasterProfileComplete,
+  type JobAnalysisSnapshot,
   type MasterProfile,
   type TailoredCV,
   type TailoredCvRecord,
@@ -30,6 +32,10 @@ export interface UserProfileRow {
   full_name: string | null;
   profile_data: MasterProfile;
   is_complete: boolean;
+  plan_tier?: 'free' | 'pro';
+  tailored_quota_override?: number | null;
+  daily_ai_ops_count?: number;
+  daily_ai_ops_reset_at?: string;
   created_at: string;
   updated_at: string;
 }
@@ -294,6 +300,55 @@ export async function updateTailoredCvData(
   return data as TailoredCvRecord;
 }
 
+export async function findReusableJobSnapshot(
+  clerkUserId: string,
+  params: { jobHash: string; jobUrl?: string; jobDescriptionLength: number }
+): Promise<JobAnalysisSnapshot | null> {
+  const supabase = await getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('tailored_cvs')
+    .select('job_url, job_description, tailored_data')
+    .eq('clerk_user_id', clerkUserId)
+    .order('created_at', { ascending: false })
+    .limit(25);
+
+  if (error || !data) {
+    return null;
+  }
+
+  const targetUrl = canonicalizeJobUrl(params.jobUrl);
+
+  for (const row of data as Array<{
+    job_url: string | null;
+    job_description: string;
+    tailored_data: TailoredCV | null;
+  }>) {
+    const snap = row.tailored_data?.jobAnalysisSnapshot;
+    if (!snap || !Array.isArray(snap.keywords) || snap.keywords.length === 0) {
+      continue;
+    }
+
+    // 1. Exact normalized content hash match
+    if (snap.jobHash === params.jobHash) {
+      return snap;
+    }
+
+    // 2. Canonical job URL match when body length is within 5% (ignores rotating anti-scraper watermarks/timestamps)
+    if (targetUrl && canonicalizeJobUrl(row.job_url) === targetUrl) {
+      const prevLen = (row.job_description || '').length;
+      const diffRatio =
+        prevLen > 0
+          ? Math.abs(prevLen - params.jobDescriptionLength) / Math.max(prevLen, params.jobDescriptionLength)
+          : 1;
+      if (diffRatio <= 0.05) {
+        return snap;
+      }
+    }
+  }
+
+  return null;
+}
+
 export async function deleteTailoredCvRecord(clerkUserId: string, id: string): Promise<void> {
   const supabase = await getSupabaseAdmin();
   const { error } = await supabase
@@ -304,5 +359,44 @@ export async function deleteTailoredCvRecord(clerkUserId: string, id: string): P
 
   if (error) {
     throw new Error(`Failed to delete tailored CV: ${error.message}`);
+  }
+}
+
+export async function countTailoredCvs(clerkUserId: string): Promise<number> {
+  const supabase = await getSupabaseAdmin();
+  const { count, error } = await supabase
+    .from('tailored_cvs')
+    .select('id', { count: 'exact', head: true })
+    .eq('clerk_user_id', clerkUserId);
+
+  if (error) {
+    throw new Error(`Failed to count tailored CVs: ${error.message}`);
+  }
+  return count ?? 0;
+}
+
+export async function upsertProWaitlistEntry(params: {
+  email: string;
+  clerkUserId?: string | null;
+  locale: string;
+  source: string;
+}): Promise<void> {
+  const supabase = await getSupabaseAdmin();
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const payload: Record<string, unknown> = {
+    email: normalizedEmail,
+    locale: params.locale === 'es' ? 'es' : 'en',
+    source: params.source || 'landing',
+  };
+  if (params.clerkUserId) {
+    payload.clerk_user_id = params.clerkUserId;
+  }
+
+  const { error } = await supabase
+    .from('pro_waitlist')
+    .upsert(payload, { onConflict: 'email' });
+
+  if (error) {
+    throw new Error(`Failed to save Pro waitlist entry: ${error.message}`);
   }
 }

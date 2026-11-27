@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { detectSkillBridges } from '../lib/ats-matcher';
 import { buildPreApplyWarnings, computeCvDiff } from '../lib/cv-diff';
 import { getMessages, type Locale } from '../lib/i18n';
+import { useReducedMotion } from '../lib/motion';
+import BastingSpinner from './BastingSpinner';
+import TailoringOverlay, { type TailoringOverlayState } from './TailoringOverlay';
 import type {
   MasterProfile,
   SkillClaimItem,
@@ -30,6 +33,9 @@ export default function TailoredCvWorkspace({
   const [skillsText, setSkillsText] = useState(initialData.skills.join(', '));
   const [saving, setSaving] = useState(false);
   const [refining, setRefining] = useState(false);
+  const [refineOverlay, setRefineOverlay] = useState<TailoringOverlayState>('idle');
+  const [refinePrevScore, setRefinePrevScore] = useState<number | undefined>(undefined);
+  const [refineNextScore, setRefineNextScore] = useState<number | undefined>(undefined);
   const [dirty, setDirty] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -49,14 +55,65 @@ export default function TailoredCvWorkspace({
   const degreeSeparator = cvIsSpanish ? ' en ' : ' in ';
 
   const clampedScore = Math.max(0, Math.min(100, Math.round(cv.atsMatchScore || 0)));
+  const reducedMotion = useReducedMotion();
   const [meterPercent, setMeterPercent] = useState(0);
+  const [displayScore, setDisplayScore] = useState(clampedScore);
+  const [refinedFlash, setRefinedFlash] = useState(false);
+  const prevScoreRef = useRef(clampedScore);
+  const refineTimerRef = useRef<number | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    return () => {
+      if (refineTimerRef.current !== null) {
+        window.clearTimeout(refineTimerRef.current);
+      }
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setMeterPercent(clampedScore);
+      setDisplayScore(clampedScore);
+      prevScoreRef.current = clampedScore;
+      return;
+    }
+
     const frameId = window.requestAnimationFrame(() => {
       setMeterPercent(clampedScore);
     });
-    return () => window.cancelAnimationFrame(frameId);
-  }, [clampedScore]);
+
+    const fromScore = prevScoreRef.current;
+    const toScore = clampedScore;
+    prevScoreRef.current = toScore;
+
+    if (fromScore === toScore) {
+      setDisplayScore(toScore);
+      return () => window.cancelAnimationFrame(frameId);
+    }
+
+    const duration = 460;
+    const start = performance.now();
+    let countRaf = 0;
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      setDisplayScore(Math.round(fromScore + (toScore - fromScore) * eased));
+      if (progress < 1) {
+        countRaf = window.requestAnimationFrame(step);
+      }
+    };
+    countRaf = window.requestAnimationFrame(step);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      if (countRaf) window.cancelAnimationFrame(countRaf);
+    };
+  }, [clampedScore, reducedMotion]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -99,7 +156,10 @@ export default function TailoredCvWorkspace({
     }
 
     const previousScore = cv.atsMatchScore;
+    setRefinePrevScore(previousScore);
+    setRefineNextScore(undefined);
     setRefining(true);
+    setRefineOverlay('running');
     setStatusMsg(t.gapSubmittingBtn);
 
     try {
@@ -131,6 +191,8 @@ export default function TailoredCvWorkspace({
       setSkillLevels({});
       setAdditionalContext('');
       setDirty(false);
+      setRefineNextScore(nextCv.atsMatchScore);
+      setRefineOverlay('success');
       if (!nextCv.missingKeywords || nextCv.missingKeywords.length === 0) {
         setGapPromptExpanded(false);
       }
@@ -139,11 +201,28 @@ export default function TailoredCvWorkspace({
           ? t.gapSuccessWithProfile(previousScore, nextCv.atsMatchScore)
           : t.gapSuccessCvOnly(previousScore, nextCv.atsMatchScore)
       );
+      const holdMs = reducedMotion ? 650 : 1150;
+      if (refineTimerRef.current !== null) {
+        window.clearTimeout(refineTimerRef.current);
+      }
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+      refineTimerRef.current = window.setTimeout(() => {
+        refineTimerRef.current = null;
+        setRefineOverlay('idle');
+        setRefining(false);
+        setRefinedFlash(true);
+        flashTimerRef.current = window.setTimeout(() => {
+          flashTimerRef.current = null;
+          setRefinedFlash(false);
+        }, 480);
+      }, holdMs);
     } catch (err) {
+      setRefineOverlay('idle');
+      setRefining(false);
       setGapError(err instanceof Error ? err.message : t.saveFailed);
       setStatusMsg('');
-    } finally {
-      setRefining(false);
     }
   };
 
@@ -196,44 +275,65 @@ export default function TailoredCvWorkspace({
 
   const busy = saving || refining;
   const breakdown = cv.atsBreakdown;
-  const fallbackBreakdown =
-    breakdown ||
-    (cv.missingKeywords?.length
-      ? {
-          score: cv.atsMatchScore,
-          requiredMatched: cv.matchedKeywords || [],
-          requiredMissing: cv.missingKeywords || [],
-          preferredMatched: [],
-          preferredMissing: [],
-          contextMentions: [],
-        }
-      : undefined);
 
-  const bridges =
-    cv.suggestedBridges && cv.suggestedBridges.length > 0
-      ? cv.suggestedBridges
-      : fallbackBreakdown && masterProfile
-        ? detectSkillBridges({ breakdown: fallbackBreakdown, masterProfile })
-        : [];
+  const { bridges, requiredMissingRest, preferredMissingRest, legacyMissingRest } = useMemo(() => {
+    const fallbackBreakdown =
+      breakdown ||
+      (cv.missingKeywords?.length
+        ? {
+            score: cv.atsMatchScore,
+            requiredMatched: cv.matchedKeywords || [],
+            requiredMissing: cv.missingKeywords || [],
+            preferredMatched: [],
+            preferredMissing: [],
+            contextMentions: [],
+          }
+        : undefined);
 
-  const bridgeSkillSet = new Set(bridges.map((b) => b.missingTerm));
-  const requiredMissingRest = (breakdown?.requiredMissing || []).filter(
-    (s) => !bridgeSkillSet.has(s)
-  );
-  const preferredMissingRest = (breakdown?.preferredMissing || []).filter(
-    (s) => !bridgeSkillSet.has(s)
-  );
-  const legacyMissingRest = breakdown
-    ? []
-    : (cv.missingKeywords || []).filter((s) => !bridgeSkillSet.has(s));
+    const resolvedBridges =
+      cv.suggestedBridges && cv.suggestedBridges.length > 0
+        ? cv.suggestedBridges
+        : fallbackBreakdown && masterProfile
+          ? detectSkillBridges({ breakdown: fallbackBreakdown, masterProfile })
+          : [];
 
-  const diffReport = computeCvDiff(masterProfile, cv, locale);
-  const preApplyWarnings = buildPreApplyWarnings({
+    const bridgeSkillSet = new Set(resolvedBridges.map((b) => b.missingTerm));
+    return {
+      bridges: resolvedBridges,
+      requiredMissingRest: (breakdown?.requiredMissing || []).filter(
+        (s) => !bridgeSkillSet.has(s)
+      ),
+      preferredMissingRest: (breakdown?.preferredMissing || []).filter(
+        (s) => !bridgeSkillSet.has(s)
+      ),
+      legacyMissingRest: breakdown
+        ? []
+        : (cv.missingKeywords || []).filter((s) => !bridgeSkillSet.has(s)),
+    };
+  }, [
+    breakdown,
+    cv.atsMatchScore,
+    cv.matchedKeywords,
+    cv.missingKeywords,
+    cv.suggestedBridges,
     masterProfile,
-    cv,
-    jobDescription,
-    locale,
-  });
+  ]);
+
+  const diffReport = useMemo(
+    () => computeCvDiff(masterProfile, cv, locale),
+    [masterProfile, cv, locale]
+  );
+
+  const preApplyWarnings = useMemo(
+    () =>
+      buildPreApplyWarnings({
+        masterProfile,
+        cv,
+        jobDescription,
+        locale,
+      }),
+    [masterProfile, cv, jobDescription, locale]
+  );
 
   const hasMissingKeywords = Boolean(cv.missingKeywords && cv.missingKeywords.length > 0);
   const showGapPanel = hasMissingKeywords || gapPromptExpanded;
@@ -306,7 +406,7 @@ export default function TailoredCvWorkspace({
       <div className="export-bar">
         <div className="export-bar__meta">
           <span className={clampedScore >= 80 ? 'badge badge--ready' : 'badge'}>
-            {t.atsMatch} <strong className="num">{clampedScore}%</strong>
+            {t.atsMatch} <strong className="num">{displayScore}%</strong>
           </span>
           {cv.onePage && <span className="badge">{t.onePageBadge}</span>}
           <span className="export-bar__role">
@@ -329,11 +429,12 @@ export default function TailoredCvWorkspace({
           {dirty && (
             <button
               type="button"
-              className="btn btn--quiet"
+              className="btn btn--quiet dirty-save-btn"
               disabled={busy}
               onClick={() => void saveChanges()}
             >
-              {saving ? t.savingBtn : t.saveEditsBtn}
+              <BastingSpinner active={saving} />
+              <span>{saving ? t.savingBtn : t.saveEditsBtn}</span>
             </button>
           )}
           <button
@@ -357,7 +458,7 @@ export default function TailoredCvWorkspace({
         <div className="ats-scan-box">
           <div className="ats-scan-box__head">
             <span className="ats-scan-box__score">
-              {t.atsMatch}: <strong className="num">{clampedScore}%</strong>
+              {t.atsMatch}: <strong className="num">{displayScore}%</strong>
               {breakdown && (
                 <>
                   {' · '}
@@ -403,8 +504,8 @@ export default function TailoredCvWorkspace({
       {(statusMsg || errorMsg) && (
         <p
           className={errorMsg ? 'field-help field-help--error' : 'field-help'}
-          role="status"
-          aria-live="polite"
+          role={errorMsg ? 'alert' : 'status'}
+          aria-live={errorMsg ? 'assertive' : 'polite'}
         >
           {errorMsg || statusMsg}
         </p>
@@ -477,7 +578,7 @@ export default function TailoredCvWorkspace({
       )}
 
       {showGapPanel && (
-        <form className="entry" onSubmit={handleRefineMissing} noValidate>
+        <form className="entry gap-entry" onSubmit={handleRefineMissing} noValidate>
           <div className="entry__head">
             <span className="entry__title">{t.gapCardTitle}</span>
             <span className="num entry__tag">{t.gapCardTag}</span>
@@ -549,6 +650,8 @@ export default function TailoredCvWorkspace({
                 disabled={busy}
                 placeholder={t.gapContextPlaceholder}
                 value={additionalContext}
+                aria-invalid={gapError ? 'true' : undefined}
+                aria-describedby={gapError ? 'te-gap-error' : undefined}
                 onChange={(e) => {
                   setAdditionalContext(e.target.value);
                   if (gapError) setGapError('');
@@ -568,7 +671,7 @@ export default function TailoredCvWorkspace({
               </label>
 
               {gapError && (
-                <span className="field-help field-help--error" role="alert">
+                <span id="te-gap-error" className="field-help field-help--error" role="alert">
                   {gapError}
                 </span>
               )}
@@ -576,7 +679,7 @@ export default function TailoredCvWorkspace({
 
             <div className="section-bar__actions">
               <button type="submit" className="btn btn--primary" disabled={busy}>
-                {refining ? t.gapSubmittingBtn : t.gapSubmitBtn}
+                <span>{refining ? t.gapSubmittingBtn : t.gapSubmitBtn}</span>
               </button>
               {!hasMissingKeywords && (
                 <button
@@ -685,6 +788,7 @@ export default function TailoredCvWorkspace({
 
         <aside
           className={cv.onePage ? 'sheet cv-preview cv-preview--one-page' : 'sheet cv-preview'}
+          data-refined={refinedFlash ? 'true' : undefined}
           aria-label={t.previewAria}
         >
           <header className="cv-preview__header">
@@ -829,6 +933,14 @@ export default function TailoredCvWorkspace({
           )}
         </aside>
       </div>
+
+      <TailoringOverlay
+        state={refineOverlay}
+        mode="refine"
+        locale={locale}
+        previousScore={refinePrevScore}
+        score={refineNextScore}
+      />
     </div>
   );
 }

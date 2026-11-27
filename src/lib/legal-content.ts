@@ -1,0 +1,382 @@
+import type { Locale } from './i18n';
+
+export type LegalDocKind = 'terms' | 'privacy';
+
+export interface LegalSection {
+  id: string;
+  heading: string;
+  paragraphs: string[];
+  bullets?: string[];
+  links?: Array<{ label: string; href: string }>;
+}
+
+export interface LegalDocument {
+  title: string;
+  metaTitle: string;
+  metaDescription: string;
+  lead: string;
+  updatedLabel: string;
+  updatedDate: string;
+  backHomeLabel: string;
+  siblingLabel: string;
+  siblingHref: string;
+  sections: LegalSection[];
+}
+
+const LAST_UPDATED_ES = '27 de noviembre de 2026';
+const LAST_UPDATED_EN = 'November 27, 2026';
+
+export function getLegalDocument(kind: LegalDocKind, locale: Locale): LegalDocument {
+  if (kind === 'privacy') {
+    return locale === 'es' ? PRIVACY_ES : PRIVACY_EN;
+  }
+  return locale === 'es' ? TERMS_ES : TERMS_EN;
+}
+
+const PRIVACY_ES: LegalDocument = {
+  title: 'Política de privacidad',
+  metaTitle: 'Política de privacidad: Sastre laboral',
+  metaDescription:
+    'Cómo recopilamos, usamos y protegemos tus datos en Sastre laboral. No vendemos ni cedemos tus datos; aquí detallamos qué guardamos y qué proveedores técnicos usamos.',
+  lead:
+    'En Sastre laboral recopilamos únicamente los datos necesarios para que puedas crear tu Perfil Maestro y adaptar tus currículums. No vendemos, alquilamos ni cedemos tus datos a terceros.',
+  updatedLabel: 'Última actualización',
+  updatedDate: LAST_UPDATED_ES,
+  backHomeLabel: 'Volver al inicio',
+  siblingLabel: 'Leer Términos y condiciones',
+  siblingHref: '/terminos',
+  sections: [
+    {
+      id: 'resumen',
+      heading: '1. Lo esencial, en pocas palabras',
+      paragraphs: [
+        'Tu información laboral y tus currículums son tuyos. Solo los guardamos y procesamos para que la plataforma funcione: estructurar tu Perfil Maestro, compararlo con las ofertas que elijas y generar tus archivos PDF y Word (.docx).',
+        'No vendemos ni cedemos tus datos a anunciantes, reclutadores ni terceros. Todo lo que subes y generas permanece en nuestras bases de datos y almacenamiento interno, aislado bajo tu cuenta autenticada.',
+      ],
+    },
+    {
+      id: 'que-datos',
+      heading: '2. Qué datos recopilamos y para qué',
+      paragraphs: ['Recopilamos únicamente la información que entregas al usar la aplicación:'],
+      bullets: [
+        'Datos de cuenta: tu correo electrónico, nombre e identificador de usuario para autenticar tu sesión y mantener tu espacio privado separado del resto.',
+        'Tus CVs originales y tu Perfil Maestro: los archivos que subes (PDF, DOCX, ODT o TXT) y los datos estructurados de tu experiencia, educación, proyectos y habilidades.',
+        'Ofertas laborales y CVs adaptados: los enlaces o textos de ofertas que ingresas, los resultados del análisis ATS y los documentos PDF y DOCX que generas para que puedas editarlos o volver a descargarlos.',
+        'Lista de aviso opcional: si decides anotarte para el futuro Pase Pro, guardamos tu correo únicamente para avisarte cuando esté disponible.',
+        'Preferencias básicas del navegador: guardamos tu idioma elegido en una cookie técnica (sl_locale) y tu preferencia de tema claro u oscuro en localStorage. No usamos cookies publicitarias ni rastreadores de anuncios.',
+      ],
+    },
+    {
+      id: 'no-hacemos',
+      heading: '3. Qué no hacemos con tu información',
+      paragraphs: ['Para evitar dudas, nuestro compromiso es directo:'],
+      bullets: [
+        'No vendemos ni comercializamos tus datos personales ni tus CVs.',
+        'No cedemos tu información a bolsas de empleo, reclutadores externos ni redes de publicidad.',
+        'No hacemos públicos tus archivos ni permitimos que otros usuarios accedan a tu perfil o historial.',
+      ],
+    },
+    {
+      id: 'proveedores',
+      heading: '4. Servicios externos que hacen funcionar la plataforma',
+      paragraphs: [
+        'Aunque Sastre laboral solo almacena tus datos en sus bases de datos internas y no los vende ni cede, la aplicación depende de proveedores tecnológicos especializados para operar. Cada proveedor procesa la parte técnica que le corresponde bajo sus propias políticas de privacidad y seguridad:',
+      ],
+      bullets: [
+        'Google Gemini API (Google): recibe el contenido de los CVs y ofertas que envías para extraer tu perfil y redactar las adaptaciones.',
+        'Clerk: gestiona el registro, el inicio de sesión y la seguridad de tu cuenta autenticada.',
+        'Supabase: aloja nuestra base de datos PostgreSQL interna donde se guardan tu Perfil Maestro, tus adaptaciones y la lista de aviso opcional.',
+        'Cloudflare (Workers y R2): ejecuta la aplicación web, protege la red y almacena de forma privada tus archivos originales y tus CVs exportados en PDF y DOCX.',
+      ],
+      links: [
+        { label: 'Privacidad de Google', href: 'https://policies.google.com/privacy' },
+        { label: 'Privacidad de Clerk', href: 'https://clerk.com/legal/privacy' },
+        { label: 'Privacidad de Supabase', href: 'https://supabase.com/privacy' },
+        { label: 'Privacidad de Cloudflare', href: 'https://www.cloudflare.com/privacypolicy/' },
+      ],
+    },
+    {
+      id: 'enlaces-externos',
+      heading: '5. Enlaces de ofertas laborales',
+      paragraphs: [
+        'Cuando pegas la URL pública de una oferta laboral, nuestro servidor consulta esa página únicamente para leer el texto del aviso. Si un portal bloquea la lectura automática o pide iniciar sesión, puedes pegar el texto manualmente.',
+      ],
+    },
+    {
+      id: 'control',
+      heading: '6. Conservación y control sobre tus datos',
+      paragraphs: [
+        'Conservamos tu Perfil Maestro y tus CVs adaptados mientras mantengas tu cuenta activa para que puedas reutilizarlos y descargarlos cuando los necesites.',
+        'Puedes editar tu información en cualquier momento desde tu Perfil Maestro, eliminar CVs adaptados desde tu espacio de trabajo o eliminar tu cuenta desde la gestión de cuenta de tu perfil de usuario.',
+      ],
+    },
+    {
+      id: 'cambios',
+      heading: '7. Cambios en esta política',
+      paragraphs: [
+        'Si realizamos cambios relevantes en cómo manejamos la privacidad o en los proveedores que utilizamos, actualizaremos esta página y la fecha visible al comienzo del documento.',
+      ],
+    },
+  ],
+};
+
+const PRIVACY_EN: LegalDocument = {
+  title: 'Privacy Policy',
+  metaTitle: 'Privacy Policy: Sastre laboral',
+  metaDescription:
+    'How Sastre laboral collects, uses, and protects your data. We never sell or share your data; here is what we store and which infrastructure providers power the service.',
+  lead:
+    'Sastre laboral only collects the data needed for you to build your Master Profile and tailor your resumes. We do not sell, rent, or share your personal data with third parties.',
+  updatedLabel: 'Last updated',
+  updatedDate: LAST_UPDATED_EN,
+  backHomeLabel: 'Back to home',
+  siblingLabel: 'Read Terms and Conditions',
+  siblingHref: '/en/terms',
+  sections: [
+    {
+      id: 'summary',
+      heading: '1. The short version',
+      paragraphs: [
+        'Your career history and resumes belong to you. We only store and process them so the app works: building your Master Profile, comparing it against the job postings you choose, and generating your PDF and Word (.docx) files.',
+        'We never sell or hand over your data to advertisers, recruiters, or third parties. Everything you upload and generate stays in our internal databases and private storage, isolated under your authenticated account.',
+      ],
+    },
+    {
+      id: 'data-collected',
+      heading: '2. What data we collect and why',
+      paragraphs: ['We only collect the information you provide while using Sastre laboral:'],
+      bullets: [
+        'Account information: your email address, name, and user identifier to authenticate your session and keep your workspace private.',
+        'Source resumes and Master Profile: the resume files you upload (PDF, DOCX, ODT, or TXT) and the structured career data you save (experience, education, projects, and skills).',
+        'Job postings and tailored resumes: the job URLs or descriptions you paste, ATS match results, and the PDF and DOCX files generated so you can edit and re-download them.',
+        'Optional waitlist email: if you sign up to hear about the future Pro Pass, we store your email solely to send that one-time notification.',
+        'Basic browser preferences: your language choice in a functional cookie (sl_locale) and your light/dark theme override in localStorage. We do not use advertising cookies or ad trackers.',
+      ],
+    },
+    {
+      id: 'what-we-dont-do',
+      heading: '3. What we do not do with your data',
+      paragraphs: ['Our commitment is straightforward:'],
+      bullets: [
+        'We do not sell or monetize your personal data or resumes.',
+        'We do not share your profile with external recruiters, job boards, or ad networks.',
+        'We never expose your documents publicly or allow other users to view your workspace.',
+      ],
+    },
+    {
+      id: 'providers',
+      heading: '4. Third-party infrastructure providers',
+      paragraphs: [
+        'While Sastre laboral keeps your records in its internal databases and never sells them, the platform relies on specialized technology providers to operate. Each provider handles its technical role according to its own privacy policy and terms:',
+      ],
+      bullets: [
+        'Google Gemini API (Google): processes the resume and job description text you submit to structure your profile and draft tailored versions.',
+        'Clerk: handles sign-up, sign-in, and authenticated user sessions.',
+        'Supabase: hosts our internal PostgreSQL database storing your Master Profile, tailored resume history, and optional waitlist entry.',
+        'Cloudflare (Workers and R2): runs the web application, protects network traffic, and privately stores your uploaded resumes and exported PDF/DOCX files.',
+      ],
+      links: [
+        { label: 'Google Privacy Policy', href: 'https://policies.google.com/privacy' },
+        { label: 'Clerk Privacy Policy', href: 'https://clerk.com/legal/privacy' },
+        { label: 'Supabase Privacy Policy', href: 'https://supabase.com/privacy' },
+        { label: 'Cloudflare Privacy Policy', href: 'https://www.cloudflare.com/privacypolicy/' },
+      ],
+    },
+    {
+      id: 'external-links',
+      heading: '5. Public job posting links',
+      paragraphs: [
+        'When you submit a public job URL, our server fetches that page solely to read the job description. If a job board blocks automated reading or requires sign-in, you can paste the text directly instead.',
+      ],
+    },
+    {
+      id: 'control',
+      heading: '6. Retention and your control',
+      paragraphs: [
+        'We retain your Master Profile and tailored resumes while your account remains active so you can reuse and download them whenever you apply.',
+        'You can edit your Master Profile at any time, delete tailored resumes from your workspace, or delete your account through your Clerk account management settings.',
+      ],
+    },
+    {
+      id: 'changes',
+      heading: '7. Updates to this policy',
+      paragraphs: [
+        'If we make meaningful changes to how we handle privacy or to the providers we rely on, we will update this page and reflect the new date at the top.',
+      ],
+    },
+  ],
+};
+
+const TERMS_ES: LegalDocument = {
+  title: 'Términos y condiciones',
+  metaTitle: 'Términos y condiciones: Sastre laboral',
+  metaDescription:
+    'Condiciones de uso de Sastre laboral en lenguaje claro: propiedad de tus CVs, revisión final, acceso Beta, uso aceptable y límites de responsabilidad.',
+  lead:
+    'Estas reglas explican de forma clara cómo funciona Sastre laboral, qué puedes esperar del servicio y cuáles son tus responsabilidades al usarlo.',
+  updatedLabel: 'Última actualización',
+  updatedDate: LAST_UPDATED_ES,
+  backHomeLabel: 'Volver al inicio',
+  siblingLabel: 'Leer Política de privacidad',
+  siblingHref: '/privacidad',
+  sections: [
+    {
+      id: 'aceptacion',
+      heading: '1. Aceptación y alcance del servicio',
+      paragraphs: [
+        'Al crear una cuenta o utilizar Sastre laboral aceptas estos Términos y condiciones y nuestra Política de privacidad. Si no estás de acuerdo con alguna parte, por favor no uses la plataforma.',
+        'Sastre laboral es una herramienta web (actualmente en Beta pública) que consolida tu experiencia laboral en un Perfil Maestro, compara tu trayectoria con ofertas de trabajo y genera versiones adaptadas en formato PDF y Word (.docx).',
+      ],
+    },
+    {
+      id: 'cuenta',
+      heading: '2. Tu cuenta y seguridad',
+      paragraphs: [
+        'El acceso a las funciones privadas se gestiona mediante cuentas autenticadas. Eres responsable de mantener la confidencialidad de tus credenciales y de cualquier actividad realizada desde tu cuenta.',
+        'Para usar el servicio debes tener edad legal suficiente según las leyes de tu país o contar con la autorización correspondiente.',
+      ],
+    },
+    {
+      id: 'contenido',
+      heading: '3. Propiedad y veracidad de tus documentos',
+      paragraphs: [
+        'Conservas en todo momento la propiedad completa de tus CVs originales, los datos de tu Perfil Maestro y los CVs adaptados que generes. Solo nos autorizas a procesarlos técnicamente para prestarte el servicio.',
+        'Aunque Sastre laboral está diseñado con reglas estrictas para no inventar experiencia ni habilidades, las herramientas asistidas por inteligencia artificial pueden cometer errores de redacción o interpretación. Eres responsable de revisar y validar cada CV antes de enviarlo a una postulación.',
+      ],
+    },
+    {
+      id: 'uso-aceptable',
+      heading: '4. Uso aceptable',
+      paragraphs: ['Al usar la plataforma te comprometes a no:'],
+      bullets: [
+        'Subir contenido ilegal, malicioso o que infrinja derechos de terceros.',
+        'Intentar vulnerar la seguridad, acceder a datos de otras cuentas o eludir los límites técnicos del servicio.',
+        'Realizar solicitudes automatizadas masivas, scraping abusivo o cualquier uso que degrade la disponibilidad para otros usuarios.',
+      ],
+    },
+    {
+      id: 'beta-limites',
+      heading: '5. Acceso Beta, cupos y futuros planes',
+      paragraphs: [
+        'Sastre laboral se encuentra en fase Beta pública. Podemos ajustar funciones, establecer límites razonables de uso (como el cupo de adaptaciones gratuitas) o realizar mantenimientos para mejorar la plataforma.',
+        'El acceso Beta actual no requiere tarjeta de crédito. Si en el futuro incorporamos modalidades de pago como el Pase de Búsqueda Pro, informaremos claramente sus precios y condiciones antes de realizar cualquier cobro.',
+      ],
+    },
+    {
+      id: 'propiedad-intelectual',
+      heading: '6. Propiedad intelectual de la plataforma',
+      paragraphs: [
+        'El software, diseño, textos y marca de Sastre laboral pertenecen a sus respectivos autores y no pueden copiarse ni redistribuirse con fines comerciales sin autorización, sin perjuicio de los componentes de código abierto utilizados bajo sus propias licencias.',
+      ],
+    },
+    {
+      id: 'garantias',
+      heading: '7. Disponibilidad y exención de garantías',
+      paragraphs: [
+        'El servicio se ofrece «tal cual» y «según disponibilidad». No garantizamos entrevistas, ofertas laborales ni resultados específicos en procesos de selección, ni la disponibilidad ininterrumpida de servicios externos de los que depende la plataforma (como Google Gemini, Clerk, Supabase, Cloudflare o portales de empleo de terceros).',
+      ],
+    },
+    {
+      id: 'responsabilidad',
+      heading: '8. Limitación de responsabilidad',
+      paragraphs: [
+        'En la máxima medida permitida por la ley aplicable, Sastre laboral no será responsable por daños indirectos, pérdida de oportunidades laborales, pérdida de datos causada por terceros o interrupciones ajenas a nuestro control razonable.',
+      ],
+    },
+    {
+      id: 'cambios',
+      heading: '9. Terminación y cambios en estos términos',
+      paragraphs: [
+        'Puedes dejar de usar el servicio y cerrar tu cuenta en cualquier momento. También podemos suspender o cancelar cuentas que incumplan estos términos o pongan en riesgo la plataforma.',
+        'Podemos actualizar estos términos cuando el servicio evolucione. La versión vigente estará siempre disponible en esta página con su fecha de actualización.',
+      ],
+    },
+  ],
+};
+
+const TERMS_EN: LegalDocument = {
+  title: 'Terms and Conditions',
+  metaTitle: 'Terms and Conditions: Sastre laboral',
+  metaDescription:
+    'Plain-language terms of use for Sastre laboral: resume ownership, final review responsibility, Beta access, acceptable use, and liability limits.',
+  lead:
+    'These terms explain in plain language how Sastre laboral works, what you can expect from the service, and your responsibilities when using it.',
+  updatedLabel: 'Last updated',
+  updatedDate: LAST_UPDATED_EN,
+  backHomeLabel: 'Back to home',
+  siblingLabel: 'Read Privacy Policy',
+  siblingHref: '/en/privacy',
+  sections: [
+    {
+      id: 'acceptance',
+      heading: '1. Acceptance and scope of service',
+      paragraphs: [
+        'By creating an account or using Sastre laboral, you agree to these Terms and Conditions and our Privacy Policy. If you do not agree, please do not use the service.',
+        'Sastre laboral is a web tool (currently in Public Beta) that organizes your career history into a Master Profile, compares it against job descriptions, and exports tailored resumes in PDF and Word (.docx) formats.',
+      ],
+    },
+    {
+      id: 'account',
+      heading: '2. Your account and security',
+      paragraphs: [
+        'Access to private workspace features requires an authenticated account. You are responsible for safeguarding your login credentials and for all activity under your account.',
+        'You must meet the minimum legal age in your jurisdiction (or have appropriate authorization) to use the platform.',
+      ],
+    },
+    {
+      id: 'content',
+      heading: '3. Ownership and accuracy of your documents',
+      paragraphs: [
+        'You keep 100% ownership of your uploaded resumes, Master Profile data, and tailored outputs. You grant us permission solely to process that content to deliver the service to you.',
+        'Although Sastre laboral is built with strict guardrails against inventing skills or experience, AI-assisted tools can still make wording or interpretation mistakes. You are responsible for reviewing and verifying every resume before sending it to an employer.',
+      ],
+    },
+    {
+      id: 'acceptable-use',
+      heading: '4. Acceptable use',
+      paragraphs: ['When using Sastre laboral, you agree not to:'],
+      bullets: [
+        'Upload unlawful, harmful, or infringing content.',
+        'Attempt to bypass security controls, access other users’ data, or circumvent usage limits.',
+        'Run abusive automated scraping, excessive bulk requests, or anything that degrades the service for others.',
+      ],
+    },
+    {
+      id: 'beta-limits',
+      heading: '5. Beta access, limits, and future plans',
+      paragraphs: [
+        'Sastre laboral is currently in Public Beta. We may update features, apply reasonable usage quotas (such as free tailored CV allowances), or perform maintenance to improve reliability.',
+        'Current Beta access requires no credit card. If we introduce paid options in the future (such as the Pro Search Pass), prices and terms will be clearly presented before any charge.',
+      ],
+    },
+    {
+      id: 'ip',
+      heading: '6. Platform intellectual property',
+      paragraphs: [
+        'The Sastre laboral software, design, copy, and branding belong to their respective owners and may not be copied or redistributed commercially without permission, subject to any open-source components governed by their own licenses.',
+      ],
+    },
+    {
+      id: 'disclaimers',
+      heading: '7. Availability and disclaimers',
+      paragraphs: [
+        'The service is provided “as is” and “as available.” We do not guarantee interviews, job offers, or hiring outcomes, nor uninterrupted availability of external providers or third-party job boards (including Google Gemini, Clerk, Supabase, and Cloudflare).',
+      ],
+    },
+    {
+      id: 'liability',
+      heading: '8. Limitation of liability',
+      paragraphs: [
+        'To the fullest extent permitted by applicable law, Sastre laboral is not liable for indirect or consequential damages, missed job opportunities, or outages caused by third-party services outside our reasonable control.',
+      ],
+    },
+    {
+      id: 'changes',
+      heading: '9. Termination and updates',
+      paragraphs: [
+        'You may stop using Sastre laboral and close your account at any time. We may suspend or terminate accounts that violate these terms or threaten platform security.',
+        'We may update these terms as the product evolves. The current version will always be published on this page with its latest revision date.',
+      ],
+    },
+  ],
+};

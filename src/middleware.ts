@@ -5,8 +5,12 @@ function isProtectedPagePath(pathname: string): boolean {
   return /^\/(?:dashboard|profile|tailor)(?:\/|$)/.test(pathname);
 }
 
+function isPublicApiPath(pathname: string): boolean {
+  return pathname === '/api/waitlist-pro' || pathname === '/api/waitlist-pro/';
+}
+
 function isProtectedApiPath(pathname: string): boolean {
-  return /^\/api(?:\/|$)/.test(pathname);
+  return /^\/api(?:\/|$)/.test(pathname) && !isPublicApiPath(pathname);
 }
 
 export const onRequest = clerkMiddleware((auth, context, next) => {

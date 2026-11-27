@@ -6,6 +6,8 @@ export interface RuntimeEnv {
   GEMINI_MODEL?: string;
   CLERK_SECRET_KEY?: string;
   PUBLIC_CLERK_PUBLISHABLE_KEY?: string;
+  PUBLIC_SITE_URL?: string;
+  ENFORCE_QUOTAS?: string;
 }
 
 let cachedCloudflareEnv: RuntimeEnv | null = null;
@@ -23,19 +25,34 @@ async function loadCloudflareEnv(): Promise<RuntimeEnv> {
 
 export async function getServerEnv(): Promise<RuntimeEnv> {
   const cfEnv = await loadCloudflareEnv();
-  const metaEnv = (typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: Record<string, string> }).env) || {};
+  const metaEnv =
+    (typeof import.meta !== 'undefined' &&
+      (import.meta as unknown as { env?: Record<string, string> }).env) ||
+    {};
   const procEnv: Record<string, string | undefined> =
-    typeof process !== 'undefined' && process.env ? (process.env as Record<string, string | undefined>) : {};
+    typeof process !== 'undefined' && process.env
+      ? (process.env as Record<string, string | undefined>)
+      : {};
 
   return {
     CV_BUCKET: cfEnv.CV_BUCKET,
     SUPABASE_URL: cfEnv.SUPABASE_URL || metaEnv.SUPABASE_URL || procEnv.SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY:
-      cfEnv.SUPABASE_SERVICE_ROLE_KEY || metaEnv.SUPABASE_SERVICE_ROLE_KEY || procEnv.SUPABASE_SERVICE_ROLE_KEY,
+      cfEnv.SUPABASE_SERVICE_ROLE_KEY ||
+      metaEnv.SUPABASE_SERVICE_ROLE_KEY ||
+      procEnv.SUPABASE_SERVICE_ROLE_KEY,
     GEMINI_API_KEY: cfEnv.GEMINI_API_KEY || metaEnv.GEMINI_API_KEY || procEnv.GEMINI_API_KEY,
-    GEMINI_MODEL: cfEnv.GEMINI_MODEL || metaEnv.GEMINI_MODEL || procEnv.GEMINI_MODEL || 'gemini-2.5-flash',
-    CLERK_SECRET_KEY: cfEnv.CLERK_SECRET_KEY || metaEnv.CLERK_SECRET_KEY || procEnv.CLERK_SECRET_KEY,
+    GEMINI_MODEL:
+      cfEnv.GEMINI_MODEL || metaEnv.GEMINI_MODEL || procEnv.GEMINI_MODEL || 'gemini-2.5-flash',
+    CLERK_SECRET_KEY:
+      cfEnv.CLERK_SECRET_KEY || metaEnv.CLERK_SECRET_KEY || procEnv.CLERK_SECRET_KEY,
     PUBLIC_CLERK_PUBLISHABLE_KEY:
-      cfEnv.PUBLIC_CLERK_PUBLISHABLE_KEY || metaEnv.PUBLIC_CLERK_PUBLISHABLE_KEY || procEnv.PUBLIC_CLERK_PUBLISHABLE_KEY,
+      cfEnv.PUBLIC_CLERK_PUBLISHABLE_KEY ||
+      metaEnv.PUBLIC_CLERK_PUBLISHABLE_KEY ||
+      procEnv.PUBLIC_CLERK_PUBLISHABLE_KEY,
+    PUBLIC_SITE_URL:
+      cfEnv.PUBLIC_SITE_URL || metaEnv.PUBLIC_SITE_URL || procEnv.PUBLIC_SITE_URL,
+    ENFORCE_QUOTAS:
+      cfEnv.ENFORCE_QUOTAS || metaEnv.ENFORCE_QUOTAS || procEnv.ENFORCE_QUOTAS,
   };
 }

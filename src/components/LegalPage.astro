@@ -1,0 +1,118 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import { getServerEnv } from '../lib/env';
+import type { Locale } from '../lib/i18n';
+import { getLegalDocument, type LegalDocKind } from '../lib/legal-content';
+import {
+  buildPrivacyAlternates,
+  buildTermsAlternates,
+  normalizeSiteOrigin,
+} from '../lib/seo';
+import { getOrCreateProfile } from '../lib/supabase';
+
+interface Props {
+  kind: LegalDocKind;
+  locale: Locale;
+}
+
+const { kind, locale } = Astro.props;
+const doc = getLegalDocument(kind, locale);
+
+const { userId } = Astro.locals.auth();
+let hasCompleteProfile = false;
+if (userId) {
+  try {
+    const profileRow = await getOrCreateProfile(userId);
+    hasCompleteProfile = profileRow.is_complete;
+  } catch {
+    hasCompleteProfile = false;
+  }
+}
+
+const env = await getServerEnv();
+const siteOrigin = normalizeSiteOrigin(env.PUBLIC_SITE_URL || Astro.site);
+
+const canonicalPath =
+  kind === 'terms'
+    ? locale === 'en'
+      ? '/en/terms'
+      : '/terminos'
+    : locale === 'en'
+      ? '/en/privacy'
+      : '/privacidad';
+
+const languageSwitchHref =
+  kind === 'terms'
+    ? locale === 'en'
+      ? '/terminos'
+      : '/en/terms'
+    : locale === 'en'
+      ? '/privacidad'
+      : '/en/privacy';
+
+const alternates =
+  kind === 'terms'
+    ? buildTermsAlternates(siteOrigin)
+    : buildPrivacyAlternates(siteOrigin);
+
+const homeHref = locale === 'en' ? '/en' : '/';
+---
+
+<AppLayout
+  title={doc.metaTitle}
+  description={doc.metaDescription}
+  isProfileComplete={hasCompleteProfile}
+  locale={locale}
+  canonicalPath={canonicalPath}
+  alternates={alternates}
+  languageSwitchHref={languageSwitchHref}
+>
+  <article class="container app-page legal-page">
+    <header class="page-head legal-page__head">
+      <div>
+        <h1>{doc.title}</h1>
+        <p class="lead">{doc.lead}</p>
+      </div>
+      <p class="legal-page__updated">
+        {doc.updatedLabel}: <time>{doc.updatedDate}</time>
+      </p>
+    </header>
+
+    <div class="legal-doc">
+      {doc.sections.map((section) => (
+        <section id={section.id} class="legal-doc__section">
+          <h2>{section.heading}</h2>
+          {section.paragraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+          {section.bullets && section.bullets.length > 0 && (
+            <ul class="legal-doc__list">
+              {section.bullets.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          )}
+          {section.links && section.links.length > 0 && (
+            <div class="legal-doc__links">
+              {section.links.map((link) => (
+                <a
+                  class="btn btn--quiet btn--compact"
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+
+    <nav class="legal-page__foot" aria-label={doc.title}>
+      <a class="btn btn--quiet" href={homeHref}>{doc.backHomeLabel}</a>
+      <a class="btn btn--quiet" href={doc.siblingHref}>{doc.siblingLabel}</a>
+    </nav>
+  </article>
+</AppLayout>

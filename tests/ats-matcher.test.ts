@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculateDeterministicAtsBreakdown,
+  canonicalizeJobUrl,
   computeJobHash,
   detectSkillBridges,
 } from '../src/lib/ats-matcher';
@@ -147,5 +148,45 @@ describe('Deterministic ATS Matcher & Tier Classification (Natixis Test Case)', 
     const gcpBridge = bridges.find((b) => b.missingTerm === 'GCP');
     expect(gcpBridge).toBeDefined();
     expect(gcpBridge?.profileEvidence).toContain('AWS');
+  });
+
+  it('produces identical jobHash across Get on Board rotating watermarks, canonicalizes URLs, and handles OR-requirements (Django / NestJS)', async () => {
+    const jdVariantA =
+      'Buscamos Desarrollador Full-Stack Junior.\n\nOfficial job site: Get on Board.\n\nPropósito del cargo: Python, Django o NestJS.';
+    const jdVariantB =
+      'Buscamos Desarrollador Full-Stack Junior.\n\nApply directly at getonbrd.com.\n\nPropósito del cargo: Python, Django o NestJS.';
+
+    expect(await computeJobHash(jdVariantA)).toBe(await computeJobHash(jdVariantB));
+
+    expect(
+      canonicalizeJobUrl(
+        'https://www.getonbrd.com/empleos/programacion/desarrollador-magnet/?utm_source=linkedin&ref=share#apply'
+      )
+    ).toBe('https://getonbrd.com/empleos/programacion/desarrollador-magnet');
+
+    const profile = {
+      ...createEmptyMasterProfile({ fullName: 'Nicolás Bazaes', email: 'nbazaes@bazaes.cl' }),
+      skills: ['Python', 'Django (REST API)', 'React', 'JavaScript', 'MongoDB', 'Git'],
+    };
+
+    const magnetKeywords: ExtractedJobKeyword[] = [
+      { term: 'Python', tier: 'required' },
+      { term: 'Django / NestJS', tier: 'required', aliases: ['Django', 'NestJS'] },
+      { term: 'JavaScript', tier: 'required' },
+      { term: 'Git', tier: 'required' },
+      { term: 'React', tier: 'preferred' },
+      { term: 'NoSQL', tier: 'preferred' },
+      { term: 'Google Cloud Platform', tier: 'preferred', aliases: ['GCP'] },
+    ];
+
+    const res = calculateDeterministicAtsBreakdown({
+      keywords: magnetKeywords,
+      masterProfile: profile,
+    });
+
+    // Having Django satisfies "Django / NestJS", and having MongoDB satisfies "NoSQL"
+    expect(res.requiredMissing).toEqual([]);
+    expect(res.preferredMatched).toEqual(['React', 'NoSQL']);
+    expect(res.preferredMissing).toEqual(['Google Cloud Platform']);
   });
 });

@@ -3,7 +3,10 @@ import cloudflare from '@astrojs/cloudflare';
 import clerk from '@clerk/astro';
 import react from '@astrojs/react';
 
+const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://sastre.bazaes.cl').replace(/\/+$/, '');
+
 export default defineConfig({
+  site: siteUrl,
   output: 'server',
   adapter: cloudflare({
     imageService: 'passthrough',

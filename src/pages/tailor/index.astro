@@ -1,6 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import JobInputForm from '../../components/JobInputForm';
+import { getUserQuotaStatus } from '../../lib/quota';
 import { getOrCreateProfile } from '../../lib/supabase';
 import { getMessages, resolveRequestLocale } from '../../lib/i18n';
 
@@ -13,23 +14,55 @@ const { locale } = resolveRequestLocale(Astro.request);
 const t = getMessages(locale);
 
 const fromPrompt = Astro.url.searchParams.get('fromPrompt') === '1';
-const profileRow = await getOrCreateProfile(userId);
+const [profileRow, quotaStatus] = await Promise.all([
+  getOrCreateProfile(userId),
+  getUserQuotaStatus(userId),
+]);
 
 if (!profileRow.is_complete) {
   return Astro.redirect(fromPrompt ? '/profile?continuePrompt=1' : '/profile');
 }
+
+const quotaBadge =
+  quotaStatus.planTier === 'pro'
+    ? t.quota.badgePro
+    : quotaStatus.maxTailoredCvs !== null
+      ? t.quota.badgeFree(quotaStatus.usedTailoredCvs, quotaStatus.maxTailoredCvs)
+      : null;
+
+const freeLimitReached =
+  quotaStatus.planTier === 'free' &&
+  quotaStatus.maxTailoredCvs !== null &&
+  quotaStatus.usedTailoredCvs >= quotaStatus.maxTailoredCvs;
 ---
 
-<AppLayout title={t.meta.tailorTitle} isProfileComplete={true} locale={locale}>
+<AppLayout
+  title={t.meta.tailorTitle}
+  isProfileComplete={true}
+  locale={locale}
+  noindex={true}
+>
   <div class="container app-page workspace-stack">
     <div class="page-head">
       <div>
         <h1>{t.tailor.heading}</h1>
         <p class="lead">{t.tailor.lead}</p>
       </div>
-      <a class="btn btn--quiet" href="/profile">{t.tailor.reviewProfile}</a>
+      <div class="section-bar__actions">
+        {quotaBadge && (
+          <span class={quotaStatus.planTier === 'pro' ? 'badge badge--ready num' : 'badge num'}>
+            {quotaBadge}
+          </span>
+        )}
+        <a class="btn btn--quiet" href="/profile">{t.tailor.reviewProfile}</a>
+      </div>
     </div>
 
-    <JobInputForm client:load locale={locale} />
+    <JobInputForm
+      client:load
+      locale={locale}
+      initialLimitReached={freeLimitReached}
+      userEmail={profileRow.email || ''}
+    />
   </div>
 </AppLayout>

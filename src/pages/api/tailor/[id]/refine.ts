@@ -7,6 +7,7 @@ import { generateAtsPdf } from '../../../../lib/exporters/pdf-generator';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../../lib/exporters/docx-generator';
 import { getMessages, resolveRequestLocale } from '../../../../lib/i18n';
 import { buildTailoredR2Key, putUserObject } from '../../../../lib/r2';
+import { assertAndConsumeAiOp, QuotaExceededError } from '../../../../lib/quota';
 import {
   getOrCreateProfile,
   getTailoredCvById,
@@ -89,6 +90,8 @@ export const POST: APIRoute = async (context) => {
       });
     }
 
+    await assertAndConsumeAiOp(userId, 'refine');
+
     const profileRow = await getOrCreateProfile(userId);
     const enrichedProfile = await enrichProfileWithCandidateAdditions(profileRow.profile_data, {
       claimedSkills: proficientSkills,
@@ -142,6 +145,15 @@ export const POST: APIRoute = async (context) => {
       }
     );
   } catch (err) {
+    if (err instanceof QuotaExceededError) {
+      return new Response(
+        JSON.stringify({ error: t.dailyAiLimitReached, code: err.code }),
+        {
+          status: err.status,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+    }
     const message = err instanceof Error ? err.message : t.refineFailed;
     return new Response(JSON.stringify({ error: message }), {
       status: 500,
