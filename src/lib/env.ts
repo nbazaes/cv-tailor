@@ -49,7 +49,7 @@ export async function getServerEnv(): Promise<RuntimeEnv> {
       procEnv.SUPABASE_SERVICE_ROLE_KEY,
     GEMINI_API_KEY: cfEnv.GEMINI_API_KEY || metaEnv.GEMINI_API_KEY || procEnv.GEMINI_API_KEY,
     GEMINI_MODEL:
-      cfEnv.GEMINI_MODEL || metaEnv.GEMINI_MODEL || procEnv.GEMINI_MODEL || 'gemini-2.5-flash',
+      cfEnv.GEMINI_MODEL || metaEnv.GEMINI_MODEL || procEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite',
     CLERK_SECRET_KEY:
       cfEnv.CLERK_SECRET_KEY || metaEnv.CLERK_SECRET_KEY || procEnv.CLERK_SECRET_KEY,
     PUBLIC_CLERK_PUBLISHABLE_KEY:

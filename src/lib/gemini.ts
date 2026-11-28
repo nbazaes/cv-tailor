@@ -225,7 +225,7 @@ async function getGeminiClient(): Promise<{ ai: GoogleGenAI; model: string }> {
   }
   return {
     ai: new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }),
-    model: env.GEMINI_MODEL || 'gemini-2.5-flash',
+    model: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   };
 }
 
