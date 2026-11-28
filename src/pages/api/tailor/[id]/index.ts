@@ -13,6 +13,7 @@ import {
   getOrCreateProfile,
   getTailoredCvById,
   updateTailoredCvData,
+  updateTailoredCvMetadata,
 } from '../../../../lib/supabase';
 import type { TailoredCV } from '../../../../types/cv';
 
@@ -108,6 +109,69 @@ export const PUT: APIRoute = async (context) => {
     const updated = await updateTailoredCvData(userId, id, nextTailoredData, {
       pdfR2Key: pdfKey,
       docxR2Key: docxKey,
+    });
+
+    return new Response(JSON.stringify({ record: updated }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : t.saveEditsFailed;
+    return new Response(JSON.stringify({ error: message }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+};
+
+export const PATCH: APIRoute = async (context) => {
+  const { locale } = resolveRequestLocale(context.request);
+  const t = getMessages(locale).api;
+
+  const { userId } = context.locals.auth();
+  const id = context.params.id;
+  if (!userId || !id) {
+    return new Response(JSON.stringify({ error: t.authRequired }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  try {
+    const existing = await getTailoredCvById(userId, id);
+    if (!existing) {
+      return new Response(JSON.stringify({ error: t.notFound }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const body = (await context.request.json()) as {
+      jobTitle?: string;
+      companyName?: string;
+      jobUrl?: string;
+    };
+
+    const jobTitle = typeof body?.jobTitle === 'string' ? body.jobTitle.trim() : '';
+    if (jobTitle.length < 2) {
+      return new Response(JSON.stringify({ error: t.missingJobTitle }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const rawUrl = typeof body?.jobUrl === 'string' ? body.jobUrl.trim() : '';
+    if (rawUrl && !/^https?:\/\//i.test(rawUrl)) {
+      return new Response(JSON.stringify({ error: t.urlProtocolError }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const updated = await updateTailoredCvMetadata(userId, id, {
+      jobTitle,
+      companyName: typeof body?.companyName === 'string' ? body.companyName.trim() : '',
+      jobUrl: rawUrl,
+      existingTailoredData: existing.tailored_data,
     });
 
     return new Response(JSON.stringify({ record: updated }), {

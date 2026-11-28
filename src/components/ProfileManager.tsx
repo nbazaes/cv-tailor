@@ -48,17 +48,43 @@ export default function ProfileManager({
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [saveFeedback, setSaveFeedback] = useState<{
+    type: 'success' | 'error';
+    title: string;
+    detail: string;
+  } | null>(null);
   const [skillsDraft, setSkillsDraft] = useState(initialProfile.skills.join(', '));
   const [certsDraft, setCertsDraft] = useState(initialProfile.certifications.join(', '));
   const uploadTimerRef = useRef<number | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (uploadTimerRef.current !== null) {
         window.clearTimeout(uploadTimerRef.current);
       }
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
     };
   }, []);
+
+  const showSaveFeedback = (next: {
+    type: 'success' | 'error';
+    title: string;
+    detail: string;
+  }) => {
+    setSaveFeedback(next);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    if (next.type === 'success') {
+      feedbackTimerRef.current = window.setTimeout(() => {
+        feedbackTimerRef.current = null;
+        setSaveFeedback(null);
+      }, 5000);
+    }
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -141,6 +167,7 @@ export default function ProfileManager({
     e.preventDefault();
     setSaving(true);
     setErrorMessage('');
+    setSaveFeedback(null);
     setStatusMessage(t.savingStatus);
 
     const cleanedProfile: MasterProfile = {
@@ -161,25 +188,45 @@ export default function ProfileManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ profile: cleanedProfile }),
       });
-      const data = (await res.json()) as {
-        profile: MasterProfile;
+      const data = (await res.json().catch(() => null)) as {
+        profile?: MasterProfile;
         isComplete?: boolean;
         error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error || t.saveFailed);
+      } | null;
+      if (!res.ok || !data?.profile) {
+        const msg = data?.error || t.saveFailed;
+        setErrorMessage(msg);
+        setStatusMessage('');
+        showSaveFeedback({
+          type: 'error',
+          title: t.saveFailedTitle,
+          detail: msg,
+        });
+        return;
       }
 
+      const nextComplete = Boolean(data.isComplete);
       setProfile(data.profile);
-      setIsComplete(Boolean(data.isComplete));
+      setIsComplete(nextComplete);
       setStatusMessage(t.savedStatus);
+      showSaveFeedback({
+        type: 'success',
+        title: t.savedToastTitle,
+        detail: nextComplete ? t.savedToastReadyDetail : t.savedToastIncompleteDetail,
+      });
 
-      if (continuePrompt && data.isComplete) {
+      if (continuePrompt && nextComplete) {
         window.location.href = '/tailor?fromPrompt=1';
       }
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : t.saveFailed);
+      const modalErr = buildModalErrorFromCatch(err, locale);
+      setErrorMessage(modalErr.message);
       setStatusMessage('');
+      showSaveFeedback({
+        type: 'error',
+        title: t.saveFailedTitle,
+        detail: modalErr.message,
+      });
     } finally {
       setSaving(false);
     }
@@ -608,12 +655,50 @@ export default function ProfileManager({
         </div>
 
         <div className="form-footer">
+          {saveFeedback && (
+            <p
+              className={
+                saveFeedback.type === 'error'
+                  ? 'field-help field-help--error'
+                  : 'field-help field-help--success'
+              }
+              role={saveFeedback.type === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
+            >
+              <strong>{saveFeedback.title}:</strong> {saveFeedback.detail}
+            </p>
+          )}
           <button type="submit" className="btn btn--primary" disabled={saving}>
             <BastingSpinner active={saving} />
             <span>{saving ? t.savingBtn : t.saveBtn}</span>
           </button>
         </div>
       </form>
+
+      {saveFeedback && (
+        <div
+          className={
+            saveFeedback.type === 'error'
+              ? 'toast-feedback toast-feedback--error'
+              : 'toast-feedback toast-feedback--success'
+          }
+          role={saveFeedback.type === 'error' ? 'alert' : 'status'}
+          aria-live={saveFeedback.type === 'error' ? 'assertive' : 'polite'}
+        >
+          <div className="toast-feedback__copy">
+            <strong>{saveFeedback.title}</strong>
+            <span>{saveFeedback.detail}</span>
+          </div>
+          <button
+            type="button"
+            className="toast-feedback__close"
+            aria-label={t.dismissNoticeAria}
+            onClick={() => setSaveFeedback(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       <TailoringOverlay
         state={uploadOverlay}

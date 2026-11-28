@@ -300,6 +300,46 @@ export async function updateTailoredCvData(
   return data as TailoredCvRecord;
 }
 
+export async function updateTailoredCvMetadata(
+  clerkUserId: string,
+  id: string,
+  params: {
+    jobTitle: string;
+    companyName?: string;
+    jobUrl?: string;
+    existingTailoredData: TailoredCV;
+  }
+): Promise<TailoredCvRecord> {
+  const supabase = await getSupabaseAdmin();
+  const cleanTitle = params.jobTitle.trim();
+  const cleanCompany = params.companyName?.trim() || '';
+  const cleanUrl = params.jobUrl?.trim() || '';
+
+  const nextTailoredData: TailoredCV = {
+    ...params.existingTailoredData,
+    targetJobTitle: cleanTitle,
+    targetCompany: cleanCompany,
+  };
+
+  const { data, error } = await supabase
+    .from('tailored_cvs')
+    .update({
+      job_title: cleanTitle,
+      company_name: cleanCompany || null,
+      job_url: cleanUrl || null,
+      tailored_data: nextTailoredData,
+    })
+    .eq('id', id)
+    .eq('clerk_user_id', clerkUserId)
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Failed to update tailored CV metadata: ${error?.message}`);
+  }
+  return data as TailoredCvRecord;
+}
+
 export async function findReusableJobSnapshot(
   clerkUserId: string,
   params: { jobHash: string; jobUrl?: string; jobDescriptionLength: number }

@@ -520,6 +520,247 @@ b {
 .field-help--error {
   color: var(--color-error);
 }
+.field-help--success {
+  color: var(--color-green);
+}
+
+.btn--danger {
+  color: var(--color-error);
+  border-color: color-mix(in oklab, var(--color-error) 45%, var(--color-rule));
+}
+.btn--danger:hover {
+  border-color: var(--color-error);
+  background: color-mix(in oklab, var(--color-error) 8%, var(--color-paper-2));
+  color: var(--color-error);
+}
+
+/* Dashboard Header, CRUD Toolbar, Row Action System & Dialogs */
+.dash-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.dash-head-actions__btns {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.dash-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+}
+.dash-toolbar__search {
+  flex: 1 1 260px;
+}
+.dash-toolbar__search input {
+  min-height: 44px;
+}
+.dash-toolbar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.dash-lang-seg {
+  flex-wrap: nowrap;
+}
+.dash-lang-seg .seg__btn {
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  font-size: var(--text-xs);
+}
+.dash-toolbar__sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.dash-select {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 var(--space-xl) 0 var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-paper-2) 60%, transparent);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+.dash-select:hover {
+  border-color: var(--color-muted);
+  background: var(--color-paper-2);
+}
+.dash-select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.dash-select__chevron {
+  position: absolute;
+  right: var(--space-sm);
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+/* Precision-grouped row actions (Desktop single-line -> Mobile 2-tier touch grid) */
+.dash-actions-cell {
+  width: 1%;
+  white-space: nowrap;
+}
+.dash-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.dash-row-actions__main {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.dash-export-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+.dash-action-export {
+  padding-inline: var(--space-sm);
+  font-size: var(--text-xs);
+}
+.dash-row-actions__utils {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding-inline-start: var(--space-sm);
+  border-inline-start: var(--rule-hair) solid var(--color-rule);
+}
+.dash-action-util {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+.dash-action-util__label {
+  display: none;
+}
+.dash-filter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.dash-empty-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+.dash-role-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+.dash-job-link {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: fit-content;
+}
+.dash-job-link:hover {
+  color: var(--color-ink);
+}
+.dash-dialog {
+  width: min(480px, calc(100% - var(--space-lg)));
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  overflow: visible;
+}
+.dash-dialog::backdrop {
+  background: var(--color-backdrop);
+}
+.dash-dialog__panel {
+  width: 100%;
+}
+.dash-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+}
+.dash-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+.toast-feedback {
+  position: fixed;
+  right: var(--space-lg);
+  bottom: max(var(--space-lg), env(safe-area-inset-bottom));
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  max-width: min(420px, calc(100% - var(--space-xl)));
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.toast-feedback--success {
+  border-color: var(--color-green);
+  background: var(--color-green-soft);
+}
+.toast-feedback--error {
+  border-color: var(--color-error);
+}
+.toast-feedback__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.toast-feedback__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-part);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+.toast-feedback__close:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 
 /* Lull Atmospheric Hero Stage with Generated Horizon Canvas */
 .hero-stage {
@@ -2930,6 +3171,18 @@ body .sl-clerk-modal-footer > div {
   .index-table th {
     white-space: normal;
   }
+  .dash-actions-cell {
+    width: auto;
+    white-space: normal;
+  }
+  .dash-row-actions {
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+  .dash-row-actions__utils {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
   .masthead__nav {
     display: none;
   }
@@ -3025,6 +3278,89 @@ body .sl-clerk-modal-footer > div {
   }
   .export-bar__actions .btn {
     flex: 1 1 auto;
+  }
+  .dash-head-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .dash-head-actions .badge {
+    width: fit-content;
+  }
+  .dash-head-actions__btns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    width: 100%;
+    gap: var(--space-xs);
+  }
+  .dash-head-actions__btns .btn {
+    width: 100%;
+  }
+  .dash-toolbar__filters {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .dash-toolbar__sort,
+  .dash-select {
+    width: 100%;
+  }
+  .dash-actions-cell {
+    width: 100%;
+    white-space: normal;
+  }
+  .dash-row-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-xs);
+    width: 100%;
+    padding-top: var(--space-2xs);
+  }
+  .dash-row-actions__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+    width: 100%;
+  }
+  .dash-action-open {
+    width: 100%;
+  }
+  .dash-export-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-xs);
+    width: 100%;
+  }
+  .dash-action-export {
+    width: 100%;
+  }
+  .dash-row-actions__utils {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-xs);
+    width: 100%;
+    padding-inline-start: 0;
+    padding-top: var(--space-xs);
+    border-inline-start: 0;
+    border-top: var(--rule-hair) solid var(--color-rule-2);
+  }
+  .dash-action-util {
+    width: 100%;
+    min-width: 0;
+    padding: 0 var(--space-sm);
+  }
+  .dash-action-util__label {
+    display: inline;
+    font-size: var(--text-xs);
+  }
+  .dash-dialog__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .dash-dialog__actions .btn {
+    width: 100%;
   }
   .index-table,
   .index-table tbody,
