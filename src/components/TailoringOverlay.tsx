@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ModalErrorInfo } from '../lib/ai-errors';
 import { getMessages, type Locale } from '../lib/i18n';
 
-export type TailoringOverlayState = 'idle' | 'running' | 'success';
+export type TailoringOverlayState = 'idle' | 'running' | 'success' | 'error';
 export type TailoringOverlayMode = 'generate' | 'refine' | 'upload';
 
 interface Props {
@@ -10,6 +11,9 @@ interface Props {
   locale?: Locale;
   score?: number;
   previousScore?: number;
+  error?: ModalErrorInfo | null;
+  onDismiss?: () => void;
+  onRetry?: () => void;
 }
 
 const STEP_INTERVAL_MS: Record<TailoringOverlayMode, number> = {
@@ -24,6 +28,9 @@ export default function TailoringOverlay({
   locale = 'es',
   score,
   previousScore,
+  error = null,
+  onDismiss,
+  onRetry,
 }: Props) {
   const overlayCopy = getMessages(locale).overlay;
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -32,8 +39,9 @@ export default function TailoringOverlay({
 
   const steps = overlayCopy[mode].steps;
   const totalSteps = steps.length;
-  const isOpen = state === 'running' || state === 'success';
+  const isOpen = state === 'running' || state === 'success' || state === 'error';
   const isSuccess = state === 'success';
+  const isError = state === 'error';
 
   // Sync native top-layer <dialog>, apply native `inert` to background landmarks, and manage focus
   useEffect(() => {
@@ -73,7 +81,7 @@ export default function TailoringOverlay({
         }
       }
       root.dataset.tailoringBusy = 'true';
-      mainEl?.setAttribute('aria-busy', 'true');
+      mainEl?.setAttribute('aria-busy', String(state === 'running'));
       setBackgroundInert(true);
       dialog.focus();
     } else {
@@ -98,7 +106,7 @@ export default function TailoringOverlay({
       mainEl?.removeAttribute('aria-busy');
       setBackgroundInert(false);
     };
-  }, [isOpen]);
+  }, [isOpen, state]);
 
   // Advance stages progressively while running, holding on the final step until completion
   useEffect(() => {
@@ -120,36 +128,56 @@ export default function TailoringOverlay({
     ? 1
     : Math.min(0.92, (activeIdx + 0.65) / totalSteps);
 
-  const headerTag = isSuccess
-    ? '100%'
-    : `${String(activeIdx + 1).padStart(2, '0')} / ${String(totalSteps).padStart(2, '0')}`;
+  const headerTag = isError
+    ? overlayCopy.errorTag
+    : isSuccess
+      ? '100%'
+      : `${String(activeIdx + 1).padStart(2, '0')} / ${String(totalSteps).padStart(2, '0')}`;
 
-  const headline = isSuccess
-    ? overlayCopy[mode].successTitle
-    : steps[activeIdx];
+  const headline = isError
+    ? error?.title || overlayCopy.errors.UNKNOWN_ERROR.title
+    : isSuccess
+      ? overlayCopy[mode].successTitle
+      : steps[activeIdx];
 
-  const subcopy = isSuccess
-    ? mode === 'generate'
-      ? overlayCopy.generate.successSub(score)
-      : mode === 'refine'
-        ? overlayCopy.refine.successSub(previousScore, score)
-        : overlayCopy.upload.successSub()
-    : overlayCopy.pleaseWaitHint;
+  const subcopy = isError
+    ? error?.message || overlayCopy.errors.UNKNOWN_ERROR.message
+    : isSuccess
+      ? mode === 'generate'
+        ? overlayCopy.generate.successSub(score)
+        : mode === 'refine'
+          ? overlayCopy.refine.successSub(previousScore, score)
+          : overlayCopy.upload.successSub()
+      : overlayCopy.pleaseWaitHint;
+
+  const canRetry = Boolean(isError && error?.retryable && onRetry);
 
   return (
     <dialog
       ref={dialogRef}
       tabIndex={-1}
       className={
-        isSuccess
-          ? 'tailoring-overlay tailoring-overlay--success'
-          : 'tailoring-overlay'
+        isError
+          ? 'tailoring-overlay tailoring-overlay--error'
+          : isSuccess
+            ? 'tailoring-overlay tailoring-overlay--success'
+            : 'tailoring-overlay'
       }
       aria-label={overlayCopy.dialogAria}
       aria-modal="true"
       onCancel={(e) => {
+        if (isError && onDismiss) {
+          e.preventDefault();
+          onDismiss();
+          return;
+        }
         // Prevent Esc from closing the blocking overlay mid-operation
         e.preventDefault();
+      }}
+      onClick={(e) => {
+        if (isError && onDismiss && e.target === dialogRef.current) {
+          onDismiss();
+        }
       }}
     >
       <div className="entry tailoring-overlay__panel">
@@ -157,9 +185,11 @@ export default function TailoringOverlay({
           <span className="entry__title">{overlayCopy[mode].headerTitle}</span>
           <span
             className={
-              isSuccess
-                ? 'num entry__tag tailoring-overlay__tag--done'
-                : 'num entry__tag'
+              isError
+                ? 'num entry__tag tailoring-overlay__tag--error'
+                : isSuccess
+                  ? 'num entry__tag tailoring-overlay__tag--done'
+                  : 'num entry__tag'
             }
           >
             {headerTag}
@@ -170,13 +200,31 @@ export default function TailoringOverlay({
           <div className="tailoring-overlay__stage-head">
             <div
               className={
-                isSuccess
-                  ? 'tailoring-emblem tailoring-emblem--success'
-                  : 'tailoring-emblem'
+                isError
+                  ? 'tailoring-emblem tailoring-emblem--error'
+                  : isSuccess
+                    ? 'tailoring-emblem tailoring-emblem--success'
+                    : 'tailoring-emblem'
               }
               aria-hidden="true"
             >
-              {isSuccess ? (
+              {isError ? (
+                <svg
+                  className="tailoring-emblem__svg"
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12.5" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+              ) : isSuccess ? (
                 <svg
                   className="tailoring-emblem__svg"
                   width="36"
@@ -226,9 +274,13 @@ export default function TailoringOverlay({
               )}
             </div>
 
-            <div className="tailoring-overlay__copy" role="status" aria-live="polite">
+            <div
+              className="tailoring-overlay__copy"
+              role={isError ? 'alert' : 'status'}
+              aria-live={isError ? 'assertive' : 'polite'}
+            >
               <h2
-                key={isSuccess ? 'done' : `step-${activeIdx}`}
+                key={isError ? `err-${error?.code || 'unknown'}` : isSuccess ? 'done' : `step-${activeIdx}`}
                 className="tailoring-overlay__headline"
               >
                 {headline}
@@ -237,61 +289,92 @@ export default function TailoringOverlay({
             </div>
           </div>
 
-          <div
-            className="ats-meter"
-            role="progressbar"
-            aria-label={overlayCopy.dialogAria}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progressFraction * 100)}
-          >
-            <div
-              className={
-                isSuccess
-                  ? 'ats-meter__fill ats-meter__fill--strong'
-                  : 'ats-meter__fill'
-              }
-              style={{ transform: `scaleX(${progressFraction})` }}
-            />
-          </div>
+          {isError ? (
+            <>
+              {error?.hint && (
+                <p className="tailoring-overlay__hint">{error.hint}</p>
+              )}
 
-          <ol className="tailoring-steps">
-            {steps.map((label, idx) => {
-              const done = isSuccess || idx < activeIdx;
-              const current = !isSuccess && idx === activeIdx;
-              const itemClass = done
-                ? 'tailoring-step is-done'
-                : current
-                  ? 'tailoring-step is-current'
-                  : 'tailoring-step';
+              <div className="tailoring-overlay__actions">
+                {canRetry && (
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    onClick={onRetry}
+                  >
+                    {overlayCopy.retryBtn}
+                  </button>
+                )}
+                {onDismiss && (
+                  <button
+                    type="button"
+                    className="btn btn--quiet"
+                    onClick={onDismiss}
+                  >
+                    {canRetry ? overlayCopy.closeBtn : overlayCopy.backBtn}
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div
+                className="ats-meter"
+                role="progressbar"
+                aria-label={overlayCopy.dialogAria}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progressFraction * 100)}
+              >
+                <div
+                  className={
+                    isSuccess
+                      ? 'ats-meter__fill ats-meter__fill--strong'
+                      : 'ats-meter__fill'
+                  }
+                  style={{ transform: `scaleX(${progressFraction})` }}
+                />
+              </div>
 
-              return (
-                <li key={label} className={itemClass}>
-                  <span className="tailoring-step__marker" aria-hidden="true">
-                    {done ? (
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M3.2 8.4l3.1 3.1 6.5-6.8" />
-                      </svg>
-                    ) : (
-                      <span className="num">
-                        {String(idx + 1).padStart(2, '0')}
+              <ol className="tailoring-steps">
+                {steps.map((label, idx) => {
+                  const done = isSuccess || idx < activeIdx;
+                  const current = !isSuccess && idx === activeIdx;
+                  const itemClass = done
+                    ? 'tailoring-step is-done'
+                    : current
+                      ? 'tailoring-step is-current'
+                      : 'tailoring-step';
+
+                  return (
+                    <li key={label} className={itemClass}>
+                      <span className="tailoring-step__marker" aria-hidden="true">
+                        {done ? (
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3.2 8.4l3.1 3.1 6.5-6.8" />
+                          </svg>
+                        ) : (
+                          <span className="num">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </span>
-                  <span className="tailoring-step__text">{label}</span>
-                </li>
-              );
-            })}
-          </ol>
+                      <span className="tailoring-step__text">{label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
+          )}
         </div>
       </div>
     </dialog>

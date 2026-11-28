@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  buildModalErrorFromApi,
+  buildModalErrorFromCatch,
+  type ModalErrorInfo,
+} from '../lib/ai-errors';
 import { getMessages, type Locale } from '../lib/i18n';
 import { prefersReducedMotion } from '../lib/motion';
 import BastingSpinner from './BastingSpinner';
@@ -39,6 +44,7 @@ export default function ProfileManager({
 
   const [uploading, setUploading] = useState(false);
   const [uploadOverlay, setUploadOverlay] = useState<TailoringOverlayState>('idle');
+  const [uploadOverlayError, setUploadOverlayError] = useState<ModalErrorInfo | null>(null);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -60,6 +66,7 @@ export default function ProfileManager({
 
     setUploading(true);
     setUploadOverlay('running');
+    setUploadOverlayError(null);
     setErrorMessage('');
     setStatusMessage(t.uploadingStatus);
 
@@ -72,14 +79,24 @@ export default function ProfileManager({
           method: 'POST',
           body: formData,
         });
-        const data = (await res.json()) as {
-          profile: MasterProfile;
+        const data = (await res.json().catch(() => null)) as {
+          profile?: MasterProfile;
           isComplete?: boolean;
           uploadedCv?: UploadedCvRecord;
           error?: string;
-        };
-        if (!res.ok) {
-          throw new Error(data.error || `${t.uploadFailed} (${file.name})`);
+          errorTitle?: string;
+          errorHint?: string;
+          code?: string;
+          retryable?: boolean;
+        } | null;
+        if (!res.ok || !data?.profile) {
+          const modalErr = buildModalErrorFromApi(data, res.status, locale);
+          setUploading(false);
+          setErrorMessage(modalErr.message);
+          setStatusMessage('');
+          setUploadOverlayError(modalErr);
+          setUploadOverlay('error');
+          return;
         }
 
         setProfile(data.profile);
@@ -109,10 +126,12 @@ export default function ProfileManager({
         setUploading(false);
       }, holdMs);
     } catch (err) {
-      setUploadOverlay('idle');
+      const modalErr = buildModalErrorFromCatch(err, locale);
       setUploading(false);
-      setErrorMessage(err instanceof Error ? err.message : t.uploadFailed);
+      setErrorMessage(modalErr.message);
       setStatusMessage('');
+      setUploadOverlayError(modalErr);
+      setUploadOverlay('error');
     } finally {
       e.target.value = '';
     }
@@ -596,7 +615,16 @@ export default function ProfileManager({
         </div>
       </form>
 
-      <TailoringOverlay state={uploadOverlay} mode="upload" locale={locale} />
+      <TailoringOverlay
+        state={uploadOverlay}
+        mode="upload"
+        locale={locale}
+        error={uploadOverlayError}
+        onDismiss={() => {
+          setUploadOverlay('idle');
+          setUploadOverlayError(null);
+        }}
+      />
     </div>
   );
 }

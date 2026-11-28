@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  buildModalErrorFromApi,
+  buildModalErrorFromCatch,
+  type ModalErrorInfo,
+} from '../lib/ai-errors';
 import { detectSkillBridges } from '../lib/ats-matcher';
 import { buildPreApplyWarnings, computeCvDiff } from '../lib/cv-diff';
 import { getMessages, type Locale } from '../lib/i18n';
@@ -34,6 +39,7 @@ export default function TailoredCvWorkspace({
   const [saving, setSaving] = useState(false);
   const [refining, setRefining] = useState(false);
   const [refineOverlay, setRefineOverlay] = useState<TailoringOverlayState>('idle');
+  const [refineOverlayError, setRefineOverlayError] = useState<ModalErrorInfo | null>(null);
   const [refinePrevScore, setRefinePrevScore] = useState<number | undefined>(undefined);
   const [refineNextScore, setRefineNextScore] = useState<number | undefined>(undefined);
   const [dirty, setDirty] = useState(false);
@@ -138,10 +144,10 @@ export default function TailoredCvWorkspace({
     }));
   };
 
-  const handleRefineMissing = async (e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const runRefineMissing = async () => {
     setGapError('');
     setErrorMsg('');
+    setRefineOverlayError(null);
 
     const activeClaims: SkillClaimItem[] = Object.entries(skillLevels)
       .filter(([, level]) => level === 'proficient' || level === 'learning')
@@ -176,13 +182,23 @@ export default function TailoredCvWorkspace({
           onePage: Boolean(cv.onePage),
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => null)) as {
         record?: { tailored_data: TailoredCV };
         profileUpdated?: boolean;
         error?: string;
-      };
-      if (!res.ok || !data.record) {
-        throw new Error(data.error || t.saveFailed);
+        errorTitle?: string;
+        errorHint?: string;
+        code?: string;
+        retryable?: boolean;
+      } | null;
+      if (!res.ok || !data?.record) {
+        const modalErr = buildModalErrorFromApi(data, res.status, locale);
+        setRefining(false);
+        setGapError(modalErr.message);
+        setStatusMsg('');
+        setRefineOverlayError(modalErr);
+        setRefineOverlay('error');
+        return;
       }
 
       const nextCv = data.record.tailored_data;
@@ -219,11 +235,18 @@ export default function TailoredCvWorkspace({
         }, 480);
       }, holdMs);
     } catch (err) {
-      setRefineOverlay('idle');
+      const modalErr = buildModalErrorFromCatch(err, locale);
       setRefining(false);
-      setGapError(err instanceof Error ? err.message : t.saveFailed);
+      setGapError(modalErr.message);
       setStatusMsg('');
+      setRefineOverlayError(modalErr);
+      setRefineOverlay('error');
     }
+  };
+
+  const handleRefineMissing = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await runRefineMissing();
   };
 
   const saveChanges = async (): Promise<boolean> => {
@@ -940,6 +963,14 @@ export default function TailoredCvWorkspace({
         locale={locale}
         previousScore={refinePrevScore}
         score={refineNextScore}
+        error={refineOverlayError}
+        onDismiss={() => {
+          setRefineOverlay('idle');
+          setRefineOverlayError(null);
+        }}
+        onRetry={() => {
+          void runRefineMissing();
+        }}
       />
     </div>
   );

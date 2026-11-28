@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  buildModalErrorFromApi,
+  buildModalErrorFromCatch,
+  type ModalErrorInfo,
+} from '../lib/ai-errors';
 import { getMessages, type Locale } from '../lib/i18n';
 import { prefersReducedMotion } from '../lib/motion';
 import BastingSpinner from './BastingSpinner';
@@ -30,6 +35,7 @@ export default function JobInputForm({
   const [fetchingUrl, setFetchingUrl] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [overlayState, setOverlayState] = useState<TailoringOverlayState>('idle');
+  const [overlayError, setOverlayError] = useState<ModalErrorInfo | null>(null);
   const [generatedScore, setGeneratedScore] = useState<number | undefined>(undefined);
   const [extractedFlash, setExtractedFlash] = useState(false);
   const [limitReached, setLimitReached] = useState(initialLimitReached);
@@ -136,9 +142,9 @@ export default function JobInputForm({
     }
   };
 
-  const handleGenerate = async (e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const runGenerate = async () => {
     setError('');
+    setOverlayError(null);
 
     let activeDescription = jobDescription.trim();
 
@@ -152,7 +158,7 @@ export default function JobInputForm({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: jobUrl.trim() }),
         });
-        const extractData = (await extractRes.json()) as {
+        const extractData = (await extractRes.json().catch(() => null)) as {
           ok?: boolean;
           title?: string;
           company?: string;
@@ -161,8 +167,8 @@ export default function JobInputForm({
           isExpired?: boolean;
           originalJobUrl?: string;
           message?: string;
-        };
-        if (extractData.ok && extractData.description) {
+        } | null;
+        if (extractData?.ok && extractData.description) {
           activeDescription = extractData.description;
           setJobDescription(extractData.description);
           if (extractData.title && !jobTitle) setJobTitle(extractData.title);
@@ -176,7 +182,7 @@ export default function JobInputForm({
           setGenerating(false);
           setOverlayState('idle');
           setNotice('');
-          setError(extractData.message || t.blockedSiteError);
+          setError(extractData?.message || t.blockedSiteError);
           descriptionRef.current?.focus();
           return;
         }
@@ -215,17 +221,30 @@ export default function JobInputForm({
           scraperHints,
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => null)) as {
         id?: string;
         record?: { tailored_data?: { atsMatchScore?: number } };
         error?: string;
+        errorTitle?: string;
+        errorHint?: string;
         code?: string;
-      };
-      if (data.code === 'FREE_CV_LIMIT_REACHED' || res.status === 402) {
+        retryable?: boolean;
+      } | null;
+      if (data?.code === 'FREE_CV_LIMIT_REACHED' || res.status === 402) {
+        setGenerating(false);
+        setOverlayState('idle');
+        setNotice('');
         setLimitReached(true);
+        return;
       }
-      if (!res.ok || !data.id) {
-        throw new Error(data.error || t.tailorFailed);
+      if (!res.ok || !data?.id) {
+        const modalErr = buildModalErrorFromApi(data, res.status, locale);
+        setGenerating(false);
+        setNotice('');
+        setError(modalErr.message);
+        setOverlayError(modalErr);
+        setOverlayState('error');
+        return;
       }
 
       setGeneratedScore(data.record?.tailored_data?.atsMatchScore);
@@ -236,11 +255,18 @@ export default function JobInputForm({
         window.location.href = `/tailor/${targetId}`;
       }, holdMs);
     } catch (err) {
+      const modalErr = buildModalErrorFromCatch(err, locale);
       setGenerating(false);
-      setOverlayState('idle');
       setNotice('');
-      setError(err instanceof Error ? err.message : t.tailorFailed);
+      setError(modalErr.message);
+      setOverlayError(modalErr);
+      setOverlayState('error');
     }
+  };
+
+  const handleGenerate = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await runGenerate();
   };
 
   if (limitReached) {
@@ -386,6 +412,14 @@ export default function JobInputForm({
         mode="generate"
         locale={locale}
         score={generatedScore}
+        error={overlayError}
+        onDismiss={() => {
+          setOverlayState('idle');
+          setOverlayError(null);
+        }}
+        onRetry={() => {
+          void runGenerate();
+        }}
       />
     </form>
   );

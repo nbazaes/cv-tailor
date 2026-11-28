@@ -1022,6 +1022,9 @@ html[data-tailoring-busy="true"] .colophon {
 .tailoring-overlay__tag--done {
   color: var(--color-green);
 }
+.tailoring-overlay__tag--error {
+  color: var(--color-error);
+}
 .tailoring-overlay__body {
   display: flex;
   flex-direction: column;
@@ -1051,6 +1054,11 @@ html[data-tailoring-busy="true"] .colophon {
   background: var(--color-green-soft);
   border-color: var(--color-green);
   color: var(--color-green);
+}
+.tailoring-emblem--error {
+  background: var(--color-paper);
+  border-color: var(--color-error);
+  color: var(--color-error);
 }
 .tailoring-emblem__svg {
   overflow: visible;
@@ -1124,6 +1132,28 @@ html[data-tailoring-busy="true"] .colophon {
 }
 .tailoring-overlay--success .tailoring-overlay__sub {
   color: var(--color-ink-2);
+}
+.tailoring-overlay--error .tailoring-overlay__sub {
+  color: var(--color-ink-2);
+}
+.tailoring-overlay__hint {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-part);
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+.tailoring-overlay__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 .tailoring-steps {

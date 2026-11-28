@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { buildApiErrorResponse } from '../../../../lib/ai-errors';
 import {
   enrichProfileWithCandidateAdditions,
   generateTailoredCV,
@@ -154,10 +155,7 @@ export const POST: APIRoute = async (context) => {
         }
       );
     }
-    const message = err instanceof Error ? err.message : t.refineFailed;
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    console.error('[api/tailor/refine] Error:', err);
+    return buildApiErrorResponse(err, locale);
   }
 };

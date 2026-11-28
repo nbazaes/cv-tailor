@@ -659,6 +659,72 @@ Responsibilities:
     overlay: {
       dialogAria: 'Progreso de confección de tu CV',
       pleaseWaitHint: 'Mantén esta ventana abierta unos segundos mientras terminamos.',
+      errorTag: 'Pausa',
+      retryBtn: 'Intentar de nuevo',
+      closeBtn: 'Cerrar',
+      backBtn: 'Volver al formulario',
+      errors: {
+        AI_RATE_LIMITED: {
+          title: 'El servidor está con mucha demanda ahora',
+          message:
+            'Nuestro motor de IA alcanzó su capacidad momentánea por alta demanda. Por favor, espera un par de minutos e inténtalo nuevamente.',
+          hint: 'No perdiste nada: tus datos siguen guardados en pantalla.',
+        },
+        AI_OVERLOADED: {
+          title: 'El servicio de IA está saturado temporalmente',
+          message:
+            'El servidor de generación está ocupado en este momento. Espera unos segundos y vuelve a intentarlo.',
+          hint: 'Tus datos y selección siguen intactos para reintentar al instante.',
+        },
+        AI_TIMEOUT: {
+          title: 'La solicitud tardó más de lo esperado',
+          message:
+            'Procesar esta oferta o documento tomó demasiado tiempo y la conexión se cerró por seguridad.',
+          hint: 'Intenta nuevamente. Si la oferta es muy extensa, prueba pegar solo requisitos y responsabilidades.',
+        },
+        AI_CONTENT_BLOCKED: {
+          title: 'No pudimos estructurar este contenido',
+          message:
+            'El motor de IA no logró interpretar el texto de forma limpia y segura.',
+          hint: 'Revisa que la descripción del puesto o tu CV tenga texto claro y legible, sin caracteres corruptos.',
+        },
+        AI_MODEL_ERROR: {
+          title: 'Servicio de IA en mantenimiento momentáneo',
+          message:
+            'Estamos presentando un inconveniente temporal con el motor de IA. Por favor, intenta nuevamente más tarde.',
+          hint: 'Tus CVs anteriores siguen disponibles para editar y descargar sin problemas.',
+        },
+        FILE_UNREADABLE: {
+          title: 'No pudimos leer este archivo',
+          message:
+            'El documento parece estar dañado, protegido con contraseña o escaneado como imagen sin texto seleccionable.',
+          hint: 'Exporta tu CV como PDF con texto seleccionable, Word (.docx), .odt o .txt (máximo 8 MB) y súbelo de nuevo.',
+        },
+        STORAGE_OR_DB_ERROR: {
+          title: 'No pudimos guardar el resultado ahora',
+          message:
+            'Hubo un error temporal al comunicarnos con el almacenamiento seguro de tu cuenta.',
+          hint: 'Espera unos segundos y presiona “Intentar de nuevo”.',
+        },
+        NETWORK_ERROR: {
+          title: 'Se interrumpió la conexión',
+          message:
+            'No pudimos comunicarnos con el servidor. Revisa tu conexión a internet e inténtalo otra vez.',
+          hint: 'Tus datos siguen escritos en la página.',
+        },
+        DAILY_AI_LIMIT_REACHED: {
+          title: 'El servidor está saturado en este momento',
+          message:
+            'Estamos recibiendo una demanda muy alta y nuestro motor de IA está temporalmente saturado. Por favor, intenta nuevamente más tarde.',
+          hint: 'Tus datos siguen a salvo y tus CVs ya generados continúan disponibles para editar y descargar.',
+        },
+        UNKNOWN_ERROR: {
+          title: 'No pudimos completar esta operación',
+          message:
+            'Ocurrió un inconveniente inesperado al procesar tu solicitud.',
+          hint: 'Intenta de nuevo en unos segundos. Si persiste, prueba recargar la página.',
+        },
+      },
       generate: {
         headerTitle: 'Sastre en trabajo',
         steps: [
@@ -785,7 +851,7 @@ Responsibilities:
       freeCvLimitReached: (limit: number) =>
         `Alcanzaste los ${limit} CVs a medida incluidos en el Acceso Beta Gratuito. Tus CVs anteriores siguen listos para editar y descargar sin límite.`,
       dailyAiLimitReached:
-        'Alcanzaste el límite diario de operaciones con IA para proteger el servicio. Intenta nuevamente mañana o sigue editando y descargando tus CVs existentes.',
+        'Nuestro motor de IA está temporalmente saturado por alta demanda. Por favor, intenta nuevamente más tarde o sigue editando y descargando tus CVs existentes.',
       invalidWaitlistEmail: 'Ingresa un correo electrónico válido para registrarte en la lista Pro.',
       waitlistSaveFailed: 'No se pudo guardar tu registro en la lista Pro.',
       tailoredRoleFallback: 'Puesto a medida',
@@ -1398,6 +1464,72 @@ Requisitos:
     overlay: {
       dialogAria: 'CV tailoring progress',
       pleaseWaitHint: 'Keep this tab open for a few seconds while we finish.',
+      errorTag: 'Paused',
+      retryBtn: 'Try again',
+      closeBtn: 'Close',
+      backBtn: 'Back to form',
+      errors: {
+        AI_RATE_LIMITED: {
+          title: 'Our server is busy right now',
+          message:
+            'Our AI engine hit temporary capacity due to high demand. Please wait a couple of minutes and try again.',
+          hint: 'Nothing was lost—your inputs are still safely on screen.',
+        },
+        AI_OVERLOADED: {
+          title: 'AI service is temporarily overloaded',
+          message:
+            'The generation server is congested at the moment. Give it a few seconds and try again.',
+          hint: 'Your details are still ready so you can retry right away.',
+        },
+        AI_TIMEOUT: {
+          title: 'This took longer than expected',
+          message:
+            'Processing this posting or document timed out before finishing.',
+          hint: 'Try again. If the job posting is unusually long, paste only the role requirements and responsibilities.',
+        },
+        AI_CONTENT_BLOCKED: {
+          title: 'We couldn’t structure this content',
+          message:
+            'The AI engine couldn’t parse the provided text cleanly.',
+          hint: 'Make sure the job description or CV contains clear, readable text without garbled characters.',
+        },
+        AI_MODEL_ERROR: {
+          title: 'AI service temporarily unavailable',
+          message:
+            'We’re experiencing a brief technical issue with the AI engine. Please try again later.',
+          hint: 'Your existing tailored CVs remain available to edit and download.',
+        },
+        FILE_UNREADABLE: {
+          title: 'We couldn’t read this CV file',
+          message:
+            'The file appears corrupted, password-protected, or scanned as an image without selectable text.',
+          hint: 'Export your CV as a text-selectable PDF, Word (.docx), .odt, or .txt file (under 8 MB) and upload again.',
+        },
+        STORAGE_OR_DB_ERROR: {
+          title: 'Couldn’t save right now',
+          message:
+            'There was a temporary issue reaching your private account storage.',
+          hint: 'Wait a few seconds and click “Try again”.',
+        },
+        NETWORK_ERROR: {
+          title: 'Connection interrupted',
+          message:
+            'We couldn’t reach the server. Check your internet connection and try again.',
+          hint: 'Your form inputs are still intact on this page.',
+        },
+        DAILY_AI_LIMIT_REACHED: {
+          title: 'The AI server is busy right now',
+          message:
+            'We’re experiencing unusually high demand and our AI engine is temporarily saturated. Please try again later.',
+          hint: 'Your data is safe and your existing CVs remain available to edit and download.',
+        },
+        UNKNOWN_ERROR: {
+          title: 'We couldn’t finish this request',
+          message:
+            'Something unexpected happened while processing your request.',
+          hint: 'Please try again in a few seconds.',
+        },
+      },
       generate: {
         headerTitle: 'Tailoring in progress',
         steps: [
@@ -1524,7 +1656,7 @@ Requisitos:
       freeCvLimitReached: (limit: number) =>
         `You have used all ${limit} tailored CVs included in Free Beta Access. Your existing CVs remain unlocked for unlimited edits and downloads.`,
       dailyAiLimitReached:
-        'You reached today’s AI operation limit to keep the service reliable. Please try again tomorrow or continue editing and downloading your existing CVs.',
+        'Our AI engine is temporarily saturated due to high demand. Please try again later or continue editing and downloading your existing CVs.',
       invalidWaitlistEmail: 'Enter a valid email address to join the Pro waitlist.',
       waitlistSaveFailed: 'Failed to save your Pro waitlist request.',
       tailoredRoleFallback: 'Tailored Role',

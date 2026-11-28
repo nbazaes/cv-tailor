@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { buildApiErrorResponse } from '../../../lib/ai-errors';
 import { computeJobHash } from '../../../lib/ats-matcher';
 import { generateTailoredCV } from '../../../lib/gemini';
 import { generateAtsPdf } from '../../../lib/exporters/pdf-generator';
@@ -114,10 +115,7 @@ export const POST: APIRoute = async (context) => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    const message = err instanceof Error ? err.message : t.generateFailed;
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    console.error('[api/tailor/generate] Error:', err);
+    return buildApiErrorResponse(err, locale);
   }
 };

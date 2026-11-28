@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { buildApiErrorResponse } from '../../../lib/ai-errors';
 import { parseUploadedCvBytes } from '../../../lib/cv-parser';
 import { extractAndMergeProfile } from '../../../lib/gemini';
 import { getMessages, resolveRequestLocale } from '../../../lib/i18n';
@@ -89,10 +90,7 @@ export const POST: APIRoute = async (context) => {
         }
       );
     }
-    const message = err instanceof Error ? err.message : t.processCvFailed;
-    return new Response(JSON.stringify({ error: message }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    console.error('[api/profile/upload-cv] Error:', err);
+    return buildApiErrorResponse(err, locale);
   }
 };
