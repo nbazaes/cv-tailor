@@ -2,6 +2,7 @@
 import AppLayout from '../layouts/AppLayout.astro';
 import LandingTryPrompt from './LandingTryPrompt';
 import ProWaitlistBox from './ProWaitlistBox';
+import TailorFlowDemo from './TailorFlowDemo';
 import { getServerEnv } from '../lib/env';
 import { getMessages, type Locale } from '../lib/i18n';
 import {
@@ -82,24 +83,46 @@ const structuredData = buildLandingStructuredData({
           ) : (
             <a class="btn btn--primary" href="/sign-up">{h.freePlanCtaSignedOut}</a>
           )}
-          <a class="btn btn--quiet" href="#how-it-works">{h.ctaHowItWorks}</a>
+          <a class="btn btn--quiet" href="#try-now">{h.ctaHowItWorks}</a>
+        </div>
+
+        <div class="hero-portals">
+          <p class="hero-portals__label">{h.heroPortalsLabel}</p>
+          <p class="hero-portals__list">{h.heroPortalsList}</p>
         </div>
       </div>
 
-      <LandingTryPrompt
-        client:load
-        isSignedIn={isSignedIn}
-        hasCompleteProfile={hasCompleteProfile}
-        locale={locale}
-      />
+      <TailorFlowDemo client:load locale={locale} tryHref="#try-now" />
     </div>
   </section>
 
   <section id="chile-boards" class="section-block">
     <div class="container">
-      <div class="head-block">
-        <h2>{h.chileTitle}</h2>
-        <p class="lead">{h.chileLead}</p>
+      <div class="try-boards-grid">
+        <div class="try-boards-grid__info">
+          <div class="head-block">
+            <h2>{h.chileTitle}</h2>
+            <p class="lead">{h.chileLead}</p>
+          </div>
+
+          <dl class="portal-matrix portal-matrix--stack">
+            {h.chilePortalMatrix.map((entry) => (
+              <div class="portal-matrix__row">
+                <dt class="portal-matrix__mode">{entry.mode}</dt>
+                <dd class="portal-matrix__boards">{entry.boards}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div id="try-now" class="try-boards-grid__prompt">
+          <LandingTryPrompt
+            client:visible
+            isSignedIn={isSignedIn}
+            hasCompleteProfile={hasCompleteProfile}
+            locale={locale}
+          />
+        </div>
       </div>
 
       <ul class="level-rows">
@@ -334,8 +357,8 @@ const structuredData = buildLandingStructuredData({
           <tr>
             <th scope="col">{h.compareColCriteria}</th>
             <th scope="col" class="compare-col--sastre">{h.compareColSastre}</th>
+            <th scope="col">{h.compareColAtsBuilders}</th>
             <th scope="col">{h.compareColChat}</th>
-            <th scope="col">{h.compareColTemplates}</th>
           </tr>
         </thead>
         <tbody>
@@ -345,8 +368,8 @@ const structuredData = buildLandingStructuredData({
               <td data-label={h.compareColSastre} class="compare-col--sastre">
                 <strong>{row.sastre}</strong>
               </td>
+              <td data-label={h.compareColAtsBuilders} class="compare-col--other">{row.atsBuilders}</td>
               <td data-label={h.compareColChat} class="compare-col--other">{row.chat}</td>
-              <td data-label={h.compareColTemplates} class="compare-col--other">{row.templates}</td>
             </tr>
           ))}
         </tbody>

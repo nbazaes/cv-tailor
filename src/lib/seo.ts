@@ -168,16 +168,16 @@ export function buildLandingStructuredData(params: {
         featureList:
           params.locale === 'es'
             ? [
-                'Extracción directa desde Get on Board, Chiletrabajos, Mipleo, BNE, Buk y AIRA',
-                'Score ATS determinista sin inventar habilidades ni penalizar Ley 21.015 o pretensiones de renta',
-                'Adaptación bilingüe automática Español e Inglés desde un único Perfil Maestro',
-                'Exportación limpia de una sola columna en PDF y Word (.docx) con modo 1 página',
+                'Personalización de un CV distinto por cada enlace de oferta desde Get on Board, Chiletrabajos, Mipleo, BNE, Buk y AIRA',
+                'Limpieza de avisos de Trabajando.cl, Computrabajo y LinkedIn sin penalizar Ley 21.015 ni pretensiones de renta',
+                'Adaptación bilingüe automática Español e Inglés desde un único Perfil Maestro sin inventar habilidades',
+                'Exportación ATS de una sola columna en PDF y Word (.docx) con modo 1 página',
               ]
             : [
-                'Direct job extraction for Get on Board, Chiletrabajos, Mipleo, BNE, Buk, and AIRA',
-                'Deterministic ATS scoring without fabricated skills or penalties for Ley 21.015 or salary clauses',
-                'Automatic Spanish and English tailoring from one unified Master Profile',
-                'Clean single-column PDF and editable Word (.docx) export with optional 1-page fit',
+                'Tailors a unique CV from every job link on Get on Board, Chiletrabajos, Mipleo, BNE, Buk, and AIRA',
+                'Noise-filtered paste for Trabajando.cl, Computrabajo, and LinkedIn without penalizing Ley 21.015 or salary clauses',
+                'Automatic Spanish and English tailoring from one unified Master Profile without fabricated skills',
+                'Clean single-column ATS PDF and editable Word (.docx) export with optional 1-page fit',
               ],
         offers: {
           '@type': 'Offer',

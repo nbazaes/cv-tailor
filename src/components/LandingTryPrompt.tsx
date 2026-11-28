@@ -239,6 +239,44 @@ export default function LandingTryPrompt({
           onSubmit={handleSubmit}
           noValidate
         >
+          <div className="field-box field-box--primary-link">
+            <label htmlFor="landing-job-url">{t.jobLinkLabel}</label>
+            <input
+              id="landing-job-url"
+              name="jobUrl"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              aria-describedby="landing-prompt-help"
+              aria-invalid={errorMsg ? 'true' : undefined}
+              placeholder={t.jobLinkPlaceholder}
+              value={jobUrl}
+              onChange={(e) => {
+                setJobUrl(e.target.value);
+                if (selectedSample) setSelectedSample('');
+                if (errorMsg) setErrorMsg('');
+              }}
+            />
+          </div>
+
+          <div className="field-box field-box--area">
+            <label htmlFor="landing-job-text">{t.jobTextLabel}</label>
+            <textarea
+              id="landing-job-text"
+              name="jobDescription"
+              rows={4}
+              aria-describedby="landing-prompt-help"
+              aria-invalid={errorMsg ? 'true' : undefined}
+              placeholder={t.jobTextPlaceholder}
+              value={jobText}
+              onChange={(e) => {
+                setJobText(e.target.value);
+                if (selectedSample) setSelectedSample('');
+                if (errorMsg) setErrorMsg('');
+              }}
+            />
+          </div>
+
           <div className="sample-row" role="group" aria-label={t.sampleGroupAria}>
             <span className="sample-row__label">{t.loadSample}</span>
             {t.samples.map((sample) => (
@@ -267,44 +305,6 @@ export default function LandingTryPrompt({
                 {sample.label}
               </button>
             ))}
-          </div>
-
-          <div className="field-box">
-            <label htmlFor="landing-job-url">{t.jobLinkLabel}</label>
-            <input
-              id="landing-job-url"
-              name="jobUrl"
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              aria-describedby="landing-prompt-help"
-              aria-invalid={errorMsg ? 'true' : undefined}
-              placeholder={t.jobLinkPlaceholder}
-              value={jobUrl}
-              onChange={(e) => {
-                setJobUrl(e.target.value);
-                if (selectedSample) setSelectedSample('');
-                if (errorMsg) setErrorMsg('');
-              }}
-            />
-          </div>
-
-          <div className="field-box field-box--area">
-            <label htmlFor="landing-job-text">{t.jobTextLabel}</label>
-            <textarea
-              id="landing-job-text"
-              name="jobDescription"
-              rows={6}
-              aria-describedby="landing-prompt-help"
-              aria-invalid={errorMsg ? 'true' : undefined}
-              placeholder={t.jobTextPlaceholder}
-              value={jobText}
-              onChange={(e) => {
-                setJobText(e.target.value);
-                if (selectedSample) setSelectedSample('');
-                if (errorMsg) setErrorMsg('');
-              }}
-            />
           </div>
 
           <label className="check-inline">

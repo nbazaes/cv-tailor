@@ -54,8 +54,15 @@ describe('Sastre laboral bilingual i18n negotiation', () => {
     expect(en.meta.homeTitle).toContain('Beta');
     expect(es.meta.homeTitle.length).toBeLessThanOrEqual(60);
     expect(en.meta.homeTitle.length).toBeLessThanOrEqual(60);
-    expect(es.home.heroTitle).toContain('CVs a medida');
+    expect(es.home.heroTitle).toContain('CV a medida');
     expect(es.home.heroLead).toContain('deja que el Sastre Laboral haga tus currículums a medida');
+    expect(es.home.heroPortalsList).toContain('Get on Board');
+    expect(es.home.heroPortalsList).toContain('Chiletrabajos');
+    expect(en.home.heroPortalsList).toContain('BNE');
+    expect(es.home.compareColAtsBuilders).toBeTruthy();
+    expect(en.home.compareColAtsBuilders).toBeTruthy();
+    expect(es.home.faqItems[0].question).toContain('Chile');
+    expect(en.home.faqItems[0].question).toContain('Chilean');
     expect(Object.keys(es)).toEqual(Object.keys(en));
     expect(Object.keys(es.home)).toEqual(Object.keys(en.home));
     expect(Object.keys(es.api)).toEqual(Object.keys(en.api));
@@ -66,6 +73,11 @@ describe('Sastre laboral bilingual i18n negotiation', () => {
     expect(es.home.faqItems.length).toBe(7);
     expect(es.home.chileRows.length).toBe(3);
     expect(es.home.chileRows.length).toBe(en.home.chileRows.length);
+    expect(es.home.chilePortalMatrix.length).toBe(2);
+    expect(es.home.chilePortalMatrix.length).toBe(en.home.chilePortalMatrix.length);
+    expect(Object.keys(es.home.flowDemo)).toEqual(Object.keys(en.home.flowDemo));
+    expect(es.home.flowDemo.steps.length).toBe(4);
+    expect(en.home.flowDemo.steps.length).toBe(4);
     expect(JSON.stringify(es.home)).not.toContain('PDF 1.7');
     expect(JSON.stringify(en.home)).not.toContain('PDF 1.7');
   });
