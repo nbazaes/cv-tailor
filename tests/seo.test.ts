@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { getGuideContent } from '../src/lib/guide-content';
 import { getMessages } from '../src/lib/i18n';
 import {
   buildCanonicalUrl,
+  buildGuideAlternates,
+  buildGuideStructuredData,
   buildLandingAlternates,
   buildLandingStructuredData,
   buildRobotsTxt,
@@ -49,6 +52,8 @@ describe('Bilingual technical & structured SEO helpers', () => {
     expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
     expect(xml).toContain('<loc>https://sastre.bazaes.cl/</loc>');
     expect(xml).toContain('<loc>https://sastre.bazaes.cl/en</loc>');
+    expect(xml).toContain('<loc>https://sastre.bazaes.cl/guia/adaptar-cv-a-cada-oferta</loc>');
+    expect(xml).toContain('<loc>https://sastre.bazaes.cl/en/guide/tailor-cv-to-each-job</loc>');
     expect(xml).toContain('hreflang="es-CL" href="https://sastre.bazaes.cl/"');
     expect(xml).toContain('hreflang="es" href="https://sastre.bazaes.cl/"');
     expect(xml).toContain('hreflang="en" href="https://sastre.bazaes.cl/en"');
@@ -84,5 +89,38 @@ describe('Bilingual technical & structured SEO helpers', () => {
     const faqNode = graph.find((node) => node['@type'] === 'FAQPage');
     expect(Array.isArray(faqNode?.mainEntity)).toBe(true);
     expect((faqNode?.mainEntity as unknown[]).length).toBe(es.home.faqItems.length);
+  });
+
+  it('builds bilingual guide alternates and Article + HowTo + BreadcrumbList + FAQPage JSON-LD', () => {
+    const alt = buildGuideAlternates('https://sastre.bazaes.cl');
+    expect(alt).toEqual({
+      es: 'https://sastre.bazaes.cl/guia/adaptar-cv-a-cada-oferta',
+      en: 'https://sastre.bazaes.cl/en/guide/tailor-cv-to-each-job',
+      xDefault: 'https://sastre.bazaes.cl/guia/adaptar-cv-a-cada-oferta',
+    });
+
+    const gEs = getGuideContent('es');
+    const gEn = getGuideContent('en');
+    expect(gEs.steps.length).toBe(6);
+    expect(gEn.steps.length).toBe(6);
+
+    const data = buildGuideStructuredData({
+      origin: 'https://sastre.bazaes.cl',
+      locale: 'es',
+      canonicalUrl: alt.es,
+      title: gEs.h1,
+      description: gEs.metaDescription,
+      homeLabel: gEs.breadcrumbHome,
+      guideLabel: gEs.breadcrumbCurrent,
+      steps: gEs.steps,
+      faqItems: gEs.faqItems,
+    });
+
+    const json = JSON.stringify(data);
+    expect(json).toContain('"@type":"BreadcrumbList"');
+    expect(json).toContain('"@type":"Article"');
+    expect(json).toContain('"@type":"HowTo"');
+    expect(json).toContain('"@type":"FAQPage"');
+    expect(json).toContain('og-es.png?v=');
   });
 });

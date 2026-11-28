@@ -82,7 +82,7 @@ const MESSAGES = {
     meta: {
       defaultDescription:
         'Pega el enlace de una oferta en Get on Board, Chiletrabajos, BNE, Mipleo, Buk o AIRA y genera un CV personalizado para cada postulación en PDF y Word (.docx).',
-      homeTitle: 'CV a medida por oferta en Chile | Sastre laboral Beta',
+      homeTitle: 'Adapta tu CV con un link de oferta | Sastre laboral Beta',
       ogImageAlt: 'Sastre laboral Beta: pega el enlace de la oferta en portales de Chile y obtén un CV a medida en PDF y Word',
       dashboardTitle: 'Panel: Sastre laboral Beta',
       profileTitle: 'Perfil maestro: Sastre laboral Beta',
@@ -117,6 +117,7 @@ const MESSAGES = {
       footerGroupLegal: 'Legal',
       footerNavAria: 'Enlaces del pie de página',
       footerHome: 'Inicio',
+      footerGuide: 'Guía: adaptar tu CV',
       footerEnglish: 'English',
       footerDashboard: 'Panel',
       footerProfile: 'Perfil maestro',
@@ -926,7 +927,7 @@ Responsibilities:
     meta: {
       defaultDescription:
         'Paste a job link from Get on Board, Chiletrabajos, BNE, Mipleo, Buk, or AIRA to tailor a unique CV for every application in PDF and Word (.docx).',
-      homeTitle: 'Tailor CVs from Chile Job Links | Sastre laboral Beta',
+      homeTitle: 'Tailor Your CV from Any Job Link | Sastre laboral Beta',
       ogImageAlt: 'Sastre laboral Beta: paste a job link from Chilean boards and get a bespoke CV in PDF and Word',
       dashboardTitle: 'Workspace: Sastre laboral Beta',
       profileTitle: 'Master profile: Sastre laboral Beta',
@@ -961,6 +962,7 @@ Responsibilities:
       footerGroupLegal: 'Legal',
       footerNavAria: 'Footer links',
       footerHome: 'Home (EN)',
+      footerGuide: 'Guide: tailor your CV',
       footerEnglish: 'Español',
       footerDashboard: 'Workspace',
       footerProfile: 'Master profile',

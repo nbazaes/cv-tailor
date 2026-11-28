@@ -13,6 +13,7 @@ import {
 } from '../lib/i18n';
 import {
   buildCanonicalUrl,
+  buildOgImageUrl,
   normalizeSiteOrigin,
   type HreflangAlternates,
 } from '../lib/seo';
@@ -49,6 +50,8 @@ const {
 const { userId } = Astro.locals.auth();
 const isSignedIn = Boolean(userId);
 const pathname = Astro.url.pathname;
+const needsClerkLocaleSync =
+  isSignedIn || pathname.startsWith('/sign-in') || pathname.startsWith('/sign-up');
 
 const env = await getServerEnv();
 const siteOrigin = normalizeSiteOrigin(env.PUBLIC_SITE_URL || Astro.site);
@@ -57,12 +60,13 @@ const resolvedOgImage = ogImage
   ? ogImage.startsWith('http')
     ? ogImage
     : `${siteOrigin}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`
-  : `${siteOrigin}/${locale === 'es' ? 'og-es.png' : 'og-en.png'}`;
+  : buildOgImageUrl(siteOrigin, locale);
 
 const ogLocale = locale === 'es' ? 'es_CL' : 'en_US';
 const ogLocaleAlternate = locale === 'es' ? 'en_US' : 'es_CL';
 const publicAnchorPrefix = locale === 'en' ? '/en' : '/';
 const homeHref = locale === 'en' && !isSignedIn ? '/en' : '/';
+const guideHref = locale === 'en' ? '/en/guide/tailor-cv-to-each-job' : '/guia/adaptar-cv-a-cada-oferta';
 const termsHref = locale === 'en' ? '/en/terms' : '/terminos';
 const privacyHref = locale === 'en' ? '/en/privacy' : '/privacidad';
 const googleFontsHref =
@@ -343,6 +347,7 @@ const googleFontsHref =
               <p class="colophon__heading">{t.layout.footerGroupProduct}</p>
               <ul class="colophon__list">
                 <li><a href={locale === 'en' ? '/en' : '/'}>{t.layout.footerHome}</a></li>
+                <li><a href={guideHref}>{t.layout.footerGuide}</a></li>
                 <li><a href={`${publicAnchorPrefix}#chile-boards`}>{t.layout.navChile}</a></li>
                 <li><a href={`${publicAnchorPrefix}#how-it-works`}>{t.layout.navHowItWorks}</a></li>
                 <li><a href={`${publicAnchorPrefix}#why-sastre`}>{t.layout.navWhySastre}</a></li>
@@ -377,31 +382,33 @@ const googleFontsHref =
         </div>
       </div>
     </footer>
-    <script>
-      import { $isLoadedStore, updateClerkOptions } from '@clerk/astro/client';
-      import { getClerkLocalization } from '../lib/clerk-theme';
+    {needsClerkLocaleSync && (
+      <script>
+        import { $isLoadedStore, updateClerkOptions } from '@clerk/astro/client';
+        import { getClerkLocalization } from '../lib/clerk-theme';
 
-      const applyClerkLocale = () => {
-        const lang = (document.documentElement.lang || 'es').toLowerCase();
-        try {
-          updateClerkOptions({
-            localization: getClerkLocalization(lang.startsWith('en') ? 'en' : 'es'),
-          });
-        } catch {
-          // Clerk instance not ready yet
-        }
-      };
-
-      if ($isLoadedStore.get()) {
-        applyClerkLocale();
-      } else {
-        const unsub = $isLoadedStore.subscribe((loaded) => {
-          if (loaded) {
-            applyClerkLocale();
-            unsub();
+        const applyClerkLocale = () => {
+          const lang = (document.documentElement.lang || 'es').toLowerCase();
+          try {
+            updateClerkOptions({
+              localization: getClerkLocalization(lang.startsWith('en') ? 'en' : 'es'),
+            });
+          } catch {
+            // Clerk instance not ready yet
           }
-        });
-      }
-    </script>
+        };
+
+        if ($isLoadedStore.get()) {
+          applyClerkLocale();
+        } else {
+          const unsub = $isLoadedStore.subscribe((loaded) => {
+            if (loaded) {
+              applyClerkLocale();
+              unsub();
+            }
+          });
+        }
+      </script>
+    )}
   </body>
 </html>

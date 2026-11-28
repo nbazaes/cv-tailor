@@ -92,7 +92,7 @@ const structuredData = buildLandingStructuredData({
         </div>
       </div>
 
-      <TailorFlowDemo client:load locale={locale} tryHref="#try-now" />
+      <TailorFlowDemo client:idle locale={locale} tryHref="#try-now" />
     </div>
   </section>
 
@@ -525,6 +525,9 @@ const structuredData = buildLandingStructuredData({
           const prevTab = tabs.find((t) => t.classList.contains('is-active'));
           if (prevTab === nextTab) return;
           const prevRect = !reduceMotion && prevTab ? prevTab.getBoundingClientRect() : null;
+          const nextRect = !reduceMotion && prevRect && nextTab instanceof HTMLElement
+            ? nextTab.getBoundingClientRect()
+            : null;
 
           tabs.forEach((tab) => {
             const active = tab === nextTab;
@@ -548,8 +551,7 @@ const structuredData = buildLandingStructuredData({
             }
           });
 
-          if (prevRect && nextTab instanceof HTMLElement) {
-            const nextRect = nextTab.getBoundingClientRect();
+          if (prevRect && nextRect && nextTab instanceof HTMLElement) {
             const dx = prevRect.left - nextRect.left;
             const dy = prevRect.top - nextRect.top;
             const sx = nextRect.width > 0 ? prevRect.width / nextRect.width : 1;
@@ -581,16 +583,22 @@ const structuredData = buildLandingStructuredData({
         const syncToggleUi = () => {
           if (!(toggleBtn instanceof HTMLButtonElement)) return;
           const paused = userPaused || reduceMotion;
-          toggleBtn.setAttribute('aria-pressed', String(paused));
-          toggleBtn.textContent = paused
+          const nextPressed = String(paused);
+          const nextLabel = paused
             ? toggleBtn.dataset.resumeLabel || 'Resume'
             : toggleBtn.dataset.pauseLabel || 'Pause';
-          toggleBtn.setAttribute(
-            'aria-label',
-            paused
-              ? toggleBtn.dataset.resumeAria || 'Resume'
-              : toggleBtn.dataset.pauseAria || 'Pause'
-          );
+          const nextAria = paused
+            ? toggleBtn.dataset.resumeAria || 'Resume'
+            : toggleBtn.dataset.pauseAria || 'Pause';
+          if (toggleBtn.getAttribute('aria-pressed') !== nextPressed) {
+            toggleBtn.setAttribute('aria-pressed', nextPressed);
+          }
+          if (toggleBtn.textContent !== nextLabel) {
+            toggleBtn.textContent = nextLabel;
+          }
+          if (toggleBtn.getAttribute('aria-label') !== nextAria) {
+            toggleBtn.setAttribute('aria-label', nextAria);
+          }
         };
 
         const stopCarousel = () => {
@@ -701,11 +709,10 @@ const structuredData = buildLandingStructuredData({
       let targetShiftX = 0;
       let currentShiftX = 0;
 
-      const resize = () => {
-        const rect = canvas.getBoundingClientRect();
+      const applyCanvasSize = (nextW, nextH) => {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = Math.max(1, rect.width);
-        height = Math.max(1, rect.height);
+        width = Math.max(1, nextW);
+        height = Math.max(1, nextH);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -725,9 +732,11 @@ const structuredData = buildLandingStructuredData({
         };
       };
 
-      let themeColors = readThemeColors();
+      let themeColors = null;
 
       const drawFrame = (advance) => {
+        if (width <= 0 || height <= 0) return;
+        if (!themeColors) themeColors = readThemeColors();
         ctx.clearRect(0, 0, width, height);
         const dark = isDarkActive();
 
@@ -760,7 +769,7 @@ const structuredData = buildLandingStructuredData({
         ctx.restore();
       };
 
-      const shouldAnimate = () => visible && !document.hidden && !reduceMotion;
+      const shouldAnimate = () => visible && !document.hidden && !reduceMotion && width > 0;
 
       const tick = () => {
         rafId = 0;
@@ -777,9 +786,6 @@ const structuredData = buildLandingStructuredData({
           rafId = 0;
         }
       };
-
-      resize();
-      drawFrame(false);
 
       const heroStage = canvas.closest('.hero-stage');
       if (heroStage instanceof HTMLElement) {
@@ -801,23 +807,29 @@ const structuredData = buildLandingStructuredData({
         );
       }
 
-      let resizeRaf = 0;
-      window.addEventListener(
-        'resize',
-        () => {
-          if (resizeRaf) return;
-          resizeRaf = window.requestAnimationFrame(() => {
-            resizeRaf = 0;
-            resize();
-            drawFrame(false);
-          });
-        },
-        { passive: true }
-      );
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver((entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          applyCanvasSize(entry.contentRect.width, entry.contentRect.height);
+          drawFrame(false);
+          syncLoop();
+        });
+        ro.observe(canvas);
+      } else {
+        window.requestAnimationFrame(() => {
+          const rect = canvas.getBoundingClientRect();
+          applyCanvasSize(rect.width, rect.height);
+          drawFrame(false);
+          syncLoop();
+        });
+      }
 
       const refreshTheme = () => {
-        themeColors = readThemeColors();
-        drawFrame(false);
+        window.requestAnimationFrame(() => {
+          themeColors = readThemeColors();
+          drawFrame(false);
+        });
       };
       const modeObserver = new MutationObserver(refreshTheme);
       modeObserver.observe(document.documentElement, {

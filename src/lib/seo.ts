@@ -1,6 +1,12 @@
 import { BRAND_NAME, type Locale } from './i18n';
 
 export const DEFAULT_SITE_URL = 'https://sastre.bazaes.cl';
+export const OG_IMAGE_VERSION = '2';
+
+export function buildOgImageUrl(origin: string, locale: Locale): string {
+  const cleanOrigin = normalizeSiteOrigin(origin);
+  return `${cleanOrigin}/${locale === 'es' ? 'og-es.png' : 'og-en.png'}?v=${OG_IMAGE_VERSION}`;
+}
 
 export interface HreflangAlternates {
   es: string;
@@ -54,6 +60,15 @@ export function buildPrivacyAlternates(origin: string): HreflangAlternates {
   };
 }
 
+export function buildGuideAlternates(origin: string): HreflangAlternates {
+  const cleanOrigin = normalizeSiteOrigin(origin);
+  return {
+    es: `${cleanOrigin}/guia/adaptar-cv-a-cada-oferta`,
+    en: `${cleanOrigin}/en/guide/tailor-cv-to-each-job`,
+    xDefault: `${cleanOrigin}/guia/adaptar-cv-a-cada-oferta`,
+  };
+}
+
 export function buildRobotsTxt(origin: string): string {
   const cleanOrigin = normalizeSiteOrigin(origin);
   return [
@@ -83,6 +98,7 @@ function escapeXml(value: string): string {
 
 export function buildSitemapXml(origin: string, lastmod?: string): string {
   const landing = buildLandingAlternates(origin);
+  const guide = buildGuideAlternates(origin);
   const terms = buildTermsAlternates(origin);
   const privacy = buildPrivacyAlternates(origin);
   const dateTag = lastmod ? `\n    <lastmod>${escapeXml(lastmod)}</lastmod>` : '';
@@ -106,6 +122,8 @@ export function buildSitemapXml(origin: string, lastmod?: string): string {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${renderUrlBlock(landing.es, '1.0', 'weekly', landing)}
 ${renderUrlBlock(landing.en, '0.9', 'weekly', landing)}
+${renderUrlBlock(guide.es, '0.8', 'monthly', guide)}
+${renderUrlBlock(guide.en, '0.8', 'monthly', guide)}
 ${renderUrlBlock(terms.es, '0.4', 'monthly', terms)}
 ${renderUrlBlock(terms.en, '0.4', 'monthly', terms)}
 ${renderUrlBlock(privacy.es, '0.4', 'monthly', privacy)}
@@ -123,7 +141,7 @@ export function buildLandingStructuredData(params: {
   faqItems: ReadonlyArray<{ question: string; answer: string }>;
 }): Record<string, unknown> {
   const cleanOrigin = normalizeSiteOrigin(params.origin);
-  const ogImageUrl = `${cleanOrigin}/${params.locale === 'es' ? 'og-es.png' : 'og-en.png'}`;
+  const ogImageUrl = buildOgImageUrl(cleanOrigin, params.locale);
 
   return {
     '@context': 'https://schema.org',
@@ -195,6 +213,93 @@ export function buildLandingStructuredData(params: {
         '@type': 'FAQPage',
         '@id': `${params.canonicalUrl}#faq`,
         inLanguage: params.locale,
+        mainEntity: params.faqItems.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.answer,
+          },
+        })),
+      },
+    ],
+  };
+}
+
+export function buildGuideStructuredData(params: {
+  origin: string;
+  locale: Locale;
+  canonicalUrl: string;
+  title: string;
+  description: string;
+  homeLabel: string;
+  guideLabel: string;
+  steps: ReadonlyArray<{ title: string; summary: string }>;
+  faqItems: ReadonlyArray<{ question: string; answer: string }>;
+}): Record<string, unknown> {
+  const cleanOrigin = normalizeSiteOrigin(params.origin);
+  const homeUrl = params.locale === 'en' ? `${cleanOrigin}/en` : `${cleanOrigin}/`;
+  const ogImageUrl = buildOgImageUrl(cleanOrigin, params.locale);
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${params.canonicalUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: params.homeLabel,
+            item: homeUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: params.guideLabel,
+            item: params.canonicalUrl,
+          },
+        ],
+      },
+      {
+        '@type': 'Article',
+        '@id': `${params.canonicalUrl}#article`,
+        headline: params.title,
+        description: params.description,
+        inLanguage: params.locale === 'es' ? 'es-CL' : 'en',
+        image: ogImageUrl,
+        mainEntityOfPage: params.canonicalUrl,
+        author: {
+          '@type': 'Organization',
+          name: BRAND_NAME,
+          url: `${cleanOrigin}/`,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: BRAND_NAME,
+          url: `${cleanOrigin}/`,
+          logo: `${cleanOrigin}/favicon.svg`,
+        },
+      },
+      {
+        '@type': 'HowTo',
+        '@id': `${params.canonicalUrl}#howto`,
+        name: params.title,
+        description: params.description,
+        inLanguage: params.locale === 'es' ? 'es-CL' : 'en',
+        totalTime: 'PT30M',
+        step: params.steps.map((step, idx) => ({
+          '@type': 'HowToStep',
+          position: idx + 1,
+          name: step.title,
+          text: step.summary,
+        })),
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${params.canonicalUrl}#faq`,
+        inLanguage: params.locale === 'es' ? 'es-CL' : 'en',
         mainEntity: params.faqItems.map((item) => ({
           '@type': 'Question',
           name: item.question,

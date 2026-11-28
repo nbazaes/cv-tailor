@@ -356,8 +356,8 @@ export default function TailorFlowDemo({ locale, tryHref }: Props) {
             </div>
             <div className="flow-demo__export-foot">
               <div className="flow-demo__export-badges">
-                <span className="badge badge--ready">{d.exportPdfBadge}</span>
-                <span className="badge badge--ready">{d.exportDocxBadge}</span>
+                <span className={isComplete ? 'badge badge--ready' : 'badge'}>{d.exportPdfBadge}</span>
+                <span className={isComplete ? 'badge badge--ready' : 'badge'}>{d.exportDocxBadge}</span>
                 <span className="badge">{d.exportHonestBadge}</span>
               </div>
               {tryHref && (

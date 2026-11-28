@@ -1,0 +1,300 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import LandingTryPrompt from './LandingTryPrompt';
+import { getServerEnv } from '../lib/env';
+import { getGuideContent, GUIDE_PATH } from '../lib/guide-content';
+import type { Locale } from '../lib/i18n';
+import {
+  buildCanonicalUrl,
+  buildGuideAlternates,
+  buildGuideStructuredData,
+  normalizeSiteOrigin,
+} from '../lib/seo';
+import { getOrCreateProfile } from '../lib/supabase';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const g = getGuideContent(locale);
+const pitTitle = g.pitfallsHeading;
+const autoTitle = g.automateHeading;
+
+const { userId } = Astro.locals.auth();
+const isSignedIn = Boolean(userId);
+let hasCompleteProfile = false;
+
+if (userId) {
+  try {
+    const profileRow = await getOrCreateProfile(userId);
+    hasCompleteProfile = profileRow.is_complete;
+  } catch {
+    hasCompleteProfile = false;
+  }
+}
+
+const canonicalPath = GUIDE_PATH[locale];
+const languageSwitchHref = locale === 'en' ? GUIDE_PATH.es : GUIDE_PATH.en;
+const homeHref = locale === 'en' ? '/en' : '/';
+
+const env = await getServerEnv();
+const siteOrigin = normalizeSiteOrigin(env.PUBLIC_SITE_URL || Astro.site);
+const canonicalUrl = buildCanonicalUrl(siteOrigin, canonicalPath);
+const alternates = buildGuideAlternates(siteOrigin);
+const structuredData = buildGuideStructuredData({
+  origin: siteOrigin,
+  locale,
+  canonicalUrl,
+  title: g.h1,
+  description: g.metaDescription,
+  homeLabel: g.breadcrumbHome,
+  guideLabel: g.breadcrumbCurrent,
+  steps: g.steps,
+  faqItems: g.faqItems,
+});
+---
+
+<AppLayout
+  title={g.metaTitle}
+  description={g.metaDescription}
+  isProfileComplete={hasCompleteProfile}
+  locale={locale}
+  canonicalPath={canonicalPath}
+  alternates={alternates}
+  structuredData={structuredData}
+  languageSwitchHref={languageSwitchHref}
+>
+  <article class="guide-article">
+    <header class="guide-hero">
+      <div class="container guide-hero__inner">
+        <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+          <a href={homeHref}>{g.breadcrumbHome}</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{g.breadcrumbCurrent}</span>
+        </nav>
+
+        <h1 class="guide-hero__title">{g.h1}</h1>
+        <p class="lead">{g.lead}</p>
+
+        <div class="guide-hero__meta">
+          <span class="badge">{g.readingTime}</span>
+          <span class="guide-hero__updated">{g.updatedLabel}</span>
+        </div>
+
+        <div class="guide-shortcut">
+          <span>{g.shortcutPrompt}</span>
+          <a class="guide-shortcut__link" href="#automatizar">{g.shortcutCta}</a>
+        </div>
+      </div>
+    </header>
+
+    <nav class="guide-toc-band" aria-label={g.tocHeading}>
+      <div class="container guide-toc">
+        <span class="guide-toc__label">{g.tocHeading}</span>
+        <ul class="guide-toc__list">
+          {g.tocItems.map((item) => (
+            <li>
+              <a class="guide-toc__link" href={item.href}>{item.label}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+
+    <section id="por-que-adaptar" class="section-block">
+      <div class="container workspace-stack">
+        <div class="head-block">
+          <h2>{g.whyHeading}</h2>
+          <p class="lead">{g.whyLead}</p>
+        </div>
+
+        <ul class="level-rows">
+          {g.whyItems.map((item) => (
+            <li class="level-row">
+              <div class="level-row__copy">
+                <span class="level-row__name">{item.title}</span>
+                <p class="panel-copy">{item.detail}</p>
+              </div>
+              <span class="level-row__figure">{item.figure}</span>
+            </li>
+          ))}
+        </ul>
+
+        <aside class="sheet guide-callout">
+          <h3>{g.whyChileNoteTitle}</h3>
+          <p class="panel-copy">{g.whyChileNoteBody}</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="paso-a-paso" class="section-block band-paper">
+      <div class="container workspace-stack">
+        <div class="head-block">
+          <h2>{g.stepsHeading}</h2>
+          <p class="lead">{g.stepsLead}</p>
+        </div>
+
+        <ol class="guide-steps">
+          {g.steps.map((step, index) => (
+            <li id={step.id} class="sheet guide-step">
+              <div class="guide-step__head">
+                <span class="badge num">0{index + 1}</span>
+                <h3>{step.title}</h3>
+              </div>
+              <p class="guide-step__summary">{step.summary}</p>
+              <ul class="guide-step__bullets">
+                {step.bullets.map((bullet) => (
+                  <li>{bullet}</li>
+                ))}
+              </ul>
+              <p class="guide-step__tip">
+                <strong>{step.tipLabel}:</strong> {step.tipBody}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section id="antes-despues" class="section-block">
+      <div class="container workspace-stack">
+        <div class="head-block">
+          <h2>{g.exampleHeading}</h2>
+          <p class="lead">{g.exampleLead}</p>
+        </div>
+
+        <div class="sheet guide-offer-box">
+          <div class="guide-offer-box__head">
+            <h3>{g.exampleOfferTitle}</h3>
+            <span class="badge badge--ready">{g.exampleOfferPortal}</span>
+          </div>
+          <ul class="guide-step__bullets">
+            {g.exampleOfferRequirements.map((req) => (
+              <li>{req}</li>
+            ))}
+          </ul>
+          <p class="guide-offer-box__noise">{g.exampleOfferNoise}</p>
+        </div>
+
+        <div class="guide-compare-grid">
+          <div class="sheet cv-preview guide-cv-card">
+            <div class="guide-cv-card__head">
+              <h3>{g.beforeTitle}</h3>
+              <span class="badge">{g.beforeBadge}</span>
+            </div>
+            <p class="cv-preview__headline">{g.beforeHeadline}</p>
+            <p class="panel-copy">{g.beforeSummary}</p>
+            <ul class="guide-step__bullets">
+              {g.beforeBullets.map((b) => (
+                <li>{b}</li>
+              ))}
+            </ul>
+            <p class="guide-cv-card__verdict">{g.beforeVerdict}</p>
+          </div>
+
+          <div class="sheet cv-preview guide-cv-card guide-cv-card--after">
+            <div class="guide-cv-card__head">
+              <h3>{g.afterTitle}</h3>
+              <span class="badge badge--ready">{g.afterBadge}</span>
+            </div>
+            <p class="cv-preview__headline cv-preview__diff-line">{g.afterHeadline}</p>
+            <p class="panel-copy">{g.afterSummary}</p>
+            <ul class="guide-step__bullets">
+              {g.afterBullets.map((b) => (
+                <li class="cv-preview__diff-line">{b}</li>
+              ))}
+            </ul>
+            <p class="guide-cv-card__honesty">{g.afterHonestyNote}</p>
+            <p class="guide-cv-card__verdict">{g.afterVerdict}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="errores-chile" class="section-block band-paper">
+      <div class="container workspace-stack">
+        <div class="head-block">
+          <h2>{pitTitle}</h2>
+          <p class="lead">{g.pitfallsLead}</p>
+        </div>
+
+        <table class="index-table compare-table">
+          <thead>
+            <tr>
+              <th scope="col">{g.pitfallsColMistake}</th>
+              <th scope="col">{g.pitfallsColImpact}</th>
+              <th scope="col" class="compare-col--sastre">{g.pitfallsColFix}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {g.pitfallsRows.map((row) => (
+              <tr>
+                <td data-label={g.pitfallsColMistake}><strong>{row.mistake}</strong></td>
+                <td data-label={g.pitfallsColImpact} class="compare-col--other">{row.impact}</td>
+                <td data-label={g.pitfallsColFix} class="compare-col--sastre">{row.fix}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="preguntas-guia" class="section-block">
+      <div class="container">
+        <div class="head-block">
+          <h2>{g.faqHeading}</h2>
+          <p class="lead">{g.faqLead}</p>
+        </div>
+
+        <div class="faq-list">
+          {g.faqItems.map((item, idx) => (
+            <details class="faq-item" open={idx === 0}>
+              <summary>
+                <span>{item.question}</span>
+                <span class="faq-item__icon" aria-hidden="true">+</span>
+              </summary>
+              <p class="faq-item__body">{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section id="automatizar" class="section-block band-paper">
+      <div class="container">
+        <div class="try-boards-grid">
+          <div class="try-boards-grid__info">
+            <div class="head-block">
+              <h2>{autoTitle}</h2>
+              <p class="lead">{g.automateLead}</p>
+            </div>
+
+            <dl class="portal-matrix portal-matrix--stack">
+              {g.automateTimeCompare.map((entry) => (
+                <div class="portal-matrix__row">
+                  <dt class="portal-matrix__mode">{entry.label}</dt>
+                  <dd class="portal-matrix__boards num">{entry.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div class="guide-automate__foot">
+              <p class="panel-copy">{g.automateFooterNote}</p>
+              <a class="guide-shortcut__link" href={homeHref}>{g.automateHomeLink}</a>
+            </div>
+          </div>
+
+          <div class="try-boards-grid__prompt">
+            <LandingTryPrompt
+              client:visible
+              isSignedIn={isSignedIn}
+              hasCompleteProfile={hasCompleteProfile}
+              locale={locale}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  </article>
+</AppLayout>
