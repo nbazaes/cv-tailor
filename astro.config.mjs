@@ -19,6 +19,9 @@ export default defineConfig({
     host: true,
   },
   vite: {
+    resolve: {
+      dedupe: ['react', 'react-dom'],
+    },
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
     },

@@ -1,0 +1,84 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import GuestTrialWorkspace from '../components/GuestTrialWorkspace';
+import { resolveGuestTrialState } from '../lib/guest-trial';
+import { getMessages, resolveRequestLocale } from '../lib/i18n';
+
+const { userId } = Astro.locals.auth();
+const isSignedIn = Boolean(userId);
+const { locale } = resolveRequestLocale(Astro.request);
+const t = getMessages(locale);
+const ws = t.workspace;
+const pt = t.prompt;
+const readyHeading = pt.guestReadyTitle;
+const usedHeading = pt.guestUsedHeading;
+
+let guestUsed = false;
+let guestTrial = null;
+
+try {
+  const guestState = await resolveGuestTrialState(Astro.request);
+  guestUsed = guestState.used;
+  guestTrial = guestState.trial;
+} catch {
+  guestUsed = false;
+  guestTrial = null;
+}
+
+if (!guestTrial && !guestUsed) {
+  return Astro.redirect(locale === 'en' ? '/en#try-now' : '/#try-now');
+}
+
+const pageTitle = guestTrial
+  ? `${guestTrial.jobTitle || ws.heading} | ${t.meta.tailoredDocSuffix}`
+  : `${pt.guestUsedTitle} | ${t.brand}`;
+---
+
+<AppLayout
+  title={pageTitle}
+  isProfileComplete={false}
+  locale={locale}
+  noindex={true}
+>
+  <div class="container app-page workspace-stack">
+    {guestTrial ? (
+      <>
+        <div class="page-head">
+          <div>
+            <h1>{readyHeading}</h1>
+            <p class="lead">{ws.lead}</p>
+          </div>
+          {isSignedIn ? (
+            <a class="btn btn--quiet" href="/tailor">{ws.tailorAnother}</a>
+          ) : (
+            <a class="btn btn--primary" href="/sign-up">{pt.guestUpsellCta}</a>
+          )}
+        </div>
+
+        <GuestTrialWorkspace
+          client:load
+          initialTrial={guestTrial}
+          isSignedIn={isSignedIn}
+          locale={locale}
+        />
+      </>
+    ) : (
+      <div class="entry guest-try-locked-page">
+        <div class="entry__head">
+          <span class="entry__title">{pt.guestUsedTitle}</span>
+          <span class="num entry__tag">{pt.guestUsedTag}</span>
+        </div>
+        <div class="notebook guest-locked">
+          <div class="guest-locked__copy">
+            <h1 class="guest-locked__title">{usedHeading}</h1>
+            <p class="panel-copy">{pt.guestUsedBody}</p>
+          </div>
+          <div class="guest-locked__actions">
+            <a class="btn btn--primary btn--full" href="/sign-up">{pt.guestUpsellCta}</a>
+            <a class="btn btn--quiet btn--full" href="/sign-in">{pt.tabSignIn}</a>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+</AppLayout>

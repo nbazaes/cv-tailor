@@ -509,6 +509,42 @@ Responsibilities:
       validationError:
         'Pega el enlace de una oferta o al menos un par de líneas con la descripción del puesto.',
       submitButton: 'Hacer mi CV a medida',
+      guestCardTitle: 'Prueba gratis sin registro',
+      guestCardTag: '1 CV gratis',
+      guestReadyTitle: 'Tu CV a medida está listo',
+      guestReadyTag: 'Prueba 1 / 1',
+      guestUsedTitle: 'Prueba sin registro utilizada',
+      guestUsedTag: '1 / 1 usada',
+      guestCvLabel: 'Tu CV actual (PDF, DOCX u ODT · máx. 8 MB)',
+      guestCvSelectBtn: 'Subir mi CV',
+      guestCvChangeBtn: 'Cambiar archivo',
+      guestCvHint: 'Lo usamos solo para generar esta prueba; no necesitas crear cuenta.',
+      guestCvRequiredError: 'Adjunta tu CV actual (PDF, DOCX u ODT) para iniciar la prueba.',
+      guestFileTooLargeError: 'El archivo supera el máximo de 8 MB.',
+      guestSubmitButton: 'Probar gratis sin registro',
+      guestDefaultHint:
+        'Sube tu CV y pega el enlace de la oferta. Tu primera prueba es sin registro y te entrega PDF y DOCX listos.',
+      guestResultAtsLabel: 'Ajuste ATS',
+      guestDownloadPdf: 'Descargar PDF',
+      guestDownloadDocx: 'Descargar Word (.docx)',
+      guestOpenWorkspaceBtn: 'Abrir mi CV, diff y habilidades',
+      guestMatchedLabel: 'Coincidencias',
+      guestMissingLabel: 'Brechas detectadas',
+      guestDiffHeading: 'Cambios respecto a tu CV original',
+      guestRefineTag: '1 ajuste incluido',
+      guestRefineUsedNote:
+        'Ya aplicaste el ajuste de habilidades de esta prueba. Crea tu cuenta gratis para seguir editando y guardando tu Perfil Maestro.',
+      guestUpsellTitle: '¿Quieres adaptar otro CV o editar secciones?',
+      guestUpsellBody:
+        'Ya usaste tu prueba sin registro (1/1). Crea tu cuenta gratis para guardar tu Perfil Maestro y generar hasta 5 CVs en la Beta.',
+      guestUpsellCta: 'Crear cuenta gratis',
+      guestTryAnotherBtn: 'Probar otra oferta',
+      guestUsedHeading: 'Ya usaste tu prueba gratuita sin registro',
+      guestUsedBody:
+        'Para confeccionar otro CV a medida, guardar tu Perfil Maestro y editar cada postulación, crea tu cuenta gratis (5 CVs incluidos en la Beta).',
+      guestLimitModalTitle: 'Regístrate gratis para adaptar otro CV',
+      guestLimitModalSub:
+        'Ya utilizaste tu prueba sin registro (1/1). Crea tu cuenta en la Beta gratuita para seguir generando CVs a medida en PDF y DOCX.',
       modalTitle: 'Crea tu cuenta para adaptar este puesto',
       modalSub:
         'Guardamos tu oferta. Regístrate en la Beta gratuita (5 CVs incluidos) para subir tu CV base una vez y descargar PDF y DOCX a medida.',
@@ -892,6 +928,14 @@ Responsibilities:
         'Nuestro motor de IA está temporalmente saturado por alta demanda. Por favor, intenta nuevamente más tarde o sigue editando y descargando tus CVs existentes.',
       invalidWaitlistEmail: 'Ingresa un correo electrónico válido para registrarte en la lista Pro.',
       waitlistSaveFailed: 'No se pudo guardar tu registro en la lista Pro.',
+      guestTrialUsed:
+        'Ya utilizaste tu prueba gratuita sin registro (1/1). Crea una cuenta gratis para seguir adaptando CVs.',
+      guestRefineLimitReached:
+        'Ya usaste el ajuste de habilidades incluido en tu prueba sin registro. Crea tu cuenta gratis para seguir afinando y guardando tus CVs.',
+      guestNeedJobLinkOrText:
+        'Pega el enlace de la oferta o al menos 40 caracteres con la descripción del puesto.',
+      guestUrlFallback:
+        'No pudimos leer automáticamente ese enlace. Pega el texto de la oferta abajo e intenta de nuevo (no consume tu prueba).',
       tailoredRoleFallback: 'Puesto a medida',
       generateFailed: 'No se pudo generar el CV a medida.',
       notFound: 'CV a medida no encontrado.',
@@ -1354,6 +1398,42 @@ Requisitos:
       validationError:
         'Paste a job posting link or at least a couple of lines from the job description.',
       submitButton: 'Tailor my CV',
+      guestCardTitle: 'Try free without signing up',
+      guestCardTag: '1 free CV',
+      guestReadyTitle: 'Your tailored CV is ready',
+      guestReadyTag: 'Trial 1 / 1',
+      guestUsedTitle: 'Free guest trial used',
+      guestUsedTag: '1 / 1 used',
+      guestCvLabel: 'Your current CV (PDF, DOCX, or ODT · max 8 MB)',
+      guestCvSelectBtn: 'Upload my CV',
+      guestCvChangeBtn: 'Change file',
+      guestCvHint: 'Used only to build this trial CV—no account required.',
+      guestCvRequiredError: 'Attach your current CV (PDF, DOCX, or ODT) to start the free trial.',
+      guestFileTooLargeError: 'File exceeds the 8 MB maximum size.',
+      guestSubmitButton: 'Try free without signing up',
+      guestDefaultHint:
+        'Upload your CV and paste a job link. Your first tailored CV needs no sign-up and includes PDF and DOCX downloads.',
+      guestResultAtsLabel: 'ATS match',
+      guestDownloadPdf: 'Download PDF',
+      guestDownloadDocx: 'Download Word (.docx)',
+      guestOpenWorkspaceBtn: 'Open my CV, diff & skills',
+      guestMatchedLabel: 'Matched',
+      guestMissingLabel: 'Detected gaps',
+      guestDiffHeading: 'Changes vs. your original CV',
+      guestRefineTag: '1 refinement included',
+      guestRefineUsedNote:
+        'You have used the skill refinement included in this guest trial. Create a free account for unlimited edits and to save your Master Profile.',
+      guestUpsellTitle: 'Want to tailor another CV or edit sections?',
+      guestUpsellBody:
+        'You have used your 1 free guest trial. Create a free account to save your Master Profile and tailor up to 5 CVs in the Beta.',
+      guestUpsellCta: 'Create free account',
+      guestTryAnotherBtn: 'Tailor another job',
+      guestUsedHeading: 'You already used your free guest trial',
+      guestUsedBody:
+        'To tailor another CV, save your Master Profile, and edit each application, create a free account (5 CVs included in the Beta).',
+      guestLimitModalTitle: 'Sign up free to tailor another CV',
+      guestLimitModalSub:
+        'You have already used your 1 guest trial. Create a free Beta account to keep tailoring CVs in PDF and DOCX.',
       modalTitle: 'Create your account to tailor this role',
       modalSub:
         'Your job prompt is saved. Sign up for Free Beta (5 CVs included) to upload your base CV once and download your bespoke PDF and DOCX files.',
@@ -1736,6 +1816,14 @@ Requisitos:
         'Our AI engine is temporarily saturated due to high demand. Please try again later or continue editing and downloading your existing CVs.',
       invalidWaitlistEmail: 'Enter a valid email address to join the Pro waitlist.',
       waitlistSaveFailed: 'Failed to save your Pro waitlist request.',
+      guestTrialUsed:
+        'You have already used your 1 free guest trial. Create a free account to keep tailoring CVs.',
+      guestRefineLimitReached:
+        'You have already used the skill refinement included in your guest trial. Create a free account to keep refining and saving your CVs.',
+      guestNeedJobLinkOrText:
+        'Paste a job link or at least 40 characters of the job description.',
+      guestUrlFallback:
+        'We could not automatically read that job link. Paste the job description below and try again (your free trial was not used).',
       tailoredRoleFallback: 'Tailored Role',
       generateFailed: 'Failed to generate tailored CV.',
       notFound: 'Tailored CV not found.',

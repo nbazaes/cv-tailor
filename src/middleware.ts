@@ -27,7 +27,16 @@ function isProtectedPagePath(pathname: string): boolean {
 }
 
 function isPublicApiPath(pathname: string): boolean {
-  return pathname === '/api/waitlist-pro' || pathname === '/api/waitlist-pro/';
+  return (
+    pathname === '/api/waitlist-pro' ||
+    pathname === '/api/waitlist-pro/' ||
+    pathname === '/api/guest-trial' ||
+    pathname === '/api/guest-trial/' ||
+    pathname === '/api/guest-trial/download' ||
+    pathname === '/api/guest-trial/download/' ||
+    pathname === '/api/guest-trial/refine' ||
+    pathname === '/api/guest-trial/refine/'
+  );
 }
 
 function isProtectedApiPath(pathname: string): boolean {

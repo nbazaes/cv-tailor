@@ -4,6 +4,7 @@ import LandingTryPrompt from './LandingTryPrompt';
 import ProWaitlistBox from './ProWaitlistBox';
 import TailorFlowDemo from './TailorFlowDemo';
 import { getServerEnv } from '../lib/env';
+import { resolveGuestTrialState, type GuestTrialClientPayload } from '../lib/guest-trial';
 import { getMessages, type Locale } from '../lib/i18n';
 import {
   buildCanonicalUrl,
@@ -25,6 +26,8 @@ const { userId } = Astro.locals.auth();
 const isSignedIn = Boolean(userId);
 let hasCompleteProfile = false;
 let userEmail = '';
+let initialGuestTrialUsed = false;
+let initialGuestTrial: GuestTrialClientPayload | null = null;
 
 if (userId) {
   try {
@@ -33,6 +36,15 @@ if (userId) {
     userEmail = profileRow.email || '';
   } catch {
     hasCompleteProfile = false;
+  }
+} else {
+  try {
+    const guestState = await resolveGuestTrialState(Astro.request);
+    initialGuestTrialUsed = guestState.used;
+    initialGuestTrial = guestState.trial;
+  } catch {
+    initialGuestTrialUsed = false;
+    initialGuestTrial = null;
   }
 }
 
@@ -120,6 +132,8 @@ const structuredData = buildLandingStructuredData({
             client:visible
             isSignedIn={isSignedIn}
             hasCompleteProfile={hasCompleteProfile}
+            initialGuestTrialUsed={initialGuestTrialUsed}
+            initialGuestTrial={initialGuestTrial}
             locale={locale}
           />
         </div>
