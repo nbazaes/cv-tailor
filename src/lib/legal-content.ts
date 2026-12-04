@@ -23,8 +23,8 @@ export interface LegalDocument {
   sections: LegalSection[];
 }
 
-const LAST_UPDATED_ES = '27 de noviembre de 2026';
-const LAST_UPDATED_EN = 'November 27, 2026';
+const LAST_UPDATED_ES = '3 de diciembre de 2026';
+const LAST_UPDATED_EN = 'December 3, 2026';
 
 export function getLegalDocument(kind: LegalDocKind, locale: Locale): LegalDocument {
   if (kind === 'privacy') {
@@ -62,8 +62,9 @@ const PRIVACY_ES: LegalDocument = {
         'Datos de cuenta: tu correo electrónico, nombre e identificador de usuario para autenticar tu sesión y mantener tu espacio privado separado del resto.',
         'Tus CVs originales y tu Perfil Maestro: los archivos que subes (PDF, DOCX, ODT o TXT) y los datos estructurados de tu experiencia, educación, proyectos y habilidades.',
         'Ofertas laborales y CVs adaptados: los enlaces o textos de ofertas que ingresas, los resultados del análisis ATS y los documentos PDF y DOCX que generas para que puedas editarlos o volver a descargarlos.',
+        'Prueba rápida sin cuenta (invitado): si usas la prueba gratuita única sin registrarte, procesamos el CV y la oferta que envías, guardamos una cookie técnica HttpOnly (sl_guest_trial) y un hash irreversible (SHA-256) de tu dirección IP únicamente para hacer cumplir el límite de una prueba por visitante.',
         'Lista de aviso opcional: si decides anotarte para el futuro Pase Pro, guardamos tu correo únicamente para avisarte cuando esté disponible.',
-        'Preferencias básicas del navegador: guardamos tu idioma elegido en una cookie técnica (sl_locale) y tu preferencia de tema claro u oscuro en localStorage. No usamos cookies publicitarias ni rastreadores de anuncios.',
+        'Preferencias técnicas y seguridad anti-bot: guardamos tu idioma elegido en una cookie técnica (sl_locale), tu preferencia de tema claro u oscuro en localStorage y el estado local del borrador/prueba en el navegador. En los formularios públicos aplicamos verificación anti-bot con Cloudflare Turnstile y límites de frecuencia por IP. No usamos cookies publicitarias ni rastreadores de anuncios.',
       ],
     },
     {
@@ -85,7 +86,7 @@ const PRIVACY_ES: LegalDocument = {
       bullets: [
         'Aislamiento de archivos en almacenamiento privado: cada CV subido y cada PDF o DOCX generado se guarda en Cloudflare R2 bajo un prefijo exclusivo para tu cuenta, sin URLs públicas ni acceso cruzado entre usuarios.',
         'Base de datos protegida por cuenta: tu Perfil Maestro y tu historial en PostgreSQL (Supabase) operan con Row Level Security (RLS) y validación de sesión autenticada vía Clerk en cada solicitud.',
-        'Cero cookies publicitarias ni rastreadores: solo guardamos preferencias técnicas mínimas en tu navegador (sl_locale para el idioma y tu preferencia de tema claro u oscuro en localStorage).',
+        'Cero cookies publicitarias ni rastreadores: solo usamos cookies y almacenamiento técnico mínimo (sl_locale para el idioma, sl_guest_trial para recuperar tu prueba invitada única y tu preferencia de tema claro u oscuro en localStorage), además de Cloudflare Turnstile para frenar bots sin perfiles publicitarios.',
         'Procesamiento puntual para adaptar tu CV: el texto de tus CVs y ofertas se envía a Google Gemini API únicamente para estructurar tu perfil y redactar las adaptaciones que solicitas.',
       ],
     },
@@ -99,7 +100,8 @@ const PRIVACY_ES: LegalDocument = {
         'Google Gemini API (Google): recibe el contenido de los CVs y ofertas que envías para extraer tu perfil y redactar las adaptaciones.',
         'Clerk: gestiona el registro, el inicio de sesión y la seguridad de tu cuenta autenticada.',
         'Supabase: aloja nuestra base de datos PostgreSQL interna donde se guardan tu Perfil Maestro, tus adaptaciones y la lista de aviso opcional.',
-        'Cloudflare (Workers y R2): ejecuta la aplicación web, protege la red y almacena de forma privada tus archivos originales y tus CVs exportados en PDF y DOCX.',
+        'Cloudflare (Workers, R2, Rate Limiting y Turnstile): ejecuta la aplicación web, almacena de forma privada tus archivos originales y CVs exportados en PDF/DOCX, aplica límites de frecuencia y verifica envíos en formularios públicos mediante Cloudflare Turnstile para prevenir spam y abuso automatizado.',
+        'Google Fonts (Google): sirve las tipografías web de la interfaz (Instrument Sans, Figtree y JetBrains Mono) directamente al navegador.',
       ],
       links: [
         { label: 'Privacidad de Google', href: 'https://policies.google.com/privacy' },
@@ -164,8 +166,9 @@ const PRIVACY_EN: LegalDocument = {
         'Account information: your email address, name, and user identifier to authenticate your session and keep your workspace private.',
         'Source resumes and Master Profile: the resume files you upload (PDF, DOCX, ODT, or TXT) and the structured career data you save (experience, education, projects, and skills).',
         'Job postings and tailored resumes: the job URLs or descriptions you paste, ATS match results, and the PDF and DOCX files generated so you can edit and re-download them.',
+        'One-time guest trial (no account): if you use the single frictionless guest trial without signing up, we process the CV and job posting you submit, set an HttpOnly functional cookie (sl_guest_trial), and store a one-way cryptographic hash (SHA-256) of your IP address solely to enforce the one-trial-per-visitor limit.',
         'Optional waitlist email: if you sign up to hear about the future Pro Pass, we store your email solely to send that one-time notification.',
-        'Basic browser preferences: your language choice in a functional cookie (sl_locale) and your light/dark theme override in localStorage. We do not use advertising cookies or ad trackers.',
+        'Functional browser preferences and anti-bot checks: we store your language choice in a functional cookie (sl_locale), your light/dark theme override in localStorage, and draft/trial UI state in browser storage. Public forms use Cloudflare Turnstile verification and IP rate limiting to stop automated abuse. We do not use advertising cookies or ad trackers.',
       ],
     },
     {
@@ -187,7 +190,7 @@ const PRIVACY_EN: LegalDocument = {
       bullets: [
         'Isolated private file storage: every uploaded CV and exported PDF or DOCX is stored in Cloudflare R2 under an exclusive per-user prefix, with no public URLs and no cross-account access.',
         'Per-account database isolation: your Master Profile and tailored CV history in PostgreSQL (Supabase) run with Row Level Security (RLS) and authenticated Clerk session checks on every request.',
-        'Zero ad cookies or trackers: we only store minimal functional preferences in your browser (sl_locale for language and your light/dark theme override in localStorage).',
+        'Zero ad cookies or trackers: we only use minimal functional storage (sl_locale for language, sl_guest_trial to reopen your one-time guest trial, and your light/dark theme override in localStorage), plus Cloudflare Turnstile to block bots without ad profiling.',
         'On-demand processing for tailoring: your CV and job description text is sent to the Google Gemini API solely to structure your profile and draft the tailored versions you request.',
       ],
     },
@@ -201,7 +204,8 @@ const PRIVACY_EN: LegalDocument = {
         'Google Gemini API (Google): processes the resume and job description text you submit to structure your profile and draft tailored versions.',
         'Clerk: handles sign-up, sign-in, and authenticated user sessions.',
         'Supabase: hosts our internal PostgreSQL database storing your Master Profile, tailored resume history, and optional waitlist entry.',
-        'Cloudflare (Workers and R2): runs the web application, protects network traffic, and privately stores your uploaded resumes and exported PDF/DOCX files.',
+        'Cloudflare (Workers, R2, Rate Limiting, and Turnstile): runs the web application, privately stores your uploaded resumes and exported PDF/DOCX files, enforces rate limits, and verifies public form submissions through Cloudflare Turnstile to prevent spam and automated abuse.',
+        'Google Fonts (Google): delivers the interface web fonts (Instrument Sans, Figtree, and JetBrains Mono) directly to your browser.',
       ],
       links: [
         { label: 'Google Privacy Policy', href: 'https://policies.google.com/privacy' },
@@ -294,9 +298,13 @@ const TERMS_ES: LegalDocument = {
     },
     {
       id: 'propiedad-intelectual',
-      heading: '6. Propiedad intelectual de la plataforma',
+      heading: '6. Licencia de código abierto (AGPL-3.0) y propiedad intelectual',
       paragraphs: [
-        'El software, diseño, textos y marca de Sastre laboral pertenecen a sus respectivos autores y no pueden copiarse ni redistribuirse con fines comerciales sin autorización, sin perjuicio de los componentes de código abierto utilizados bajo sus propias licencias.',
+        'El código fuente de Sastre laboral es software libre publicado bajo la licencia GNU Affero General Public License v3.0 (AGPL-3.0-only). Puedes consultar, copiar, modificar y redistribuir el código cumpliendo sus términos: en particular, si modificas el software y lo ofreces como servicio en red a terceros, debes poner a disposición el código fuente modificado bajo la misma licencia AGPL-3.0 y conservar los avisos de autoría y licencia.',
+        'Las bibliotecas y recursos de terceros integrados mantienen sus propias licencias permisivas (MIT, Apache-2.0 y SIL OFL-1.1), documentadas en el archivo THIRD_PARTY_NOTICES.md del repositorio. La licencia del código fuente no otorga derechos sobre el nombre comercial, marca o dominio oficial de Sastre laboral (sastre.bazaes.cl).',
+      ],
+      links: [
+        { label: 'Licencia GNU AGPL-3.0', href: 'https://www.gnu.org/licenses/agpl-3.0.html' },
       ],
     },
     {
@@ -382,9 +390,13 @@ const TERMS_EN: LegalDocument = {
     },
     {
       id: 'ip',
-      heading: '6. Platform intellectual property',
+      heading: '6. Open-source license (AGPL-3.0) and intellectual property',
       paragraphs: [
-        'The Sastre laboral software, design, copy, and branding belong to their respective owners and may not be copied or redistributed commercially without permission, subject to any open-source components governed by their own licenses.',
+        'The source code of Sastre laboral is free and open-source software licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only). You may inspect, copy, modify, and redistribute the code under its terms: notably, if you modify the software and make it available to users over a network, you must provide the modified source code under AGPL-3.0 and preserve copyright and license notices.',
+        'Third-party libraries and assets remain governed by their own permissive open-source licenses (MIT, Apache-2.0, and SIL OFL-1.1), documented in THIRD_PARTY_NOTICES.md in the repository. The source code license does not grant trademark rights over the Sastre laboral name, branding, or official domain (sastre.bazaes.cl).',
+      ],
+      links: [
+        { label: 'GNU AGPL-3.0 License', href: 'https://www.gnu.org/licenses/agpl-3.0.html' },
       ],
     },
     {

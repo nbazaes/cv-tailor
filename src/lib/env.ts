@@ -14,6 +14,9 @@ export interface RuntimeEnv {
   PUBLIC_CLERK_PUBLISHABLE_KEY?: string;
   PUBLIC_SITE_URL?: string;
   ENFORCE_QUOTAS?: string;
+  PUBLIC_TURNSTILE_SITEKEY?: string;
+  TURNSTILE_SECRET?: string;
+  TURNSTILE_HOSTNAMES?: string;
 }
 
 let cachedCloudflareEnv: RuntimeEnv | null = null;
@@ -62,5 +65,13 @@ export async function getServerEnv(): Promise<RuntimeEnv> {
       cfEnv.PUBLIC_SITE_URL || metaEnv.PUBLIC_SITE_URL || procEnv.PUBLIC_SITE_URL,
     ENFORCE_QUOTAS:
       cfEnv.ENFORCE_QUOTAS || metaEnv.ENFORCE_QUOTAS || procEnv.ENFORCE_QUOTAS,
+    PUBLIC_TURNSTILE_SITEKEY:
+      cfEnv.PUBLIC_TURNSTILE_SITEKEY ||
+      metaEnv.PUBLIC_TURNSTILE_SITEKEY ||
+      procEnv.PUBLIC_TURNSTILE_SITEKEY,
+    TURNSTILE_SECRET:
+      cfEnv.TURNSTILE_SECRET || metaEnv.TURNSTILE_SECRET || procEnv.TURNSTILE_SECRET,
+    TURNSTILE_HOSTNAMES:
+      cfEnv.TURNSTILE_HOSTNAMES || metaEnv.TURNSTILE_HOSTNAMES || procEnv.TURNSTILE_HOSTNAMES,
   };
 }

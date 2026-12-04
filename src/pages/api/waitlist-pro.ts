@@ -3,6 +3,7 @@ import { clerkClient } from '@clerk/astro/server';
 import { getServerEnv } from '../../lib/env';
 import { getMessages, normalizeLocaleTag, resolveRequestLocale } from '../../lib/i18n';
 import { upsertProWaitlistEntry } from '../../lib/supabase';
+import { verifyTurnstileToken } from '../../lib/turnstile';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ALLOWED_SOURCES = new Set(['landing', 'quota_limit', 'dashboard']);
@@ -25,8 +26,8 @@ export const POST: APIRoute = async (context) => {
 
   try {
     const env = await getServerEnv();
+    const clientIp = getClientIp(context.request);
     if (env.WAITLIST_RATE_LIMITER) {
-      const clientIp = getClientIp(context.request);
       const { success } = await env.WAITLIST_RATE_LIMITER.limit({
         key: `waitlist:${clientIp}`,
       });
@@ -57,9 +58,32 @@ export const POST: APIRoute = async (context) => {
       email?: string;
       locale?: string;
       source?: string;
+      turnstileToken?: string;
+      'cf-turnstile-response'?: string;
     };
 
     const { userId } = context.locals.auth();
+    if (!userId) {
+      const turnstileToken = String(
+        body['cf-turnstile-response'] || body.turnstileToken || ''
+      ).trim();
+      const turnstileResult = await verifyTurnstileToken({
+        token: turnstileToken,
+        expectedAction: 'waitlist-pro',
+        clientIp,
+        env,
+      });
+      if (!turnstileResult.ok) {
+        const message =
+          reqLocale === 'en'
+            ? 'Security verification failed. Please complete the check and try again.'
+            : 'No pudimos validar la verificación de seguridad. Complétala e inténtalo de nuevo.';
+        return new Response(JSON.stringify({ code: 'TURNSTILE_FAILED', error: message }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    }
     let email = (body.email || '').trim().toLowerCase();
 
     if (!email && userId) {

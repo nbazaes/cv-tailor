@@ -11,3 +11,4 @@ coverage/
 .DS_Store
 .clerk/
 .hallmark/shots/
+supabase/.temp/

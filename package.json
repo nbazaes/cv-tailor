@@ -2,6 +2,7 @@
   "name": "cv-tailor",
   "type": "module",
   "version": "0.1.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "scripts": {
     "dev": "astro dev",

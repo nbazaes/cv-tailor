@@ -25,6 +25,7 @@ import {
 import { getMessages, resolveRequestLocale } from '../../../lib/i18n';
 import { extractJobFromUrl } from '../../../lib/job-scraper';
 import { buildGuestTailoredR2Key, putGuestObject } from '../../../lib/r2';
+import { verifyTurnstileToken } from '../../../lib/turnstile';
 import { createEmptyMasterProfile } from '../../../types/cv';
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
@@ -112,8 +113,26 @@ export const POST: APIRoute = async (context) => {
       );
     }
 
-    // 2. Validate form inputs BEFORE reserving the 1-time trial
+    // 2. Validate form inputs & Turnstile BEFORE reserving the 1-time trial
     const formData = await context.request.formData();
+    const turnstileToken = String(formData.get('cf-turnstile-response') || '').trim();
+    const turnstileResult = await verifyTurnstileToken({
+      token: turnstileToken,
+      expectedAction: 'guest-trial',
+      clientIp,
+      env,
+    });
+    if (!turnstileResult.ok) {
+      const msg =
+        locale === 'en'
+          ? 'Security verification failed. Please complete the check and try again.'
+          : 'No pudimos validar la verificación de seguridad. Complétala e inténtalo de nuevo.';
+      return new Response(JSON.stringify({ code: 'TURNSTILE_FAILED', error: msg }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const file = formData.get('file');
     const rawJobUrl = String(formData.get('jobUrl') || '').trim();
     const rawJobDescription = String(formData.get('jobDescription') || '').trim();

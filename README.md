@@ -81,9 +81,9 @@ pnpm run cf-typegen # Regenera tipos de bindings en worker-configuration.d.ts
 
 1. Configura la instancia **Production** en Clerk para `sastre.bazaes.cl` (subdominio Frontend API `clerk.sastre.bazaes.cl`) y obtén `pk_live_...` y `sk_live_...`.
 2. Asegura que el bucket R2 `cv-tailor-docs` exista en tu cuenta de Cloudflare y que las migraciones de `supabase/migrations/` estén aplicadas en producción.
-3. Compila y despliega pasando la clave pública live de Clerk (las variables `PUBLIC_*` se inyectan en build time):
+3. Compila y despliega pasando las claves públicas live de Clerk y Turnstile (las variables `PUBLIC_*` se inyectan en build time):
    ```bash
-   PUBLIC_CLERK_PUBLISHABLE_KEY="pk_live_..." pnpm run deploy
+   PUBLIC_CLERK_PUBLISHABLE_KEY="pk_live_..." PUBLIC_TURNSTILE_SITEKEY="0x4..." pnpm run deploy
    ```
 4. Carga los secretos de runtime en el Worker:
    ```bash
@@ -92,14 +92,18 @@ pnpm run cf-typegen # Regenera tipos de bindings en worker-configuration.d.ts
    pnpm wrangler secret put SUPABASE_URL
    pnpm wrangler secret put SUPABASE_SERVICE_ROLE_KEY
    pnpm wrangler secret put GEMINI_API_KEY
+   pnpm wrangler secret put TURNSTILE_SECRET
    ```
-5. Las variables no secretas (`PUBLIC_SITE_URL`, `PUBLIC_CLERK_SIGN_IN_URL`, `PUBLIC_CLERK_SIGN_UP_URL`, `GEMINI_MODEL`, `ENFORCE_QUOTAS="true"`) y el dominio custom `sastre.bazaes.cl` se gestionan desde [`wrangler.jsonc`](./wrangler.jsonc).
+5. Las variables no secretas (`PUBLIC_SITE_URL`, `PUBLIC_CLERK_SIGN_IN_URL`, `PUBLIC_CLERK_SIGN_UP_URL`, `GEMINI_MODEL`, `ENFORCE_QUOTAS="true"`, `TURNSTILE_HOSTNAMES="sastre.bazaes.cl"`) y el dominio custom `sastre.bazaes.cl` se gestionan desde [`wrangler.jsonc`](./wrangler.jsonc).
 
 ## Seguridad y multi-tenancy
 
-- `src/middleware.ts` protege `/dashboard*`, `/profile*`, `/tailor*` y `/api/*` (excepto `/api/waitlist-pro`) mediante `clerkMiddleware()` e inyecta cabeceras de seguridad (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`).
+- `src/middleware.ts` protege `/dashboard*`, `/profile*`, `/tailor*` y `/api/*` (excepto `/api/waitlist-pro` y `/api/guest-trial*`) mediante `clerkMiddleware()` e inyecta cabeceras de seguridad (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`).
+- Los endpoints públicos `/api/guest-trial` y `/api/waitlist-pro` cuentan con Cloudflare Rate Limiting y verificación server-side de **Cloudflare Turnstile** (`src/lib/turnstile.ts`).
 - Toda consulta a Supabase y toda clave en R2 valida pertenencia estricta a `clerk_user_id` (`users/{userId}/...`). Las tablas tienen RLS activado sin políticas públicas (`anon` bloqueado).
 
-## Licencias y avisos de terceros
+## Licencia y avisos de terceros
+
+El código fuente de **Sastre laboral** se distribuye bajo la licencia **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** — consulta [`LICENSE`](./LICENSE).
 
 Todas las licencias y atribuciones de terceros —incluyendo la licencia MIT de [`Paramchoudhary/ResumeSkills`](https://github.com/Paramchoudhary/ResumeSkills) (`resume-ats-optimizer`) y [`iart-ai/web-animation-skills`](https://github.com/iart-ai/web-animation-skills)— están documentadas en [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) y en el directorio [`licenses/`](./licenses/).

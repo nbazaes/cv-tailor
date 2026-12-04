@@ -3775,6 +3775,13 @@ body .sl-clerk-modal-footer > div {
   gap: var(--space-sm);
 }
 
+.turnstile-slot {
+  display: flex;
+  align-items: center;
+  min-height: 65px;
+  margin-block: var(--space-2);
+}
+
 /* Print adaptation: isolate the ATS CV sheet cleanly */
 @media print {
   .skip,

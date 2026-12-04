@@ -10,6 +10,7 @@ import type { GuestTrialClientPayload } from '../lib/guest-trial';
 import { getMessages, type Locale } from '../lib/i18n';
 import { prefersReducedMotion } from '../lib/motion';
 import TailoringOverlay, { type TailoringOverlayState } from './TailoringOverlay';
+import TurnstileWidget, { getPublicTurnstileSitekey } from './TurnstileWidget';
 
 export const DRAFT_STORAGE_KEY = 'cv_tailor_pending_draft';
 const GUEST_TRIAL_LOCAL_KEY = 'sastre_laboral_guest_trial_used';
@@ -64,6 +65,9 @@ export default function LandingTryPrompt({
   const [overlayState, setOverlayState] = useState<TailoringOverlayState>('idle');
   const [overlayScore, setOverlayScore] = useState<number | undefined>(undefined);
   const [overlayError, setOverlayError] = useState<ModalErrorInfo | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileEnabled = Boolean(getPublicTurnstileSitekey());
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalReason, setModalReason] = useState<'default' | 'limit'>('default');
@@ -196,6 +200,15 @@ export default function LandingTryPrompt({
       return;
     }
 
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMsg(
+        locale === 'en'
+          ? 'Please complete the security check before continuing.'
+          : 'Completa la verificación de seguridad antes de continuar.'
+      );
+      return;
+    }
+
     setErrorMsg('');
     setUrlFallbackHighlight(false);
     setOverlayError(null);
@@ -208,6 +221,9 @@ export default function LandingTryPrompt({
       formData.append('jobUrl', jobUrl.trim());
       formData.append('jobDescription', jobText.trim());
       formData.append('onePage', String(onePage));
+      if (turnstileToken) {
+        formData.append('cf-turnstile-response', turnstileToken);
+      }
 
       const res = await fetch('/api/guest-trial', {
         method: 'POST',
@@ -268,6 +284,11 @@ export default function LandingTryPrompt({
       const modalErr = buildModalErrorFromCatch(err, locale);
       setOverlayError(modalErr);
       setOverlayState('error');
+    } finally {
+      if (turnstileEnabled) {
+        setTurnstileToken('');
+        setTurnstileResetKey((prev) => prev + 1);
+      }
     }
   };
 
@@ -653,6 +674,18 @@ export default function LandingTryPrompt({
               />
               <span>{t.onePageLabel}</span>
             </label>
+
+            {showGuestForm && turnstileEnabled && (
+              <TurnstileWidget
+                action="guest-trial"
+                locale={locale}
+                resetKey={turnstileResetKey}
+                onTokenChange={(token) => {
+                  setTurnstileToken(token);
+                  if (token && errorMsg) setErrorMsg('');
+                }}
+              />
+            )}
 
             <p
               id="landing-prompt-help"

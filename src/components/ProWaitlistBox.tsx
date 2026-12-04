@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getMessages, type Locale } from '../lib/i18n';
 import BastingSpinner from './BastingSpinner';
+import TurnstileWidget, { getPublicTurnstileSitekey } from './TurnstileWidget';
 
 interface Props {
   locale?: Locale;
@@ -22,6 +23,9 @@ export default function ProWaitlistBox({
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileRequired = !isSignedIn && Boolean(getPublicTurnstileSitekey());
 
   const canOneClick = isSignedIn && (!email || SIMPLE_EMAIL_CHECK.test(email.trim()));
 
@@ -31,6 +35,15 @@ export default function ProWaitlistBox({
 
     if (!isSignedIn && !SIMPLE_EMAIL_CHECK.test(trimmed)) {
       setErrorMsg(t.invalidEmailError);
+      return;
+    }
+
+    if (turnstileRequired && !turnstileToken) {
+      setErrorMsg(
+        locale === 'en'
+          ? 'Please complete the security check before continuing.'
+          : 'Completa la verificación de seguridad antes de continuar.'
+      );
       return;
     }
 
@@ -45,6 +58,7 @@ export default function ProWaitlistBox({
           email: trimmed || undefined,
           locale,
           source,
+          'cf-turnstile-response': turnstileToken || undefined,
         }),
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
@@ -58,6 +72,10 @@ export default function ProWaitlistBox({
       setErrorMsg(t.genericError);
     } finally {
       setSubmitting(false);
+      if (turnstileRequired) {
+        setTurnstileToken('');
+        setTurnstileResetKey((prev) => prev + 1);
+      }
     }
   };
 
@@ -95,6 +113,18 @@ export default function ProWaitlistBox({
             }}
           />
         </div>
+      )}
+
+      {turnstileRequired && (
+        <TurnstileWidget
+          action="waitlist-pro"
+          locale={locale}
+          resetKey={turnstileResetKey}
+          onTokenChange={(token) => {
+            setTurnstileToken(token);
+            if (token && errorMsg) setErrorMsg('');
+          }}
+        />
       )}
 
       <div className="waitlist-box__actions">

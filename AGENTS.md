@@ -27,7 +27,7 @@ Aplicación full-stack bilingüe (**Español e Inglés**) en **Astro 6 SSR + Clo
 
 ## Comandos
 
-Ejecutar desde `/home/nicolas/Desarrollo/cv-tailor` usando `pnpm`:
+Ejecutar desde la raíz del proyecto usando `pnpm`:
 
 - Desarrollo local (Workers `workerd` + R2 local): `pnpm run dev`
 - Tests unitarios (Vitest): `pnpm run test`
@@ -44,7 +44,7 @@ Ejecutar desde `/home/nicolas/Desarrollo/cv-tailor` usando `pnpm`:
 - **Runtime Cloudflare Workers**: Usa `@astrojs/cloudflare` (nunca `@astrojs/node` ni binarios nativos como LibreOffice/Puppeteer en código de producción). Mantener `compatibility_date` en `wrangler.jsonc` soportada por la versión instalada de `workerd`.
 - **Variables y secretos** (`.env` y `.dev.vars` en local; `wrangler secret put` en producción):
   - `PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `PUBLIC_CLERK_SIGN_UP_URL=/sign-up`
-  - `SUPABASE_URL` (`https://hkxkkfcehgummfsudkbg.supabase.co`), `SUPABASE_SERVICE_ROLE_KEY`
+  - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
   - `GEMINI_API_KEY`, `GEMINI_MODEL` (por defecto `gemini-2.5-flash`)
   - Binding R2: `CV_BUCKET` apuntando al bucket `cv-tailor-docs`.
 - **Seguridad multi-tenant**:
@@ -58,5 +58,5 @@ Ejecutar desde `/home/nicolas/Desarrollo/cv-tailor` usando `pnpm`:
 
 ## Referencias útiles
 
-- Proyecto Supabase vinculado: `hkxkkfcehgummfsudkbg` (`sa-east-1`). Para empujar nuevas migraciones remotas: `supabase db push --remote --yes`.
+- Para empujar nuevas migraciones remotas de Supabase (con proyecto vinculado localmente): `supabase db push --remote --yes`.
 - Para reclamar la instancia de desarrollo de Clerk en tu cuenta: `clerk auth login` dentro de la raíz del proyecto.
