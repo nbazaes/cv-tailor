@@ -648,3 +648,111 @@ Apply the resume-ats-optimizer checklist and keyword placement strategy to gener
     jobAnalysisSnapshot: jobSnapshot,
   };
 }
+
+export interface ApplicationChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export async function answerApplicationQuestion(params: {
+  question: string;
+  history?: ApplicationChatTurn[];
+  tailoredCv: TailoredCV;
+  masterProfile: MasterProfile;
+  jobTitle: string;
+  companyName?: string;
+  jobDescription: string;
+}): Promise<string> {
+  const { ai, model } = await getGeminiClient();
+
+  const compactCv = {
+    language: params.tailoredCv.language,
+    targetJobTitle: params.tailoredCv.targetJobTitle || params.jobTitle,
+    targetCompany: params.tailoredCv.targetCompany || params.companyName || '',
+    contact: {
+      fullName: params.tailoredCv.contact?.fullName || params.masterProfile.contact?.fullName || '',
+      headline: params.tailoredCv.contact?.headline || '',
+      location: params.tailoredCv.contact?.location || params.masterProfile.contact?.location || '',
+    },
+    summary: params.tailoredCv.summary,
+    skills: params.tailoredCv.skills,
+    matchedKeywords: params.tailoredCv.matchedKeywords,
+    missingKeywords: params.tailoredCv.missingKeywords,
+    experience: params.tailoredCv.experience,
+    projects: params.tailoredCv.projects,
+    education: params.tailoredCv.education,
+    certifications: params.tailoredCv.certifications,
+    languages: params.tailoredCv.languages,
+  };
+
+  const compactProfileExtras = {
+    summary: params.masterProfile.summary,
+    skills: params.masterProfile.skills,
+    learningSkills: params.masterProfile.learningSkills || [],
+    experience: params.masterProfile.experience,
+    projects: params.masterProfile.projects,
+    education: params.masterProfile.education,
+    certifications: params.masterProfile.certifications,
+    languages: params.masterProfile.languages,
+  };
+
+  const trimmedJobDescription = (params.jobDescription || '').slice(0, 6000);
+
+  const systemInstruction = `You are Sastre laboral's Application Q&A Assistant helping a job candidate answer screening and portal questions (e.g., "Why do you want to work at this company?", "What is your experience with X?", "Tell us about a relevant achievement", salary/availability guidance, etc.) for a specific job application.
+
+STRICT RULES:
+1. Write ready-to-paste answers in FIRST PERSON ("I..." / "Mi experiencia...") from the candidate's perspective, unless the user explicitly asks for coaching advice or bullet points.
+2. ZERO HALLUCINATION: Use ONLY real employers, roles, projects, skills, certifications, dates, and metrics explicitly present in the candidate's Tailored CV or Master Profile below. NEVER invent years of experience, companies, tools, or numbers.
+3. HONEST GAP HANDLING: If the question asks about a skill, tool, or domain NOT present in the candidate's profile (or listed under missingKeywords / learningSkills), be honest and constructive: acknowledge that you haven't used it deeply in production yet (or are currently learning it), connect it to the closest real transferable experience from the profile, and express readiness to ramp up quickly.
+4. NATURAL & CONCISE: Aim for 1-2 clear, human-sounding paragraphs (~70-150 words) ready to paste into an application form, unless the user asks for a different length or format. Avoid clichés, robotic filler, or markdown headings/bold unless requested.
+5. LANGUAGE: Respond in the same language as the user's latest question. If ambiguous, use the language of the job posting (${params.tailoredCv.language || 'es'}).
+
+TARGET ROLE: ${params.jobTitle}${params.companyName ? ` at ${params.companyName}` : ''}
+
+JOB DESCRIPTION:
+${trimmedJobDescription}
+
+CANDIDATE TAILORED CV (JSON):
+${JSON.stringify(compactCv)}
+
+CANDIDATE FULL MASTER PROFILE (JSON):
+${JSON.stringify(compactProfileExtras)}`;
+
+  const safeHistory = (params.history || [])
+    .filter(
+      (turn) =>
+        (turn.role === 'user' || turn.role === 'assistant') &&
+        typeof turn.content === 'string' &&
+        turn.content.trim().length > 0
+    )
+    .slice(-10)
+    .map((turn) => ({
+      role: turn.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: turn.content.trim().slice(0, 2000) }],
+    }));
+
+  const contents = [
+    ...safeHistory,
+    {
+      role: 'user',
+      parts: [{ text: params.question.trim().slice(0, 2000) }],
+    },
+  ];
+
+  const response = await ai.models.generateContent({
+    model,
+    contents,
+    config: {
+      systemInstruction,
+      temperature: 0.35,
+      maxOutputTokens: 800,
+    },
+  });
+
+  const reply = response.text?.trim();
+  if (!reply) {
+    throw new Error('Gemini returned an empty response while answering the application question.');
+  }
+
+  return reply;
+}

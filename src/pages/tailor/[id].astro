@@ -33,13 +33,13 @@ const { heading, lead, tailorAnother } = t.workspace;
   locale={locale}
   noindex={true}
 >
-  <div class="container app-page workspace-stack">
-    <div class="page-head">
+  <div class="container app-page workspace-stack workspace-stack--compact">
+    <div class="page-head page-head--compact">
       <div>
         <h1>{heading}</h1>
         <p class="lead">{lead}</p>
       </div>
-      <a class="btn btn--quiet" href="/tailor">{tailorAnother}</a>
+      <a class="btn btn--quiet btn--compact" href="/tailor">{tailorAnother}</a>
     </div>
 
     <TailoredCvWorkspace

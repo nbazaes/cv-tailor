@@ -5,7 +5,7 @@ export const FREE_TAILORED_CV_LIMIT = 5;
 export const FREE_DAILY_AI_OPS_LIMIT = 15;
 export const PRO_DAILY_AI_OPS_LIMIT = 100;
 
-export type AiOperationKind = 'generate' | 'refine' | 'upload';
+export type AiOperationKind = 'generate' | 'refine' | 'upload' | 'chat';
 export type QuotaErrorCode = 'FREE_CV_LIMIT_REACHED' | 'DAILY_AI_LIMIT_REACHED';
 
 export class QuotaExceededError extends Error {
