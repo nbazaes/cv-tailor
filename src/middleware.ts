@@ -1,3 +1,4 @@
+import type { MiddlewareHandler } from 'astro';
 import { clerkMiddleware } from '@clerk/astro/server';
 import { getServerEnv } from './lib/env';
 import { isJobsRadarEnabled } from './lib/quota';
@@ -83,7 +84,11 @@ function isJobsRadarApiPath(pathname: string): boolean {
   );
 }
 
-export const onRequest = clerkMiddleware(async (auth, context, next) => {
+function isSeoCrawlerPath(pathname: string): boolean {
+  return pathname === '/sitemap.xml' || pathname === '/robots.txt';
+}
+
+const clerkHandler = clerkMiddleware(async (auth, context, next) => {
   const pathname = context.url.pathname;
   const method = context.request.method.toUpperCase();
 
@@ -159,3 +164,12 @@ export const onRequest = clerkMiddleware(async (auth, context, next) => {
   const response = await next();
   return withResponseHeaders(response, corsOrigin);
 });
+
+export const onRequest: MiddlewareHandler = async (context, next) => {
+  if (isSeoCrawlerPath(context.url.pathname)) {
+    const response = await next();
+    return withResponseHeaders(response, null);
+  }
+  const response = await clerkHandler(context, next);
+  return response ?? next();
+};
