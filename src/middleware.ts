@@ -1,5 +1,6 @@
 import { clerkMiddleware } from '@clerk/astro/server';
 import { getServerEnv } from './lib/env';
+import { isJobsRadarEnabled } from './lib/quota';
 import {
   extractBearerExtensionToken,
   isExtensionAllowedApiPath,
@@ -64,6 +65,24 @@ function isProtectedApiPath(pathname: string): boolean {
   return isApiPath(pathname) && !isPublicApiPath(pathname);
 }
 
+function isJobsRadarPagePath(pathname: string): boolean {
+  return pathname === '/jobs' || pathname.startsWith('/jobs/');
+}
+
+function isJobsRadarApiPath(pathname: string): boolean {
+  if (pathname === '/api/jobs/extract-url' || pathname === '/api/jobs/extract-url/') {
+    return false;
+  }
+  return (
+    pathname === '/api/jobs' ||
+    pathname.startsWith('/api/jobs/') ||
+    pathname === '/api/applications' ||
+    pathname.startsWith('/api/applications/') ||
+    pathname === '/api/internal/jobs/ingest' ||
+    pathname === '/api/internal/jobs/ingest/'
+  );
+}
+
 export const onRequest = clerkMiddleware(async (auth, context, next) => {
   const pathname = context.url.pathname;
   const method = context.request.method.toUpperCase();
@@ -84,6 +103,26 @@ export const onRequest = clerkMiddleware(async (auth, context, next) => {
         return withResponseHeaders(new Response(null, { status: 204 }), corsOrigin);
       }
       return withResponseHeaders(new Response(null, { status: 403 }), null);
+    }
+  }
+
+  if (isJobsRadarPagePath(pathname) || isJobsRadarApiPath(pathname)) {
+    const env = await getServerEnv();
+    if (!isJobsRadarEnabled(env.JOBS_RADAR_ENABLED)) {
+      if (isJobsRadarApiPath(pathname)) {
+        return withResponseHeaders(
+          new Response(
+            JSON.stringify({
+              error: 'Job Radar is currently paused (standby).',
+              code: 'JOBS_RADAR_STANDBY',
+            }),
+            { status: 503, headers: { 'Content-Type': 'application/json' } }
+          ),
+          corsOrigin
+        );
+      }
+      const fallbackUrl = new URL('/dashboard', context.url.origin);
+      return withResponseHeaders(Response.redirect(fallbackUrl.toString(), 302), null);
     }
   }
 

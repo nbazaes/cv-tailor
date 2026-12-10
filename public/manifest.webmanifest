@@ -34,12 +34,6 @@
   ],
   "shortcuts": [
     {
-      "name": "Portal de empleos",
-      "short_name": "Empleos",
-      "url": "/jobs",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
-    },
-    {
       "name": "Confeccionar CV",
       "short_name": "Confeccionar",
       "url": "/tailor",

@@ -18,6 +18,7 @@ export interface RuntimeEnv {
   TURNSTILE_SECRET?: string;
   TURNSTILE_HOSTNAMES?: string;
   JOB_INGEST_SECRET?: string;
+  JOBS_RADAR_ENABLED?: string;
   CHROME_EXTENSION_IDS?: string;
 }
 
@@ -77,6 +78,8 @@ export async function getServerEnv(): Promise<RuntimeEnv> {
       cfEnv.TURNSTILE_HOSTNAMES || metaEnv.TURNSTILE_HOSTNAMES || procEnv.TURNSTILE_HOSTNAMES,
     JOB_INGEST_SECRET:
       cfEnv.JOB_INGEST_SECRET || metaEnv.JOB_INGEST_SECRET || procEnv.JOB_INGEST_SECRET,
+    JOBS_RADAR_ENABLED:
+      cfEnv.JOBS_RADAR_ENABLED || metaEnv.JOBS_RADAR_ENABLED || procEnv.JOBS_RADAR_ENABLED,
     CHROME_EXTENSION_IDS:
       cfEnv.CHROME_EXTENSION_IDS ||
       metaEnv.CHROME_EXTENSION_IDS ||

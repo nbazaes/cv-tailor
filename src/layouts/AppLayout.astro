@@ -5,6 +5,7 @@ import LanguageToggle from '../components/LanguageToggle';
 import { UserButton } from '@clerk/astro/components';
 import { CLERK_APPEARANCE } from '../lib/clerk-theme';
 import { getServerEnv } from '../lib/env';
+import { isJobsRadarEnabled } from '../lib/quota';
 import {
   BRAND_NAME,
   getMessages,
@@ -56,6 +57,7 @@ const needsClerkLocaleSync =
   isSignedIn || pathname.startsWith('/sign-in') || pathname.startsWith('/sign-up');
 
 const env = await getServerEnv();
+const jobsRadarEnabled = isJobsRadarEnabled(env.JOBS_RADAR_ENABLED);
 const siteOrigin = normalizeSiteOrigin(env.PUBLIC_SITE_URL || Astro.site);
 const canonicalUrl = buildCanonicalUrl(siteOrigin, canonicalPath ?? pathname);
 const resolvedOgImage = ogImage
@@ -246,14 +248,16 @@ const googleFontsHref =
               >
                 {isProfileComplete ? t.layout.navTailor : t.layout.navTailorLocked}
               </a>
-              <a
-                class="nav-link"
-                href="/jobs"
-                aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}
-              >
-                {t.layout.navJobs}
-                {!isPro && <span class="nav-pro-pill">{t.layout.navJobsProTag}</span>}
-              </a>
+              {jobsRadarEnabled && (
+                <a
+                  class="nav-link"
+                  href="/jobs"
+                  aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}
+                >
+                  {t.layout.navJobs}
+                  {!isPro && <span class="nav-pro-pill">{t.layout.navJobsProTag}</span>}
+                </a>
+              )}
             </>
           ) : (
             <>
@@ -313,14 +317,16 @@ const googleFontsHref =
               >
                 {isProfileComplete ? t.layout.navTailor : t.layout.navTailorLocked}
               </a>
-              <a
-                class="nav-link"
-                href="/jobs"
-                aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}
-              >
-                {t.layout.navJobs}
-                {!isPro && <span class="nav-pro-pill">{t.layout.navJobsProTag}</span>}
-              </a>
+              {jobsRadarEnabled && (
+                <a
+                  class="nav-link"
+                  href="/jobs"
+                  aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}
+                >
+                  {t.layout.navJobs}
+                  {!isPro && <span class="nav-pro-pill">{t.layout.navJobsProTag}</span>}
+                </a>
+              )}
             </>
           ) : (
             <>

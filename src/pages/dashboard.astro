@@ -2,7 +2,13 @@
 import AppLayout from '../layouts/AppLayout.astro';
 import DashboardManager from '../components/DashboardManager';
 import ProWaitlistBox from '../components/ProWaitlistBox';
-import { getUserQuotaStatus, isProPlanTier, type UserQuotaStatus } from '../lib/quota';
+import { getServerEnv } from '../lib/env';
+import {
+  getUserQuotaStatus,
+  isJobsRadarEnabled,
+  isProPlanTier,
+  type UserQuotaStatus,
+} from '../lib/quota';
 import { getUserJobActivitySummary } from '../lib/jobs/repository';
 import { getJobsMessages } from '../lib/jobs/i18n';
 import {
@@ -20,6 +26,8 @@ if (!userId) {
   return Astro.redirect('/sign-in');
 }
 
+const env = await getServerEnv();
+const jobsRadarEnabled = isJobsRadarEnabled(env.JOBS_RADAR_ENABLED);
 const { locale } = resolveRequestLocale(Astro.request);
 const t = getMessages(locale);
 const jt = getJobsMessages(locale);
@@ -53,7 +61,7 @@ try {
     listTailoredCvs(userId),
     getUserQuotaStatus(userId),
   ]);
-  if (isProPlanTier(profileRow?.plan_tier)) {
+  if (jobsRadarEnabled && isProPlanTier(profileRow?.plan_tier)) {
     jobKpis = await getUserJobActivitySummary(userId).catch(() => null);
   }
 } catch (err) {
@@ -151,7 +159,7 @@ const freeLimitReached =
       </section>
     )}
 
-    {isPro && jobKpis && !dbError && (
+    {jobsRadarEnabled && isPro && jobKpis && !dbError && (
       <section class="entry">
         <div class="entry__head">
           <span class="entry__title">{jt.dashboardBanner.title}</span>

@@ -77,6 +77,14 @@ export function isQuotaEnforcementEnabled(rawFlag?: string): boolean {
   return rawFlag?.trim().toLowerCase() === 'true';
 }
 
+/**
+ * Job Radar Pro (/jobs, /api/jobs/feed, /api/applications) is in standby by default (`false`).
+ * Set `JOBS_RADAR_ENABLED=true` and re-enable the worker cron to reactivate it.
+ */
+export function isJobsRadarEnabled(rawFlag?: string): boolean {
+  return rawFlag?.trim().toLowerCase() === 'true';
+}
+
 export function currentUtcDateString(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
