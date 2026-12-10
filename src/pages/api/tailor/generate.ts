@@ -1,12 +1,14 @@
 import type { APIRoute } from 'astro';
 import { buildApiErrorResponse } from '../../../lib/ai-errors';
 import { computeJobHash } from '../../../lib/ats-matcher';
+import { resolveApiUserId } from '../../../lib/extension-auth';
 import { generateTailoredCV } from '../../../lib/gemini';
 import { generateAtsPdf } from '../../../lib/exporters/pdf-generator';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../lib/exporters/docx-generator';
 import { getMessages, resolveRequestLocale } from '../../../lib/i18n';
 import { buildTailoredR2Key, putUserObject } from '../../../lib/r2';
-import { assertAndConsumeAiOp, QuotaExceededError } from '../../../lib/quota';
+import { assertAndConsumeAiOp, isProPlanTier, QuotaExceededError } from '../../../lib/quota';
+import { linkTailoredCvToJobApplication } from '../../../lib/jobs/repository';
 import {
   findReusableJobSnapshot,
   getOrCreateProfile,
@@ -17,7 +19,7 @@ export const POST: APIRoute = async (context) => {
   const { locale } = resolveRequestLocale(context.request);
   const t = getMessages(locale).api;
 
-  const { userId } = context.locals.auth();
+  const userId = resolveApiUserId(context);
   if (!userId) {
     return new Response(JSON.stringify({ error: t.authRequired }), {
       status: 401,
@@ -32,6 +34,7 @@ export const POST: APIRoute = async (context) => {
       jobUrl?: string;
       jobDescription?: string;
       onePage?: boolean;
+      jobListingId?: string;
       scraperHints?: {
         location?: string;
         isExpired?: boolean;
@@ -100,6 +103,14 @@ export const POST: APIRoute = async (context) => {
       pdfR2Key: pdfKey,
       docxR2Key: docxKey,
     });
+
+    if (body.jobListingId && isProPlanTier(profileRow.plan_tier)) {
+      try {
+        await linkTailoredCvToJobApplication(userId, body.jobListingId.trim(), record.id);
+      } catch (linkErr) {
+        console.warn('[api/tailor/generate] Non-fatal job application link error:', linkErr);
+      }
+    }
 
     return new Response(JSON.stringify({ id: record.id, record }), {
       headers: { 'Content-Type': 'application/json' },

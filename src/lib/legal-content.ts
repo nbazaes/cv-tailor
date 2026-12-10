@@ -118,8 +118,20 @@ const PRIVACY_ES: LegalDocument = {
       ],
     },
     {
+      id: 'extension-chrome',
+      heading: '7. Extensión de navegador (Chrome y Firefox)',
+      paragraphs: [
+        'La extensión oficial de Sastre laboral para Google Chrome y Mozilla Firefox sigue los mismos principios de privacidad y mínimo acceso que la aplicación web:',
+      ],
+      bullets: [
+        'Lectura estrictamente bajo demanda: la extensión solo lee el título, empresa, ubicación y descripción de la pestaña activa cuando pulsas explícitamente «Leer oferta de esta pestaña». No monitorea tu navegación en segundo plano ni recopila historial de páginas visitadas.',
+        'Permisos mínimos por dominio: utiliza únicamente permisos técnicos necesarios (panel lateral, almacenamiento local, pestaña activa y permiso opcional por dominio solicitado la primera vez que lees una oferta en un sitio). Nunca lee contraseñas ni cookies de otros portales.',
+        'Token personal revocable: al autorizar la extensión desde tu cuenta se genera un token revocable guardado localmente en chrome.storage.local y almacenado en nuestros servidores únicamente como hash criptográfico SHA-256. Puedes desconectar y revocar el acceso en cualquier momento desde el panel lateral.',
+      ],
+    },
+    {
       id: 'control',
-      heading: '7. Conservación y control sobre tus datos',
+      heading: '8. Conservación y control sobre tus datos',
       paragraphs: [
         'Conservamos tu Perfil Maestro y tus CVs adaptados mientras mantengas tu cuenta activa para que puedas reutilizarlos y descargarlos cuando los necesites.',
         'Puedes editar tu información en cualquier momento desde tu Perfil Maestro, eliminar CVs adaptados desde tu espacio de trabajo o eliminar tu cuenta desde la gestión de cuenta de tu perfil de usuario.',
@@ -127,7 +139,7 @@ const PRIVACY_ES: LegalDocument = {
     },
     {
       id: 'cambios',
-      heading: '8. Cambios en esta política y contacto',
+      heading: '9. Cambios en esta política y contacto',
       paragraphs: [
         'Si realizamos cambios relevantes en cómo manejamos la privacidad o en los proveedores que utilizamos, actualizaremos esta página y la fecha visible al comienzo del documento.',
         'Si tienes dudas sobre tus datos o deseas solicitar la eliminación completa de tu cuenta y archivos, escríbenos a contacto@bazaes.cl.',
@@ -222,8 +234,20 @@ const PRIVACY_EN: LegalDocument = {
       ],
     },
     {
+      id: 'chrome-extension',
+      heading: '7. Browser Extension (Chrome & Firefox)',
+      paragraphs: [
+        'The official Sastre laboral browser extension for Google Chrome and Mozilla Firefox follows the same privacy and least-privilege principles as the web application:',
+      ],
+      bullets: [
+        'Strictly on-demand reading: the extension only reads the role title, company, location, and description of your active tab when you explicitly click "Read job from this tab". It never monitors your browsing in the background or collects browsing history.',
+        'Minimal per-site permissions: it only requests essential technical permissions (side panel, local storage, active tab, and an optional per-domain host permission asked the first time you read a posting on a site). It never reads passwords or cookies from other websites.',
+        'Revocable personal token: authorizing the extension issues a scoped, revocable token stored locally in chrome.storage.local and saved on our servers strictly as a SHA-256 cryptographic hash. You can disconnect and revoke access at any time from the Side Panel.',
+      ],
+    },
+    {
       id: 'control',
-      heading: '7. Retention and your control',
+      heading: '8. Retention and your control',
       paragraphs: [
         'We retain your Master Profile and tailored resumes while your account remains active so you can reuse and download them whenever you apply.',
         'You can edit your Master Profile at any time, delete tailored resumes from your workspace, or delete your account through your Clerk account management settings.',
@@ -231,7 +255,7 @@ const PRIVACY_EN: LegalDocument = {
     },
     {
       id: 'changes',
-      heading: '8. Updates and contact',
+      heading: '9. Updates and contact',
       paragraphs: [
         'If we make meaningful changes to how we handle privacy or to the providers we rely on, we will update this page and reflect the new date at the top.',
         'If you have questions about your data or want to request full deletion of your account and files, email us at contacto@bazaes.cl.',
@@ -293,6 +317,7 @@ const TERMS_ES: LegalDocument = {
       heading: '5. Acceso Beta, cupos y futuros planes',
       paragraphs: [
         'Sastre laboral se encuentra en fase Beta pública. Podemos ajustar funciones, establecer límites razonables de uso (como el cupo de adaptaciones gratuitas) o realizar mantenimientos para mejorar la plataforma.',
+        'Los cupos y límites de uso se aplican por cuenta: cada CV confeccionado desde la extensión de navegador (Chrome o Firefox) cuenta de igual manera dentro de tu cupo gratuito (por ejemplo, los 5 CVs incluidos en la Beta) y de tus límites diarios, compartidos con la aplicación web.',
         'El acceso Beta actual no requiere tarjeta de crédito. Si en el futuro incorporamos modalidades de pago como el Pase de Búsqueda Pro, informaremos claramente sus precios y condiciones antes de realizar cualquier cobro.',
       ],
     },
@@ -385,6 +410,7 @@ const TERMS_EN: LegalDocument = {
       heading: '5. Beta access, limits, and future plans',
       paragraphs: [
         'Sastre laboral is currently in Public Beta. We may update features, apply reasonable usage quotas (such as free tailored CV allowances), or perform maintenance to improve reliability.',
+        'Quotas and usage limits apply per account: resumes tailored through the browser extension (Chrome or Firefox) count identically toward your free allowance (such as the 5 Beta CVs) and daily limits, shared with the web application.',
         'Current Beta access requires no credit card. If we introduce paid options in the future (such as the Pro Search Pass), prices and terms will be clearly presented before any charge.',
       ],
     },

@@ -79,6 +79,11 @@ export function buildRobotsTxt(origin: string): string {
     'Disallow: /dashboard',
     'Disallow: /profile',
     'Disallow: /tailor',
+    'Disallow: /jobs',
+    'Disallow: /applications',
+    'Disallow: /extension',
+    'Disallow: /try',
+    'Disallow: /offline',
     'Disallow: /sign-in',
     'Disallow: /sign-up',
     '',
@@ -151,7 +156,12 @@ export function buildLandingStructuredData(params: {
         '@id': `${cleanOrigin}/#organization`,
         name: BRAND_NAME,
         url: `${cleanOrigin}/`,
-        logo: `${cleanOrigin}/favicon.svg`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${cleanOrigin}/icons/icon-512.png`,
+          width: 512,
+          height: 512,
+        },
         contactPoint: {
           '@type': 'ContactPoint',
           email: 'contacto@bazaes.cl',
@@ -177,7 +187,7 @@ export function buildLandingStructuredData(params: {
         image: ogImageUrl,
         description: params.description,
         applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web',
+        operatingSystem: 'Web, Android, iOS',
         inLanguage: params.locale,
         areaServed: [
           { '@type': 'Country', name: 'Chile' },
@@ -270,6 +280,8 @@ export function buildGuideStructuredData(params: {
         inLanguage: params.locale === 'es' ? 'es-CL' : 'en',
         image: ogImageUrl,
         mainEntityOfPage: params.canonicalUrl,
+        datePublished: '2026-11-27',
+        dateModified: '2026-12-10',
         author: {
           '@type': 'Organization',
           name: BRAND_NAME,
@@ -279,7 +291,12 @@ export function buildGuideStructuredData(params: {
           '@type': 'Organization',
           name: BRAND_NAME,
           url: `${cleanOrigin}/`,
-          logo: `${cleanOrigin}/favicon.svg`,
+          logo: {
+            '@type': 'ImageObject',
+            url: `${cleanOrigin}/icons/icon-512.png`,
+            width: 512,
+            height: 512,
+          },
         },
       },
       {

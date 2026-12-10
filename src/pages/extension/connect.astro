@@ -1,0 +1,52 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import ExtensionConnectCard from '../../components/ExtensionConnectCard';
+import { isValidChromeExtensionId } from '../../lib/extension-auth';
+import { resolveRequestLocale } from '../../lib/i18n';
+import { isProPlanTier } from '../../lib/quota';
+import { getOrCreateProfile } from '../../lib/supabase';
+
+const { userId } = Astro.locals.auth();
+if (!userId) {
+  return Astro.redirect('/sign-in');
+}
+
+const { locale } = resolveRequestLocale(Astro.request);
+const profileRow = await getOrCreateProfile(userId);
+const isPro = isProPlanTier(profileRow.plan_tier);
+
+const rawExtId = (Astro.url.searchParams.get('ext_id') || '').trim();
+const extId = isValidChromeExtensionId(rawExtId) ? rawExtId : '';
+const stateNonce = (Astro.url.searchParams.get('state') || '').trim().slice(0, 128);
+const browserName = Astro.url.searchParams.get('browser') === 'firefox' ? 'firefox' : 'chrome';
+
+const userDisplay =
+  profileRow.profile_data?.contact?.fullName?.trim() ||
+  profileRow.full_name?.trim() ||
+  profileRow.email?.trim() ||
+  userId;
+
+const title =
+  locale === 'es'
+    ? `Conectar con ${browserName === 'firefox' ? 'Firefox' : 'Chrome'} · Sastre laboral`
+    : `Connect to ${browserName === 'firefox' ? 'Firefox' : 'Chrome'} · Sastre laboral`;
+---
+
+<AppLayout
+  title={title}
+  isProfileComplete={Boolean(profileRow.is_complete)}
+  isPro={isPro}
+  locale={locale}
+  noindex={true}
+>
+  <div class="container ext-connect-page">
+    <ExtensionConnectCard
+      client:load
+      locale={locale}
+      userDisplay={userDisplay}
+      extId={extId}
+      stateNonce={stateNonce}
+      browser={browserName}
+    />
+  </div>
+</AppLayout>

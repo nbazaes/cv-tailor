@@ -42,6 +42,11 @@ describe('Bilingual technical & structured SEO helpers', () => {
     expect(robots).toContain('Disallow: /dashboard');
     expect(robots).toContain('Disallow: /profile');
     expect(robots).toContain('Disallow: /tailor');
+    expect(robots).toContain('Disallow: /jobs');
+    expect(robots).toContain('Disallow: /applications');
+    expect(robots).toContain('Disallow: /extension');
+    expect(robots).toContain('Disallow: /try');
+    expect(robots).toContain('Disallow: /offline');
     expect(robots).toContain('Disallow: /sign-in');
     expect(robots).toContain('Disallow: /sign-up');
     expect(robots).toContain('Sitemap: https://sastre.bazaes.cl/sitemap.xml');
@@ -119,6 +124,9 @@ describe('Bilingual technical & structured SEO helpers', () => {
     const json = JSON.stringify(data);
     expect(json).toContain('"@type":"BreadcrumbList"');
     expect(json).toContain('"@type":"Article"');
+    expect(json).toContain('"datePublished":"2026-11-27"');
+    expect(json).toContain('"dateModified":"2026-12-10"');
+    expect(json).toContain('icons/icon-512.png');
     expect(json).toContain('"@type":"HowTo"');
     expect(json).toContain('"@type":"FAQPage"');
     expect(json).toContain('og-es.png?v=');

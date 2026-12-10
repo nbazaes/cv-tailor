@@ -11,25 +11,37 @@ import { DRAFT_STORAGE_KEY } from './LandingTryPrompt';
 import ProWaitlistBox from './ProWaitlistBox';
 import TailoringOverlay, { type TailoringOverlayState } from './TailoringOverlay';
 
+interface InitialJobPrefill {
+  id?: string;
+  title: string;
+  company: string;
+  url: string;
+  description: string;
+  location?: string;
+  applyUrl?: string;
+}
+
 interface Props {
   locale?: Locale;
   initialLimitReached?: boolean;
   userEmail?: string;
+  initialJob?: InitialJobPrefill;
 }
 
 export default function JobInputForm({
   locale = 'en',
   initialLimitReached = false,
   userEmail = '',
+  initialJob,
 }: Props) {
   const messages = getMessages(locale);
   const t = messages.tailor;
   const q = messages.quota;
 
-  const [jobUrl, setJobUrl] = useState('');
-  const [jobTitle, setJobTitle] = useState('');
-  const [companyName, setCompanyName] = useState('');
-  const [jobDescription, setJobDescription] = useState('');
+  const [jobUrl, setJobUrl] = useState(initialJob?.url || '');
+  const [jobTitle, setJobTitle] = useState(initialJob?.title || '');
+  const [companyName, setCompanyName] = useState(initialJob?.company || '');
+  const [jobDescription, setJobDescription] = useState(initialJob?.description || '');
   const [onePage, setOnePage] = useState(false);
 
   const [fetchingUrl, setFetchingUrl] = useState(false);
@@ -39,13 +51,20 @@ export default function JobInputForm({
   const [generatedScore, setGeneratedScore] = useState<number | undefined>(undefined);
   const [extractedFlash, setExtractedFlash] = useState(false);
   const [limitReached, setLimitReached] = useState(initialLimitReached);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(initialJob ? t.loadedDraftNotice : '');
   const [error, setError] = useState('');
   const [scraperHints, setScraperHints] = useState<{
     location?: string;
     isExpired?: boolean;
     applyUrl?: string;
-  }>({});
+  }>(
+    initialJob
+      ? {
+          location: initialJob.location,
+          applyUrl: initialJob.applyUrl,
+        }
+      : {}
+  );
 
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
   const flashTimerRef = useRef<number | null>(null);
@@ -219,6 +238,7 @@ export default function JobInputForm({
           jobDescription: activeDescription,
           onePage,
           scraperHints,
+          jobListingId: initialJob?.id || undefined,
         }),
       });
       const data = (await res.json().catch(() => null)) as {

@@ -8,6 +8,7 @@ import { detectSkillBridges } from '../lib/ats-matcher';
 import { computeCvDiff } from '../lib/cv-diff';
 import type { GuestTrialClientPayload } from '../lib/guest-trial';
 import { getMessages, type Locale } from '../lib/i18n';
+import { getMatchScorePhrase } from '../lib/match-score';
 import { useReducedMotion } from '../lib/motion';
 import type { SkillClaimItem, SkillClaimLevel } from '../types/cv';
 import TailoringOverlay, { type TailoringOverlayState } from './TailoringOverlay';
@@ -375,6 +376,7 @@ export default function GuestTrialWorkspace({
             </span>
             <span className="num">{ws.atsTargetHint}</span>
           </div>
+          <p className="match-score-hint">{getMatchScorePhrase(displayScore, locale)}</p>
           <div
             className="ats-meter"
             role="progressbar"

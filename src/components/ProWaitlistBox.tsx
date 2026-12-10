@@ -7,7 +7,7 @@ interface Props {
   locale?: Locale;
   isSignedIn?: boolean;
   defaultEmail?: string;
-  source?: 'landing' | 'quota_limit' | 'dashboard';
+  source?: 'landing' | 'quota_limit' | 'dashboard' | 'jobs_gate';
 }
 
 const SIMPLE_EMAIL_CHECK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

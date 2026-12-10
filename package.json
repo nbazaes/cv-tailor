@@ -11,7 +11,15 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
-    "cf-typegen": "wrangler types"
+    "jobs:collect": "node scripts/collect-jobs.mjs",
+    "cf-typegen": "wrangler types",
+    "ext:build": "pnpm --dir extension build",
+    "ext:build:local": "pnpm --dir extension build:local",
+    "ext:firefox:build": "pnpm --dir extension build:firefox",
+    "ext:firefox:build:local": "pnpm --dir extension build:firefox:local",
+    "ext:pack": "node scripts/pack-extensions.mjs",
+    "ext:check": "pnpm --dir extension check",
+    "ext:test": "pnpm --dir extension test"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^13.5.4",

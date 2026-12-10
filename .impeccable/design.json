@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-26T04:55:00Z",
+  "generatedAt": "2026-12-10T19:39:00Z",
   "title": "Design System: Sastre laboral",
   "extensions": {
     "colorMeta": {
@@ -649,9 +649,24 @@
         "purpose": "Symmetric state interpolation token."
       },
       {
+        "name": "ease-crisp",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Crisp blade articulation for the wordmark tailoring shears."
+      },
+      {
+        "name": "ease-spring",
+        "value": "cubic-bezier(0.34, 1.32, 0.64, 1)",
+        "purpose": "Detent icon rotation curve for interactive toggles."
+      },
+      {
         "name": "dur-micro",
         "value": "120ms",
         "purpose": "Button active-press 1px depression feedback."
+      },
+      {
+        "name": "dur-exit",
+        "value": "160ms",
+        "purpose": "Asymmetric exit transitions and reduced-motion Tier-2 color/opacity feedback."
       },
       {
         "name": "dur-short",
@@ -661,10 +676,23 @@
       {
         "name": "dur-long",
         "value": "460ms",
-        "purpose": "Extended atmospheric transition token."
+        "purpose": "Meter/count transitions and extended atmospheric settles."
+      },
+      {
+        "name": "dur-focal",
+        "value": "560ms",
+        "purpose": "Single authored Hero Stage focal arrival duration."
       }
     ],
     "breakpoints": [
+      {
+        "name": "xs",
+        "value": "24rem (384px)"
+      },
+      {
+        "name": "workbench-tabs",
+        "value": "34rem (544px)"
+      },
       {
         "name": "sm",
         "value": "40rem (640px)"
@@ -745,7 +773,7 @@
       "kind": "card",
       "refersTo": "instrument-panel",
       "description": "Signature 20px top-lit outer housing (.entry) with brass tabular tag and 14px inset recessed form bed (.notebook).",
-      "html": "<div class=\"ds-entry\"><div class=\"ds-entry-head\"><span class=\"ds-entry-title\">Mesa de adaptación</span><span class=\"ds-entry-tag\">ATS · PDF + ODT</span></div><div class=\"ds-notebook\"><p class=\"ds-notebook-copy\">Pega la oferta laboral para generar un CV de una columna basado únicamente en tu perfil verificado.</p></div></div>",
+      "html": "<div class=\"ds-entry\"><div class=\"ds-entry-head\"><span class=\"ds-entry-title\">Mesa de adaptación</span><span class=\"ds-entry-tag\">ATS · PDF + DOCX</span></div><div class=\"ds-notebook\"><p class=\"ds-notebook-copy\">Pega la oferta laboral para generar un CV de una columna basado únicamente en tu perfil verificado.</p></div></div>",
       "css": ".ds-entry { max-width: 520px; border-radius: var(--radius-entry, 20px); background: linear-gradient(var(--color-paper-2, oklch(99.1% 0.005 248)), var(--color-paper-3, oklch(94.6% 0.012 252))); box-shadow: var(--edge-light, inset 0 1px 0 oklch(99.5% 0.004 248 / 0.72)), var(--shadow-panel, 0 1px 0 oklch(18.5% 0.036 258 / 0.14), 0 24px 48px -18px oklch(18.5% 0.036 258 / 0.24)); overflow: hidden; } .ds-entry-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px 12px; } .ds-entry-title { font-family: var(--font-display, 'Instrument Sans', sans-serif); font-size: var(--text-md, 1.0625rem); font-weight: 500; letter-spacing: -0.015em; color: var(--color-ink, oklch(18.5% 0.036 258)); } .ds-entry-tag { font-family: var(--font-outlier, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; font-size: var(--text-xs, 0.8125rem); color: var(--color-brass, oklch(50% 0.105 78)); } .ds-notebook { margin: 0 16px 16px; padding: 24px; border-radius: var(--radius-bed, 14px); background: var(--color-bed, oklch(92.8% 0.015 252)); box-shadow: var(--shadow-bed, inset 0 1px 3px oklch(18.5% 0.036 258 / 0.1)); } .ds-notebook-copy { margin: 0; font-family: var(--font-body, 'Figtree', sans-serif); font-size: var(--text-sm, 0.875rem); line-height: 1.55; color: var(--color-muted, oklch(44% 0.026 258)); }"
     },
     {

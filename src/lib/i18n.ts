@@ -87,6 +87,8 @@ const MESSAGES = {
       dashboardTitle: 'Panel: Sastre laboral Beta',
       profileTitle: 'Perfil maestro: Sastre laboral Beta',
       tailorTitle: 'Adaptar CV: Sastre laboral Beta',
+      jobsTitle: 'Explorar ofertas: Sastre laboral Pro',
+      jobDetailTitle: 'Detalle de oferta: Sastre laboral Pro',
       tailoredDocSuffix: 'CV a medida | Sastre laboral',
       signInTitle: 'Iniciar sesión: Sastre laboral',
       signUpTitle: 'Crear cuenta: Sastre laboral',
@@ -101,6 +103,8 @@ const MESSAGES = {
       navProfile: 'Perfil maestro',
       navTailor: 'Adaptar CV',
       navTailorLocked: 'Adaptar CV (completa tu perfil)',
+      navJobs: 'Explorar',
+      navJobsProTag: 'Pro',
       navHowItWorks: 'Cómo funciona',
       navChile: 'Portales Chile',
       navWhySastre: 'Comparativa',
@@ -200,7 +204,7 @@ const MESSAGES = {
           'Redujo latencia SQL crítica de 840 ms a 190 ms con índices compuestos y particionado.',
         cvSkillsHeading: 'Habilidades verificadas',
         cvSkills: ['TypeScript', 'PostgreSQL', 'APIs REST', 'Cloudflare Workers', 'SQL'],
-        atsScoreLabel: 'Ajuste ATS verificado',
+        atsScoreLabel: 'Coincidencia con la oferta',
         atsScoreValue: '91%',
         exportPdfBadge: 'PDF (1 pág.)',
         exportDocxBadge: 'Word (.docx)',
@@ -211,11 +215,11 @@ const MESSAGES = {
       carouselResume: 'Reanudar',
       carouselPauseAria: 'Pausar rotación automática de vistas',
       carouselResumeAria: 'Reanudar rotación automática de vistas',
-      tabAtsSheet: 'Hoja ATS y diff',
-      tabAtsScore: 'Score ATS real',
+      tabAtsSheet: 'Hoja ATS y cambios',
+      tabAtsScore: 'Coincidencia real',
       tabSkillCheck: 'Puentes y brechas',
       tabMasterRecord: 'Antes de postular',
-      panel1Title: 'Una columna limpia + diff real contra tu CV base',
+      panel1Title: 'Una columna limpia + cambios resaltados frente a tu CV base',
       panel1Copy:
         'Sin tablas multicolumna ni gráficos que rompan Workday, Greenhouse, Lever, Buk o AIRA. Ves exactamente qué cambió respecto a tu Perfil Maestro antes de descargar.',
       sampleHeadline: 'Ingeniera Backend & Datos Senior',
@@ -354,7 +358,7 @@ const MESSAGES = {
       step2Title: 'Pega el enlace o aviso',
       step2Copy:
         'Extrae enlaces de Get on Board, Chiletrabajos, BNE o Mipleo en un clic, o pega el texto desde Trabajando.cl, Computrabajo o LinkedIn.',
-      step3Title: 'Revisa el diff y exporta',
+      step3Title: 'Revisa los cambios y exporta',
       step3Copy: 'Confirma brechas reales, edita en vivo y descarga en PDF y Word (.docx).',
       pricingTitle: 'Empieza gratis en la Beta pública',
       pricingLead:
@@ -367,7 +371,7 @@ const MESSAGES = {
         'Todo el motor de Sastre laboral para consolidar tu trayectoria y postular con CVs verificables.',
       freePlanFeatures: [
         'Perfil Maestro unificado desde múltiples archivos PDF, DOCX, ODT o TXT',
-        '5 CVs a medida completos con Score ATS determinista y diff en vivo',
+        '5 CVs a medida completos con coincidencia real y cambios resaltados',
         'Opción de condensación exacta a 1 página y adaptación automática ES / EN',
         'Descargas ilimitadas en PDF y Word (.docx) de tus CVs generados',
       ],
@@ -376,12 +380,12 @@ const MESSAGES = {
       proPlanTitle: 'Pase de Búsqueda Pro',
       proPlanTag: 'Próximamente',
       proPlanDesc:
-        'Pensado para semanas intensas de postulación: un pase acotado sin cobros mensuales olvidados cuando ya conseguiste empleo.',
+        'Un portal completo de búsqueda de trabajo sobre tu Perfil Maestro: descubre vacantes reales en Chile y remoto, mide afinidad sin gastar créditos y confecciona tu CV bajo demanda.',
       proPlanFeatures: [
-        'Volumen ampliado de CVs a medida para campañas activas de búsqueda',
-        'Re-adaptaciones rápidas al incorporar nuevas habilidades y proyectos',
-        'Prioridad en extracción y análisis de ofertas extensas en ES / EN',
-        'Acceso anticipado y precio preferencial para usuarios de la Beta',
+        'Portal completo de búsqueda de trabajo: radar en Chile, LATAM, remoto y ATS directos sin duplicados',
+        'Match determinista contra tu Perfil Maestro y confección de CV bajo demanda en 1 clic por vacante',
+        'Seguimiento (CRM) de postulaciones con estados, notas de entrevistas y respuestas rápidas chilenas',
+        'Volumen ampliado de CVs a medida y acceso anticipado con precio preferencial para usuarios Beta',
       ],
       faqTitle: 'Preguntas frecuentes sobre personalización por oferta y portales en Chile',
       faqLead:
@@ -524,10 +528,10 @@ Responsibilities:
       guestSubmitButton: 'Probar gratis sin registro',
       guestDefaultHint:
         'Sube tu CV y pega el enlace de la oferta. Tu primera prueba es sin registro y te entrega PDF y DOCX listos.',
-      guestResultAtsLabel: 'Ajuste ATS',
+      guestResultAtsLabel: 'Coincidencia con la oferta',
       guestDownloadPdf: 'Descargar PDF',
       guestDownloadDocx: 'Descargar Word (.docx)',
-      guestOpenWorkspaceBtn: 'Abrir mi CV, diff y habilidades',
+      guestOpenWorkspaceBtn: 'Abrir mi CV, cambios y habilidades',
       guestMatchedLabel: 'Coincidencias',
       guestMissingLabel: 'Brechas detectadas',
       guestDiffHeading: 'Cambios respecto a tu CV original',
@@ -581,7 +585,7 @@ Responsibilities:
       emptyIncomplete:
         'Aún no has generado CVs a medida. Completa primero tu perfil maestro para comenzar.',
       colRole: 'Cargo y empresa',
-      colMatch: 'Ajuste ATS',
+      colMatch: 'Coincidencia',
       colLang: 'Idioma',
       colDate: 'Fecha',
       colActions: 'Acciones',
@@ -596,7 +600,7 @@ Responsibilities:
       filterAll: 'Todos',
       sortLabel: 'Ordenar por',
       sortNewest: 'Más recientes',
-      sortScore: 'Mayor ajuste ATS',
+      sortScore: 'Mayor coincidencia con la oferta',
       sortTitle: 'Cargo (A–Z)',
       filteredCount: (shown: number, total: number) => `Mostrando ${shown} de ${total}`,
       emptyFilter: 'No hay postulaciones que coincidan con tu búsqueda.',
@@ -811,7 +815,7 @@ Responsibilities:
         successTitle: '¡Tu CV a medida está listo!',
         successSub: (score?: number) =>
           typeof score === 'number'
-            ? `PDF y DOCX confeccionados con éxito · Ajuste ATS: ${Math.round(score)}%. Abriendo vista previa…`
+            ? `PDF y DOCX confeccionados con éxito · Coincidencia con la oferta: ${Math.round(score)}%. Abriendo vista previa…`
             : 'PDF y DOCX confeccionados con éxito. Abriendo tu vista previa…',
       },
       refine: {
@@ -825,7 +829,7 @@ Responsibilities:
         successTitle: '¡CV re-adaptado con éxito!',
         successSub: (prevScore?: number, nextScore?: number) =>
           typeof prevScore === 'number' && typeof nextScore === 'number'
-            ? `Ajuste ATS actualizado de ${Math.round(prevScore)}% a ${Math.round(nextScore)}%.`
+            ? `Coincidencia con la oferta actualizada de ${Math.round(prevScore)}% a ${Math.round(nextScore)}%.`
             : 'Tus archivos PDF y DOCX ya incluyen tus nuevas habilidades.',
       },
       upload: {
@@ -843,7 +847,7 @@ Responsibilities:
       heading: 'Vista previa y descarga',
       lead: 'Edita cualquier sección del documento en vivo y descarga tus archivos PDF y DOCX de una sola columna.',
       tailorAnother: 'Adaptar otra oferta',
-      atsMatch: 'Ajuste ATS',
+      atsMatch: 'Coincidencia con la oferta',
       atsMeterAria: 'Progreso del escaneo ATS de 0 a 100 por ciento',
       atsTargetHint: 'Meta recomendada: 80%+',
       onePageBadge: '1 página',
@@ -1050,6 +1054,8 @@ Responsibilities:
       dashboardTitle: 'Workspace: Sastre laboral Beta',
       profileTitle: 'Master profile: Sastre laboral Beta',
       tailorTitle: 'Tailor CV: Sastre laboral Beta',
+      jobsTitle: 'Explore jobs: Sastre laboral Pro',
+      jobDetailTitle: 'Job detail: Sastre laboral Pro',
       tailoredDocSuffix: 'Tailored CV | Sastre laboral',
       signInTitle: 'Sign in: Sastre laboral',
       signUpTitle: 'Create account: Sastre laboral',
@@ -1064,6 +1070,8 @@ Responsibilities:
       navProfile: 'Master profile',
       navTailor: 'Tailor CV',
       navTailorLocked: 'Tailor CV (complete profile first)',
+      navJobs: 'Jobs',
+      navJobsProTag: 'Pro',
       navHowItWorks: 'How it works',
       navChile: 'Chile boards',
       navWhySastre: 'Comparison',
@@ -1163,7 +1171,7 @@ Responsibilities:
           'Cut critical SQL query latency from 840 ms to 190 ms via composite indexing and partitioning.',
         cvSkillsHeading: 'Verified Skills',
         cvSkills: ['TypeScript', 'PostgreSQL', 'REST APIs', 'Cloudflare Workers', 'SQL'],
-        atsScoreLabel: 'Verified ATS match',
+        atsScoreLabel: 'Verified job match',
         atsScoreValue: '91%',
         exportPdfBadge: 'PDF (1 page)',
         exportDocxBadge: 'Word (.docx)',
@@ -1174,11 +1182,11 @@ Responsibilities:
       carouselResume: 'Resume',
       carouselPauseAria: 'Pause automatic view rotation',
       carouselResumeAria: 'Resume automatic view rotation',
-      tabAtsSheet: 'ATS sheet & diff',
-      tabAtsScore: 'Real ATS score',
+      tabAtsSheet: 'ATS sheet & changes',
+      tabAtsScore: 'Real job match',
       tabSkillCheck: 'Skill bridges',
       tabMasterRecord: 'Before applying',
-      panel1Title: 'Single-column sheet + live diff against your base CV',
+      panel1Title: 'Single-column sheet + highlighted changes vs. your base CV',
       panel1Copy:
         'Built without multi-column tables or decorative charts that break Workday, Greenhouse, or Lever. Inspect every exact change against your Master Profile before downloading.',
       sampleHeadline: 'Senior Backend & Data Engineer',
@@ -1317,7 +1325,7 @@ Responsibilities:
       step2Title: 'Attach the target job',
       step2Copy:
         'Extract links from Get on Board, Chiletrabajos, BNE, or Mipleo in one click, or paste job text from Trabajando.cl, Computrabajo, or LinkedIn.',
-      step3Title: 'Verify diff and export',
+      step3Title: 'Review changes and export',
       step3Copy: 'Confirm honest skill gaps, fine-tune live, and download PDF & Word (.docx).',
       pricingTitle: 'Start free in Public Beta',
       pricingLead:
@@ -1330,7 +1338,7 @@ Responsibilities:
         'Full access to the Sastre laboral engine to unify your career history and ship verifiable applications.',
       freePlanFeatures: [
         'Unified Master Profile merged from multiple PDF, DOCX, ODT, or TXT files',
-        '5 complete tailored CVs with deterministic ATS score and live diff',
+        '5 complete tailored CVs with real job match and highlighted changes',
         'Guaranteed 1-page condensation option & automatic ES / EN matching',
         'Unlimited PDF and Word (.docx) downloads of your generated CVs',
       ],
@@ -1339,12 +1347,12 @@ Responsibilities:
       proPlanTitle: 'Pro Job-Search Pass',
       proPlanTag: 'Coming soon',
       proPlanDesc:
-        'Built for active application sprints: a time-boxed pass with zero lingering monthly charges once you land your next role.',
+        'A complete job-search portal built around your Master Profile: discover fresh Chile & remote roles, check deterministic fit first, and tailor CVs on demand.',
       proPlanFeatures: [
-        'Expanded tailored CV allowance for active job-hunting campaigns',
-        'Fast re-tailoring as you add newly remembered skills and projects',
-        'Priority extraction and analysis on long bilingual job descriptions',
-        'Early access and beta-member pricing when Pro launches',
+        'Complete job-search portal: deduplicated radar across Chile boards, remote hubs, and direct ATS',
+        'Deterministic match against your Master Profile plus 1-click on-demand CV tailoring per role',
+        'Application tracker (CRM) with stages, interview notes, and one-click quick answers',
+        'Expanded tailored CV allowance and early beta-member pricing when Pro launches',
       ],
       faqTitle: 'Frequently asked questions about job-link tailoring in Chile',
       faqLead:
@@ -1487,10 +1495,10 @@ Requisitos:
       guestSubmitButton: 'Try free without signing up',
       guestDefaultHint:
         'Upload your CV and paste a job link. Your first tailored CV needs no sign-up and includes PDF and DOCX downloads.',
-      guestResultAtsLabel: 'ATS match',
+      guestResultAtsLabel: 'Job match',
       guestDownloadPdf: 'Download PDF',
       guestDownloadDocx: 'Download Word (.docx)',
-      guestOpenWorkspaceBtn: 'Open my CV, diff & skills',
+      guestOpenWorkspaceBtn: 'Open my CV, changes & skills',
       guestMatchedLabel: 'Matched',
       guestMissingLabel: 'Detected gaps',
       guestDiffHeading: 'Changes vs. your original CV',
@@ -1544,7 +1552,7 @@ Requisitos:
       emptyIncomplete:
         'No tailored CVs generated yet. Complete your Master Profile first to start tailoring.',
       colRole: 'Role & company',
-      colMatch: 'ATS match',
+      colMatch: 'Job match',
       colLang: 'Language',
       colDate: 'Date',
       colActions: 'Actions',
@@ -1559,7 +1567,7 @@ Requisitos:
       filterAll: 'All',
       sortLabel: 'Sort by',
       sortNewest: 'Newest first',
-      sortScore: 'Highest ATS match',
+      sortScore: 'Highest job match',
       sortTitle: 'Role (A–Z)',
       filteredCount: (shown: number, total: number) => `Showing ${shown} of ${total}`,
       emptyFilter: 'No applications match your current search or filter.',
@@ -1773,7 +1781,7 @@ Requisitos:
         successTitle: 'Your tailored CV is ready!',
         successSub: (score?: number) =>
           typeof score === 'number'
-            ? `PDF & DOCX crafted successfully · ATS match: ${Math.round(score)}%. Opening live preview…`
+            ? `PDF & DOCX crafted successfully · Job match: ${Math.round(score)}%. Opening live preview…`
             : 'PDF & DOCX crafted successfully. Opening your live preview…',
       },
       refine: {
@@ -1787,7 +1795,7 @@ Requisitos:
         successTitle: 'CV re-tailored successfully!',
         successSub: (prevScore?: number, nextScore?: number) =>
           typeof prevScore === 'number' && typeof nextScore === 'number'
-            ? `ATS match updated from ${Math.round(prevScore)}% to ${Math.round(nextScore)}%.`
+            ? `Job match updated from ${Math.round(prevScore)}% to ${Math.round(nextScore)}%.`
             : 'Your PDF and DOCX files now include your added skills.',
       },
       upload: {
@@ -1805,7 +1813,7 @@ Requisitos:
       heading: 'Tailored CV preview & export',
       lead: 'Edit any section of your document live, then download your single-column PDF and DOCX files.',
       tailorAnother: 'Tailor another job',
-      atsMatch: 'ATS match',
+      atsMatch: 'Job match',
       atsMeterAria: 'ATS scan match score from 0 to 100 percent',
       atsTargetHint: 'Recommended target: 80%+',
       onePageBadge: '1 page',

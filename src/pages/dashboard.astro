@@ -2,7 +2,9 @@
 import AppLayout from '../layouts/AppLayout.astro';
 import DashboardManager from '../components/DashboardManager';
 import ProWaitlistBox from '../components/ProWaitlistBox';
-import { getUserQuotaStatus, type UserQuotaStatus } from '../lib/quota';
+import { getUserQuotaStatus, isProPlanTier, type UserQuotaStatus } from '../lib/quota';
+import { getUserJobActivitySummary } from '../lib/jobs/repository';
+import { getJobsMessages } from '../lib/jobs/i18n';
 import {
   getOrCreateProfile,
   listTailoredCvs,
@@ -11,6 +13,7 @@ import {
 } from '../lib/supabase';
 import { getMessages, resolveRequestLocale } from '../lib/i18n';
 import type { TailoredCvRecord, UploadedCvRecord } from '../types/cv';
+import type { JobFeedKpis } from '../types/jobs';
 
 const { userId } = Astro.locals.auth();
 if (!userId) {
@@ -19,6 +22,7 @@ if (!userId) {
 
 const { locale } = resolveRequestLocale(Astro.request);
 const t = getMessages(locale);
+const jt = getJobsMessages(locale);
 const {
   heading,
   leadReady,
@@ -39,6 +43,7 @@ let profileRow: UserProfileRow | null = null;
 let uploads: UploadedCvRecord[] = [];
 let tailoredList: TailoredCvRecord[] = [];
 let quotaStatus: UserQuotaStatus | null = null;
+let jobKpis: JobFeedKpis | null = null;
 let dbError = '';
 
 try {
@@ -48,11 +53,15 @@ try {
     listTailoredCvs(userId),
     getUserQuotaStatus(userId),
   ]);
+  if (isProPlanTier(profileRow?.plan_tier)) {
+    jobKpis = await getUserJobActivitySummary(userId).catch(() => null);
+  }
 } catch (err) {
   dbError = err instanceof Error ? err.message : dbUnavailable;
 }
 
 const isComplete = Boolean(profileRow?.is_complete);
+const isPro = isProPlanTier(profileRow?.plan_tier);
 const quotaBadge =
   quotaStatus?.planTier === 'pro'
     ? t.quota.badgePro
@@ -70,6 +79,7 @@ const freeLimitReached =
 <AppLayout
   title={t.meta.dashboardTitle}
   isProfileComplete={isComplete}
+  isPro={isPro}
   locale={locale}
   noindex={true}
 >
@@ -137,6 +147,27 @@ const freeLimitReached =
           <div>
             <a class="btn btn--primary" href="/profile">{uploadCta}</a>
           </div>
+        </div>
+      </section>
+    )}
+
+    {isPro && jobKpis && !dbError && (
+      <section class="entry">
+        <div class="entry__head">
+          <span class="entry__title">{jt.dashboardBanner.title}</span>
+          <span class="badge badge--ready">{jt.proBadge}</span>
+        </div>
+        <div class="notebook jobs-dash-strip">
+          <div>
+            <p class="panel-copy">{jt.dashboardBanner.subtitle}</p>
+            <div class="jobs-kpi-inline">
+              <span><strong class="num">{jobKpis.discoverCount}</strong> {jt.kpis.discover}</span>
+              <span><strong class="num">{jobKpis.savedCount}</strong> {jt.kpis.saved}</span>
+              <span><strong class="num">{jobKpis.appliedCount}</strong> {jt.kpis.applied}</span>
+              <span><strong class="num">{jobKpis.interviewingCount}</strong> {jt.kpis.interviews}</span>
+            </div>
+          </div>
+          <a class="btn btn--primary" href="/jobs">{jt.dashboardBanner.openHub}</a>
         </div>
       </section>
     )}

@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { resolveApiUserId } from '../../../lib/extension-auth';
 import { getMessages, resolveRequestLocale } from '../../../lib/i18n';
 import { extractJobFromUrl } from '../../../lib/job-scraper';
 
@@ -6,7 +7,7 @@ export const POST: APIRoute = async (context) => {
   const { locale } = resolveRequestLocale(context.request);
   const t = getMessages(locale).api;
 
-  const { userId } = context.locals.auth();
+  const userId = resolveApiUserId(context);
   if (!userId) {
     return new Response(JSON.stringify({ error: t.authRequired }), {
       status: 401,

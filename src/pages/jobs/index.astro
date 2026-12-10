@@ -1,0 +1,88 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import JobExplorer from '../../components/JobExplorer';
+import JobsProGate from '../../components/JobsProGate.astro';
+import { getMessages, resolveRequestLocale } from '../../lib/i18n';
+import { getJobsMessages } from '../../lib/jobs/i18n';
+import { listPersonalizedJobFeed, type JobFeedResponse } from '../../lib/jobs/repository';
+import { isProPlanTier } from '../../lib/quota';
+import { getOrCreateProfile, type UserProfileRow } from '../../lib/supabase';
+
+const { userId } = Astro.locals.auth();
+if (!userId) {
+  return Astro.redirect('/sign-in');
+}
+
+const { locale } = resolveRequestLocale(Astro.request);
+const t = getMessages(locale);
+const jt = getJobsMessages(locale);
+
+let profileRow: UserProfileRow | null = null;
+let initialFeed: JobFeedResponse | null = null;
+let loadError = '';
+
+try {
+  profileRow = await getOrCreateProfile(userId);
+  if (isProPlanTier(profileRow.plan_tier)) {
+    initialFeed = await listPersonalizedJobFeed(userId, profileRow.profile_data, {
+      tab: 'discover',
+      limit: 30,
+    });
+  }
+} catch (err) {
+  loadError = err instanceof Error ? err.message : jt.card.loadError;
+}
+
+const isComplete = Boolean(profileRow?.is_complete);
+const isPro = isProPlanTier(profileRow?.plan_tier);
+---
+
+<AppLayout
+  title={t.meta.jobsTitle}
+  isProfileComplete={isComplete}
+  isPro={isPro}
+  locale={locale}
+  noindex={true}
+>
+  <div class="container app-page workspace-stack">
+    <div class="page-head">
+      <div>
+        <h1>{jt.heading}</h1>
+        <p class="lead">{jt.lead}</p>
+      </div>
+      <div class="section-bar__actions">
+        <span class={isPro ? 'badge badge--ready' : 'badge'}>{jt.proBadge}</span>
+        {isComplete && (
+          <a class="btn btn--quiet" href="/tailor">{t.layout.navTailor}</a>
+        )}
+      </div>
+    </div>
+
+    {loadError && (
+      <div class="status-banner" role="alert">
+        {loadError}
+      </div>
+    )}
+
+    {!isPro ? (
+      <JobsProGate
+        locale={locale}
+        userEmail={profileRow?.email || ''}
+        isProfileComplete={isComplete}
+      />
+    ) : (
+      initialFeed && (
+        <JobExplorer
+          client:load
+          locale={locale}
+          initialItems={initialFeed.items}
+          initialTotal={initialFeed.total}
+          initialKpis={initialFeed.kpis}
+          initialPortals={initialFeed.availablePortals}
+          initialPreferences={initialFeed.preferences}
+          isProfileComplete={isComplete}
+        />
+      )
+    )}
+  </div>
+</AppLayout>

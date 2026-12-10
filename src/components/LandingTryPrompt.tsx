@@ -8,6 +8,7 @@ import {
 import { CLERK_MODAL_APPEARANCE, getClerkLocalization } from '../lib/clerk-theme';
 import type { GuestTrialClientPayload } from '../lib/guest-trial';
 import { getMessages, type Locale } from '../lib/i18n';
+import { getMatchScorePhrase } from '../lib/match-score';
 import { prefersReducedMotion } from '../lib/motion';
 import TailoringOverlay, { type TailoringOverlayState } from './TailoringOverlay';
 import TurnstileWidget, { getPublicTurnstileSitekey } from './TurnstileWidget';
@@ -466,6 +467,7 @@ export default function LandingTryPrompt({
                   <span>{t.guestResultAtsLabel}</span>
                   <span className="ats-scan-box__score num">{trialScore}%</span>
                 </div>
+                <p className="match-score-hint">{getMatchScorePhrase(trialScore, locale)}</p>
                 <div
                   className="ats-meter"
                   role="progressbar"

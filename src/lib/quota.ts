@@ -1,5 +1,10 @@
 import { getServerEnv } from './env';
-import { countTailoredCvs, getOrCreateProfile, getSupabaseAdmin } from './supabase';
+import {
+  countTailoredCvs,
+  getOrCreateProfile,
+  getSupabaseAdmin,
+  type UserProfileRow,
+} from './supabase';
 
 export const FREE_TAILORED_CV_LIMIT = 5;
 export const FREE_DAILY_AI_OPS_LIMIT = 15;
@@ -7,6 +12,28 @@ export const PRO_DAILY_AI_OPS_LIMIT = 100;
 
 export type AiOperationKind = 'generate' | 'refine' | 'upload' | 'chat';
 export type QuotaErrorCode = 'FREE_CV_LIMIT_REACHED' | 'DAILY_AI_LIMIT_REACHED';
+
+export class ProPlanRequiredError extends Error {
+  readonly code = 'PRO_PLAN_REQUIRED' as const;
+  readonly status = 403;
+
+  constructor(message = 'PRO_PLAN_REQUIRED') {
+    super(message);
+    this.name = 'ProPlanRequiredError';
+  }
+}
+
+export function isProPlanTier(planTier?: string | null): boolean {
+  return planTier === 'pro';
+}
+
+export async function assertProPlan(clerkUserId: string): Promise<UserProfileRow> {
+  const profileRow = await getOrCreateProfile(clerkUserId);
+  if (!isProPlanTier(profileRow.plan_tier)) {
+    throw new ProPlanRequiredError();
+  }
+  return profileRow;
+}
 
 export class QuotaExceededError extends Error {
   readonly code: QuotaErrorCode;

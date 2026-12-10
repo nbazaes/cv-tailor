@@ -1,0 +1,33 @@
+{
+  "name": "sastre-laboral-chrome-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "VITE_API_ORIGIN=http://localhost:4321 vite build --watch",
+    "build": "vite build",
+    "build:local": "VITE_API_ORIGIN=http://localhost:4321 vite build",
+    "build:firefox": "TARGET_BROWSER=firefox vite build",
+    "build:firefox:local": "TARGET_BROWSER=firefox VITE_API_ORIGIN=http://localhost:4321 vite build",
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.320",
+    "@types/node": "^26.6.7",
+    "@types/react": "^19.3.1",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.8"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  }
+}

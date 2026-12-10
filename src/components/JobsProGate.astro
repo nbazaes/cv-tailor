@@ -1,0 +1,59 @@
+---
+import ProWaitlistBox from './ProWaitlistBox';
+import { getJobsMessages } from '../lib/jobs/i18n';
+import { getMessages, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  userEmail: string;
+  isProfileComplete: boolean;
+}
+
+const { locale, userEmail, isProfileComplete } = Astro.props;
+const jt = getJobsMessages(locale);
+const t = getMessages(locale);
+---
+
+<div class="pricing-split jobs-gate-grid">
+  <section class="sheet plan-sheet">
+    <div class="plan-head">
+      <h3>{jt.gate.featuresTitle}</h3>
+      <span class="badge badge--ready">{jt.proBadge}</span>
+    </div>
+
+    <p class="panel-copy">{jt.gate.subtitle}</p>
+
+    <ul class="plan-features">
+      {jt.gate.features.map((item) => (
+        <li>{item}</li>
+      ))}
+    </ul>
+
+    <p class="panel-copy jobs-gate-free-note">{jt.gate.freeNotice}</p>
+
+    <div class="plan-sheet__cta jobs-gate-actions">
+      <a class="btn btn--quiet" href="/dashboard">{jt.gate.backDashboard}</a>
+      {isProfileComplete && (
+        <a class="btn btn--primary" href="/tailor">{jt.gate.goTailor}</a>
+      )}
+    </div>
+  </section>
+
+  <section class="entry">
+    <div class="entry__head">
+      <span class="entry__title">{jt.gate.title}</span>
+      <span class="num entry__tag">{jt.proBadge}</span>
+    </div>
+    <div class="notebook plan-notebook">
+      <strong>{t.waitlist.heading}</strong>
+      <p class="panel-copy">{t.waitlist.sub}</p>
+      <ProWaitlistBox
+        client:load
+        locale={locale}
+        isSignedIn={true}
+        defaultEmail={userEmail}
+        source="jobs_gate"
+      />
+    </div>
+  </section>
+</div>

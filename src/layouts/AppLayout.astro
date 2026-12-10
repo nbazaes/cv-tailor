@@ -22,6 +22,7 @@ interface Props {
   title?: string;
   description?: string;
   isProfileComplete?: boolean;
+  isPro?: boolean;
   locale?: Locale;
   canonicalPath?: string;
   noindex?: boolean;
@@ -39,6 +40,7 @@ const {
   title = t.meta.homeTitle,
   description = t.meta.defaultDescription,
   isProfileComplete = false,
+  isPro = false,
   canonicalPath,
   noindex = false,
   alternates,
@@ -85,6 +87,14 @@ const googleFontsHref =
       content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141a2b" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content={BRAND_NAME} />
     <link rel="canonical" href={canonicalUrl} />
 
     {!noindex && alternates && (
@@ -169,6 +179,11 @@ const googleFontsHref =
             }
           }
         }
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+          });
+        }
       } catch {}
     </script>
     <style is:global>
@@ -231,6 +246,14 @@ const googleFontsHref =
               >
                 {isProfileComplete ? t.layout.navTailor : t.layout.navTailorLocked}
               </a>
+              <a
+                class="nav-link"
+                href="/jobs"
+                aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}
+              >
+                {t.layout.navJobs}
+                {!isPro && <span class="nav-pro-pill">{t.layout.navJobsProTag}</span>}
+              </a>
             </>
           ) : (
             <>
@@ -289,6 +312,14 @@ const googleFontsHref =
                 aria-current={pathname.startsWith('/tailor') ? 'page' : undefined}
               >
                 {isProfileComplete ? t.layout.navTailor : t.layout.navTailorLocked}
+              </a>
+              <a
+                class="nav-link"
+                href="/jobs"
+                aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}
+              >
+                {t.layout.navJobs}
+                {!isPro && <span class="nav-pro-pill">{t.layout.navJobsProTag}</span>}
               </a>
             </>
           ) : (

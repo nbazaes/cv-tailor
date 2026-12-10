@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Sastre laboral — CVs a medida",
+  "short_name": "Sastre laboral",
+  "version": "0.1.0",
+  "description": "Confecciona tu CV ATS a medida directamente desde cualquier oferta laboral en tu navegador.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "sastre-laboral@bazaes.cl",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["authenticationInfo", "websiteContent"]
+      }
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["activeTab", "tabs", "scripting", "storage"],
+  "host_permissions": ["__API_ORIGIN__/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "action": {
+    "default_title": "Abrir Sastre laboral",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "sidebar_action": {
+    "default_title": "Sastre laboral",
+    "default_panel": "sidepanel.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["__API_ORIGIN__/extension/connect*"],
+      "js": ["connect-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

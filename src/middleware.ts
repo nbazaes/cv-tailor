@@ -1,19 +1,34 @@
 import { clerkMiddleware } from '@clerk/astro/server';
+import { getServerEnv } from './lib/env';
+import {
+  extractBearerExtensionToken,
+  isExtensionAllowedApiPath,
+  resolveAllowedExtensionCorsOrigin,
+  verifyExtensionToken,
+} from './lib/extension-auth';
 import { getMessages, resolveRequestLocale } from './lib/i18n';
 
 const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
+  ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
   ['X-Content-Type-Options', 'nosniff'],
   ['Referrer-Policy', 'strict-origin-when-cross-origin'],
   ['X-Frame-Options', 'DENY'],
   ['Permissions-Policy', 'camera=(), microphone=(), geolocation=()'],
 ];
 
-function withSecurityHeaders(response: Response): Response {
+function withResponseHeaders(response: Response, corsOrigin: string | null): Response {
   const headers = new Headers(response.headers);
   for (const [key, value] of SECURITY_HEADERS) {
     if (!headers.has(key)) {
       headers.set(key, value);
     }
+  }
+  if (corsOrigin) {
+    headers.set('Access-Control-Allow-Origin', corsOrigin);
+    headers.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept-Language');
+    headers.set('Access-Control-Expose-Headers', 'Content-Disposition');
+    headers.set('Vary', 'Origin');
   }
   return new Response(response.body, {
     status: response.status,
@@ -23,7 +38,7 @@ function withSecurityHeaders(response: Response): Response {
 }
 
 function isProtectedPagePath(pathname: string): boolean {
-  return /^\/(?:dashboard|profile|tailor)(?:\/|$)/.test(pathname);
+  return /^\/(?:dashboard|profile|tailor|jobs|applications|extension)(?:\/|$)/.test(pathname);
 }
 
 function isPublicApiPath(pathname: string): boolean {
@@ -35,33 +50,73 @@ function isPublicApiPath(pathname: string): boolean {
     pathname === '/api/guest-trial/download' ||
     pathname === '/api/guest-trial/download/' ||
     pathname === '/api/guest-trial/refine' ||
-    pathname === '/api/guest-trial/refine/'
+    pathname === '/api/guest-trial/refine/' ||
+    pathname === '/api/internal/jobs/ingest' ||
+    pathname === '/api/internal/jobs/ingest/'
   );
 }
 
+function isApiPath(pathname: string): boolean {
+  return /^\/api(?:\/|$)/.test(pathname);
+}
+
 function isProtectedApiPath(pathname: string): boolean {
-  return /^\/api(?:\/|$)/.test(pathname) && !isPublicApiPath(pathname);
+  return isApiPath(pathname) && !isPublicApiPath(pathname);
 }
 
 export const onRequest = clerkMiddleware(async (auth, context, next) => {
-  const { userId, redirectToSignIn } = auth();
   const pathname = context.url.pathname;
+  const method = context.request.method.toUpperCase();
 
-  if (isProtectedApiPath(pathname) && !userId) {
+  let corsOrigin: string | null = null;
+  if (isApiPath(pathname)) {
+    const requestOrigin = context.request.headers.get('origin');
+    if (
+      requestOrigin?.startsWith('chrome-extension://') ||
+      requestOrigin?.startsWith('moz-extension://')
+    ) {
+      const env = await getServerEnv();
+      corsOrigin = resolveAllowedExtensionCorsOrigin(requestOrigin, env.CHROME_EXTENSION_IDS);
+    }
+
+    if (method === 'OPTIONS') {
+      if (corsOrigin) {
+        return withResponseHeaders(new Response(null, { status: 204 }), corsOrigin);
+      }
+      return withResponseHeaders(new Response(null, { status: 403 }), null);
+    }
+  }
+
+  const { userId: clerkUserId, redirectToSignIn } = auth();
+  let effectiveUserId: string | null = clerkUserId || null;
+
+  if (!effectiveUserId && isProtectedApiPath(pathname)) {
+    const bearerToken = extractBearerExtensionToken(context.request);
+    if (bearerToken && isExtensionAllowedApiPath(pathname, method)) {
+      const verified = await verifyExtensionToken(bearerToken);
+      if (verified) {
+        context.locals.extensionAuth = verified;
+        effectiveUserId = verified.userId;
+      }
+    }
+  }
+
+  if (isProtectedApiPath(pathname) && !effectiveUserId) {
     const { locale } = resolveRequestLocale(context.request);
     const t = getMessages(locale).api;
-    return withSecurityHeaders(
+    return withResponseHeaders(
       new Response(JSON.stringify({ error: t.authRequired }), {
         status: 401,
         headers: { 'Content-Type': 'application/json' },
-      })
+      }),
+      corsOrigin
     );
   }
 
-  if (isProtectedPagePath(pathname) && !userId) {
-    return withSecurityHeaders(redirectToSignIn({ returnBackUrl: context.request.url }));
+  if (isProtectedPagePath(pathname) && !clerkUserId) {
+    return withResponseHeaders(redirectToSignIn({ returnBackUrl: context.request.url }), null);
   }
 
   const response = await next();
-  return withSecurityHeaders(response);
+  return withResponseHeaders(response, corsOrigin);
 });

@@ -1,8 +1,9 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import JobInputForm from '../../components/JobInputForm';
-import { getUserQuotaStatus } from '../../lib/quota';
+import { getUserQuotaStatus, isProPlanTier } from '../../lib/quota';
 import { getOrCreateProfile } from '../../lib/supabase';
+import { getJobListingById } from '../../lib/jobs/repository';
 import { getMessages, resolveRequestLocale } from '../../lib/i18n';
 
 const { userId } = Astro.locals.auth();
@@ -14,6 +15,7 @@ const { locale } = resolveRequestLocale(Astro.request);
 const t = getMessages(locale);
 
 const fromPrompt = Astro.url.searchParams.get('fromPrompt') === '1';
+const requestedJobId = (Astro.url.searchParams.get('jobId') || '').trim();
 const [profileRow, quotaStatus] = await Promise.all([
   getOrCreateProfile(userId),
   getUserQuotaStatus(userId),
@@ -21,6 +23,58 @@ const [profileRow, quotaStatus] = await Promise.all([
 
 if (!profileRow.is_complete) {
   return Astro.redirect(fromPrompt ? '/profile?continuePrompt=1' : '/profile');
+}
+
+const isPro = isProPlanTier(profileRow.plan_tier);
+let initialJob:
+  | {
+      id?: string;
+      title: string;
+      company: string;
+      url: string;
+      description: string;
+      location?: string;
+      applyUrl?: string;
+    }
+  | undefined = undefined;
+
+if (isPro && requestedJobId) {
+  try {
+    const listing = await getJobListingById(requestedJobId);
+    if (listing) {
+      initialJob = {
+        id: listing.id,
+        title: listing.title,
+        company: listing.company,
+        url: listing.ats_direct_url || listing.url,
+        description: listing.description,
+        location: listing.location || undefined,
+        applyUrl: listing.ats_direct_url || listing.url,
+      };
+    }
+  } catch {
+    // Non-fatal: continue with empty form
+  }
+}
+
+// PWA Android Share Target support: /tailor?url=...&text=...&title=...
+if (!initialJob) {
+  const sharedUrlParam = (Astro.url.searchParams.get('url') || '').trim();
+  const sharedTextParam = (Astro.url.searchParams.get('text') || '').trim();
+  const sharedTitleParam = (Astro.url.searchParams.get('title') || '').trim();
+  const urlMatch = `${sharedUrlParam} ${sharedTextParam}`.match(/https?:\/\/[^\s"'<>]+/i);
+  const extractedUrl = urlMatch ? urlMatch[0].replace(/[),.;]+$/, '') : '';
+  const cleanDescription =
+    sharedTextParam && sharedTextParam !== extractedUrl ? sharedTextParam : '';
+
+  if (extractedUrl || cleanDescription || sharedTitleParam) {
+    initialJob = {
+      title: sharedTitleParam,
+      company: '',
+      url: extractedUrl,
+      description: cleanDescription,
+    };
+  }
 }
 
 const quotaBadge =
@@ -39,6 +93,7 @@ const freeLimitReached =
 <AppLayout
   title={t.meta.tailorTitle}
   isProfileComplete={true}
+  isPro={isPro}
   locale={locale}
   noindex={true}
 >
@@ -63,6 +118,7 @@ const freeLimitReached =
       locale={locale}
       initialLimitReached={freeLimitReached}
       userEmail={profileRow.email || ''}
+      initialJob={initialJob}
     />
   </div>
 </AppLayout>

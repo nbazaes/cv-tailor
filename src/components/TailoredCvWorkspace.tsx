@@ -7,6 +7,7 @@ import {
 import { detectSkillBridges } from '../lib/ats-matcher';
 import { buildPreApplyWarnings, computeCvDiff } from '../lib/cv-diff';
 import { getMessages, type Locale } from '../lib/i18n';
+import { getMatchScorePhrase } from '../lib/match-score';
 import { useReducedMotion } from '../lib/motion';
 import ApplicationQaChat from './ApplicationQaChat';
 import BastingSpinner from './BastingSpinner';
@@ -1632,6 +1633,7 @@ export default function TailoredCvWorkspace({
                 </span>
                 <span className="num">{t.atsTargetHint}</span>
               </div>
+              <p className="match-score-hint">{getMatchScorePhrase(displayScore, locale)}</p>
               <div
                 className="ats-meter"
                 role="progressbar"

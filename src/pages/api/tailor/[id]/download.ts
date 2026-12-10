@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { generateAtsPdf } from '../../../../lib/exporters/pdf-generator';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../../lib/exporters/docx-generator';
+import { resolveApiUserId } from '../../../../lib/extension-auth';
 import {
   buildTailoredR2Key,
   getUserObject,
@@ -10,7 +11,7 @@ import {
 import { getTailoredCvById } from '../../../../lib/supabase';
 
 export const GET: APIRoute = async (context) => {
-  const { userId } = context.locals.auth();
+  const userId = resolveApiUserId(context);
   const id = context.params.id;
   if (!userId || !id) {
     return new Response('Unauthorized', { status: 401 });

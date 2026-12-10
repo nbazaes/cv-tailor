@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sin conexión — Sastre laboral</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f5f7fa;
+        --paper-2: #fcfdff;
+        --ink: #182036;
+        --muted: #556079;
+        --rule: #d4dce8;
+        --accent: #d4462c;
+        --accent-ink: #faf9f8;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #141a2b;
+          --paper-2: #1c243a;
+          --ink: #eef2fa;
+          --muted: #9aa6bf;
+          --rule: #2d3752;
+          --accent: #e04f33;
+          --accent-ink: #faf9f8;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.55;
+      }
+      .card {
+        width: min(100%, 420px);
+        padding: 28px 24px;
+        border-radius: 16px;
+        background: var(--paper-2);
+        border: 1px solid var(--rule);
+        display: grid;
+        gap: 14px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 1rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      button {
+        margin-top: 6px;
+        min-height: 48px;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand">
+        <img src="/favicon.svg" width="24" height="24" alt="" />
+        <span>Sastre laboral</span>
+      </div>
+      <h1>Sin conexión a internet</h1>
+      <p>
+        Necesitas conexión para cargar ofertas, sincronizar tu perfil y confeccionar CVs.
+        Revisa tu red e intenta nuevamente.
+      </p>
+      <button type="button" onclick="window.location.reload()">Reintentar</button>
+    </main>
+  </body>
+</html>

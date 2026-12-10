@@ -1,0 +1,70 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import JobDetailWorkspace from '../../components/JobDetailWorkspace';
+import { getMessages, resolveRequestLocale } from '../../lib/i18n';
+import { getJobsMessages } from '../../lib/jobs/i18n';
+import { getJobListingDetailForUser } from '../../lib/jobs/repository';
+import { isProPlanTier } from '../../lib/quota';
+import { getOrCreateProfile } from '../../lib/supabase';
+
+const { userId } = Astro.locals.auth();
+if (!userId) {
+  return Astro.redirect('/sign-in');
+}
+
+const jobId = Astro.params.id?.trim();
+if (!jobId) {
+  return Astro.redirect('/jobs');
+}
+
+const { locale } = resolveRequestLocale(Astro.request);
+const t = getMessages(locale);
+const jt = getJobsMessages(locale);
+
+const profileRow = await getOrCreateProfile(userId);
+const isPro = isProPlanTier(profileRow.plan_tier);
+if (!isPro) {
+  return Astro.redirect('/jobs');
+}
+
+const detail = await getJobListingDetailForUser(userId, profileRow.profile_data, jobId);
+if (!detail) {
+  return Astro.redirect('/jobs');
+}
+---
+
+<AppLayout
+  title={`${detail.job.title} — ${t.meta.jobDetailTitle}`}
+  isProfileComplete={Boolean(profileRow.is_complete)}
+  isPro={true}
+  locale={locale}
+  noindex={true}
+>
+  <div class="container app-page workspace-stack">
+    <div>
+      <a class="btn btn--quiet btn--compact jobs-back-link" href="/jobs">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M10 3.5L5.5 8 10 12.5" />
+        </svg>
+        <span>{jt.detail.backToJobs}</span>
+      </a>
+    </div>
+
+    <JobDetailWorkspace
+      client:load
+      locale={locale}
+      initialDetail={detail}
+      isProfileComplete={Boolean(profileRow.is_complete)}
+    />
+  </div>
+</AppLayout>

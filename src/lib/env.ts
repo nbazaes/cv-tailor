@@ -17,6 +17,8 @@ export interface RuntimeEnv {
   PUBLIC_TURNSTILE_SITEKEY?: string;
   TURNSTILE_SECRET?: string;
   TURNSTILE_HOSTNAMES?: string;
+  JOB_INGEST_SECRET?: string;
+  CHROME_EXTENSION_IDS?: string;
 }
 
 let cachedCloudflareEnv: RuntimeEnv | null = null;
@@ -73,5 +75,11 @@ export async function getServerEnv(): Promise<RuntimeEnv> {
       cfEnv.TURNSTILE_SECRET || metaEnv.TURNSTILE_SECRET || procEnv.TURNSTILE_SECRET,
     TURNSTILE_HOSTNAMES:
       cfEnv.TURNSTILE_HOSTNAMES || metaEnv.TURNSTILE_HOSTNAMES || procEnv.TURNSTILE_HOSTNAMES,
+    JOB_INGEST_SECRET:
+      cfEnv.JOB_INGEST_SECRET || metaEnv.JOB_INGEST_SECRET || procEnv.JOB_INGEST_SECRET,
+    CHROME_EXTENSION_IDS:
+      cfEnv.CHROME_EXTENSION_IDS ||
+      metaEnv.CHROME_EXTENSION_IDS ||
+      procEnv.CHROME_EXTENSION_IDS,
   };
 }
