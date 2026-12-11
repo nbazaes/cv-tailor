@@ -99,6 +99,13 @@ const MESSAGES = {
       homeAria: 'Inicio de Sastre laboral',
       primaryNavAria: 'Navegación principal',
       mobileNavAria: 'Navegación móvil',
+      tabBarAria: 'Navegación de la aplicación',
+      tabDashboard: 'Panel',
+      tabTailor: 'Adaptar',
+      tabProfile: 'Perfil',
+      tabJobs: 'Ofertas',
+      backToDashboard: 'Volver al panel',
+      backToJobs: 'Volver a ofertas',
       navDashboard: 'Panel',
       navProfile: 'Perfil maestro',
       navTailor: 'Adaptar CV',
@@ -688,6 +695,26 @@ Responsibilities:
       eduStartDate: 'Año inicio',
       eduEndDate: 'Año término',
       removeEducation: 'Quitar estudio',
+      catContact: 'Datos de contacto',
+      catSummary: 'Resumen profesional',
+      catSkills: 'Habilidades y certificaciones',
+      catUploads: 'CVs fuente',
+      catEmptyContact: 'Agrega nombre y correo',
+      catEmptySummary: 'Sin resumen todavía',
+      catEmptySkills: 'Sin habilidades cargadas',
+      catSkillsSummary: (skills: number, certs: number) =>
+        certs > 0
+          ? `${skills} habilidades · ${certs} cert.`
+          : `${skills} ${skills === 1 ? 'habilidad' : 'habilidades'}`,
+      catRolesSummary: (n: number) =>
+        n === 0 ? 'Sin cargos aún' : `${n} ${n === 1 ? 'cargo' : 'cargos'}`,
+      catEduSummary: (n: number) =>
+        n === 0 ? 'Sin estudios aún' : `${n} ${n === 1 ? 'estudio' : 'estudios'}`,
+      catFilesSummary: (n: number) =>
+        n === 0 ? 'Sube un PDF o Word' : `${n} ${n === 1 ? 'archivo' : 'archivos'}`,
+      untitledRole: 'Cargo sin título',
+      untitledEdu: 'Estudio sin título',
+      unsavedChanges: 'Cambios sin guardar',
     },
     tailor: {
       heading: 'Haz tu CV a medida',
@@ -899,6 +926,7 @@ Responsibilities:
       quickEditHeading: 'Editar secciones del CV',
       tabsAria: 'Herramientas del taller',
       tabEdit: 'Editar CV',
+      tabPreview: 'Vista previa',
       tabAts: 'Análisis ATS',
       tabChat: 'Preguntas',
       previewToolbarLabel: 'Vista previa',
@@ -1066,6 +1094,13 @@ Responsibilities:
       homeAria: 'Sastre laboral home',
       primaryNavAria: 'Primary navigation',
       mobileNavAria: 'Mobile navigation',
+      tabBarAria: 'Application navigation',
+      tabDashboard: 'Home',
+      tabTailor: 'Tailor',
+      tabProfile: 'Profile',
+      tabJobs: 'Jobs',
+      backToDashboard: 'Back to workspace',
+      backToJobs: 'Back to jobs',
       navDashboard: 'Workspace',
       navProfile: 'Master profile',
       navTailor: 'Tailor CV',
@@ -1654,6 +1689,26 @@ Requisitos:
       eduStartDate: 'Start year',
       eduEndDate: 'End year',
       removeEducation: 'Remove education',
+      catContact: 'Contact details',
+      catSummary: 'Professional summary',
+      catSkills: 'Skills & certifications',
+      catUploads: 'Source CVs',
+      catEmptyContact: 'Add name and email',
+      catEmptySummary: 'No summary yet',
+      catEmptySkills: 'No skills added yet',
+      catSkillsSummary: (skills: number, certs: number) =>
+        certs > 0
+          ? `${skills} skills · ${certs} cert.`
+          : `${skills} ${skills === 1 ? 'skill' : 'skills'}`,
+      catRolesSummary: (n: number) =>
+        n === 0 ? 'No roles yet' : `${n} ${n === 1 ? 'role' : 'roles'}`,
+      catEduSummary: (n: number) =>
+        n === 0 ? 'No education yet' : `${n} ${n === 1 ? 'entry' : 'entries'}`,
+      catFilesSummary: (n: number) =>
+        n === 0 ? 'Upload PDF or Word' : `${n} ${n === 1 ? 'file' : 'files'}`,
+      untitledRole: 'Untitled role',
+      untitledEdu: 'Untitled entry',
+      unsavedChanges: 'Unsaved changes',
     },
     tailor: {
       heading: 'Tailor your CV',
@@ -1865,6 +1920,7 @@ Requisitos:
       quickEditHeading: 'Edit CV sections',
       tabsAria: 'Workspace tools',
       tabEdit: 'Edit CV',
+      tabPreview: 'Preview',
       tabAts: 'ATS & Gaps',
       tabChat: 'Q&A Chat',
       previewToolbarLabel: 'Live preview',

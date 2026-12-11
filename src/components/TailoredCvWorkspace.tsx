@@ -100,7 +100,7 @@ function moveListItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
   return copy;
 }
 
-type WorkbenchTab = 'edit' | 'ats' | 'chat';
+type WorkbenchTab = 'edit' | 'preview' | 'ats' | 'chat';
 
 function ArrowUpIcon() {
   return (
@@ -169,6 +169,17 @@ export default function TailoredCvWorkspace({
   const [gapError, setGapError] = useState('');
   const [highlightDiff, setHighlightDiff] = useState(true);
   const [activeTab, setActiveTab] = useState<WorkbenchTab>('edit');
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || activeTab !== 'preview') return;
+    const mq = window.matchMedia('(min-width: 60.0625rem)');
+    const syncDesktop = () => {
+      if (mq.matches) setActiveTab('edit');
+    };
+    syncDesktop();
+    mq.addEventListener('change', syncDesktop);
+    return () => mq.removeEventListener('change', syncDesktop);
+  }, [activeTab]);
 
   const cvIsSpanish = Boolean(cv.language?.toLowerCase().startsWith('es'));
   const presentLabel = cvIsSpanish ? 'Actualidad' : 'Present';
@@ -757,7 +768,7 @@ export default function TailoredCvWorkspace({
         </p>
       )}
 
-      <div className="tailor-split">
+      <div className="tailor-split" data-mobile-view={activeTab === 'preview' ? 'preview' : 'editor'}>
         <div className="tailor-editor">
           <div className="seg workbench-tabs" role="tablist" aria-label={t.tabsAria}>
             <button
@@ -770,6 +781,21 @@ export default function TailoredCvWorkspace({
               onClick={() => setActiveTab('edit')}
             >
               {t.tabEdit}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="wb-tab-preview"
+              aria-selected={activeTab === 'preview'}
+              aria-controls="wb-panel-preview"
+              className={
+                activeTab === 'preview'
+                  ? 'seg__btn seg__btn--mobile-only is-active'
+                  : 'seg__btn seg__btn--mobile-only'
+              }
+              onClick={() => setActiveTab('preview')}
+            >
+              {t.tabPreview}
             </button>
             <button
               type="button"
@@ -1873,6 +1899,7 @@ export default function TailoredCvWorkspace({
         </div>
 
         <aside
+          id="wb-panel-preview"
           className={cv.onePage ? 'sheet cv-preview cv-preview--one-page' : 'sheet cv-preview'}
           data-refined={refinedFlash ? 'true' : undefined}
           aria-label={t.previewAria}

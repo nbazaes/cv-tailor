@@ -53,6 +53,16 @@ const {
 const { userId } = Astro.locals.auth();
 const isSignedIn = Boolean(userId);
 const pathname = Astro.url.pathname;
+const isAppSurface =
+  isSignedIn && /^\/(?:dashboard|profile|tailor|jobs|applications|extension)(?:\/|$)/.test(pathname);
+const mobileBackHref =
+  /^\/tailor\/.+/.test(pathname)
+    ? '/dashboard'
+    : /^\/jobs\/.+/.test(pathname)
+      ? '/jobs'
+      : null;
+const mobileBackLabel =
+  mobileBackHref === '/jobs' ? t.layout.backToJobs : t.layout.backToDashboard;
 const needsClerkLocaleSync =
   isSignedIn || pathname.startsWith('/sign-in') || pathname.startsWith('/sign-up');
 
@@ -192,12 +202,30 @@ const googleFontsHref =
       html, body { overflow-x: clip; }
     </style>
   </head>
-  <body>
+  <body class={isAppSurface ? 'app-shell' : undefined}>
     <a class="skip" href="#main">{t.layout.skipToContent}</a>
 
     <header class="masthead">
       <div class="container masthead__inner">
-        <a class="wordmark" href={homeHref} aria-label={t.layout.homeAria}>
+        <div class="masthead__brand">
+          {mobileBackHref && (
+            <a class="masthead__back" href={mobileBackHref} aria-label={mobileBackLabel}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+            </a>
+          )}
+          <a class="wordmark" href={isAppSurface ? '/dashboard' : homeHref} aria-label={t.layout.homeAria}>
           <svg
             class="wordmark__shear"
             width="18"
@@ -223,6 +251,7 @@ const googleFontsHref =
           <span>{BRAND_NAME}</span>
           <span class="badge wordmark__beta">{t.layout.betaBadge}</span>
         </a>
+        </div>
 
         <nav class="masthead__nav" aria-label={t.layout.primaryNavAria}>
           {isSignedIn ? (
@@ -292,58 +321,127 @@ const googleFontsHref =
         </div>
       </div>
 
-      <nav class="masthead__subnav" aria-label={t.layout.mobileNavAria}>
-        <div class="container masthead__subnav-inner">
-          {isSignedIn ? (
-            <>
-              <a
-                class="nav-link"
-                href="/dashboard"
-                aria-current={pathname === '/dashboard' ? 'page' : undefined}
-              >
-                {t.layout.navDashboard}
-              </a>
-              <a
-                class="nav-link"
-                href="/profile"
-                aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
-              >
-                {t.layout.navProfile}
-              </a>
-              <a
-                class={isProfileComplete ? 'nav-link' : 'nav-link nav-link--locked'}
-                href={isProfileComplete ? '/tailor' : '/profile'}
-                aria-current={pathname.startsWith('/tailor') ? 'page' : undefined}
-              >
-                {isProfileComplete ? t.layout.navTailor : t.layout.navTailorLocked}
-              </a>
-              {jobsRadarEnabled && (
+      {!isAppSurface && (
+        <nav class="masthead__subnav" aria-label={t.layout.mobileNavAria}>
+          <div class="container masthead__subnav-inner">
+            {isSignedIn ? (
+              <>
                 <a
                   class="nav-link"
-                  href="/jobs"
-                  aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}
+                  href="/dashboard"
+                  aria-current={pathname === '/dashboard' ? 'page' : undefined}
                 >
-                  {t.layout.navJobs}
-                  {!isPro && <span class="nav-pro-pill">{t.layout.navJobsProTag}</span>}
+                  {t.layout.navDashboard}
                 </a>
-              )}
-            </>
-          ) : (
-            <>
-              <a class="nav-link" href={`${publicAnchorPrefix}#chile-boards`}>{t.layout.navChile}</a>
-              <a class="nav-link" href={`${publicAnchorPrefix}#how-it-works`}>{t.layout.navHowItWorks}</a>
-              <a class="nav-link" href={`${publicAnchorPrefix}#why-sastre`}>{t.layout.navWhySastre}</a>
-              <a class="nav-link" href={`${publicAnchorPrefix}#pricing`}>{t.layout.navPricing}</a>
-              <a class="nav-link" href={`${publicAnchorPrefix}#faq`}>{t.layout.navFaq}</a>
-            </>
-          )}
-        </div>
-      </nav>
+                <a
+                  class="nav-link"
+                  href="/profile"
+                  aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
+                >
+                  {t.layout.navProfile}
+                </a>
+                <a
+                  class={isProfileComplete ? 'nav-link' : 'nav-link nav-link--locked'}
+                  href={isProfileComplete ? '/tailor' : '/profile'}
+                  aria-current={pathname.startsWith('/tailor') ? 'page' : undefined}
+                >
+                  {isProfileComplete ? t.layout.navTailor : t.layout.navTailorLocked}
+                </a>
+                {jobsRadarEnabled && (
+                  <a
+                    class="nav-link"
+                    href="/jobs"
+                    aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}
+                  >
+                    {t.layout.navJobs}
+                    {!isPro && <span class="nav-pro-pill">{t.layout.navJobsProTag}</span>}
+                  </a>
+                )}
+              </>
+            ) : (
+              <>
+                <a class="nav-link" href={`${publicAnchorPrefix}#chile-boards`}>{t.layout.navChile}</a>
+                <a class="nav-link" href={`${publicAnchorPrefix}#how-it-works`}>{t.layout.navHowItWorks}</a>
+                <a class="nav-link" href={`${publicAnchorPrefix}#why-sastre`}>{t.layout.navWhySastre}</a>
+                <a class="nav-link" href={`${publicAnchorPrefix}#pricing`}>{t.layout.navPricing}</a>
+                <a class="nav-link" href={`${publicAnchorPrefix}#faq`}>{t.layout.navFaq}</a>
+              </>
+            )}
+          </div>
+        </nav>
+      )}
     </header>
 
     <main id="main">
       <slot />
     </main>
+
+    {isAppSurface && (
+      <nav class="app-tabbar" aria-label={t.layout.tabBarAria}>
+        <a
+          class="app-tabbar__item"
+          href="/dashboard"
+          aria-current={pathname === '/dashboard' ? 'page' : undefined}
+        >
+          <span class="app-tabbar__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+          </span>
+          <span class="app-tabbar__label">{t.layout.tabDashboard}</span>
+        </a>
+
+        <a
+          class={isProfileComplete ? 'app-tabbar__item app-tabbar__item--primary' : 'app-tabbar__item app-tabbar__item--locked'}
+          href={isProfileComplete ? '/tailor' : '/profile'}
+          aria-current={pathname.startsWith('/tailor') ? 'page' : undefined}
+        >
+          <span class="app-tabbar__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="18" r="3" />
+              <line x1="20" y1="4" x2="8.12" y2="15.88" />
+              <circle cx="6" cy="6" r="3" />
+              <line x1="8.12" y1="8.12" x2="12" y2="12" />
+              <line x1="14.47" y1="14.48" x2="20" y2="20" />
+            </svg>
+          </span>
+          <span class="app-tabbar__label">{t.layout.tabTailor}</span>
+        </a>
+
+        <a
+          class="app-tabbar__item"
+          href="/profile"
+          aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
+        >
+          <span class="app-tabbar__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </span>
+          <span class="app-tabbar__label">{t.layout.tabProfile}</span>
+        </a>
+
+        {jobsRadarEnabled && (
+          <a
+            class="app-tabbar__item"
+            href="/jobs"
+            aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}
+          >
+            <span class="app-tabbar__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+              </svg>
+            </span>
+            <span class="app-tabbar__label">{t.layout.tabJobs}</span>
+          </a>
+        )}
+      </nav>
+    )}
 
     <footer class="colophon">
       <div class="container colophon__stack">

@@ -98,8 +98,8 @@ const freeLimitReached =
   noindex={true}
 >
   <div class="container app-page workspace-stack">
-    <div class="page-head">
-      <div>
+    <div class="page-head page-head--app">
+      <div class="page-head__title-group">
         <h1>{t.tailor.heading}</h1>
         <p class="lead">{t.tailor.lead}</p>
       </div>
@@ -109,7 +109,7 @@ const freeLimitReached =
             {quotaBadge}
           </span>
         )}
-        <a class="btn btn--quiet" href="/profile">{t.tailor.reviewProfile}</a>
+        <a class="btn btn--quiet page-head__desktop-action" href="/profile">{t.tailor.reviewProfile}</a>
       </div>
     </div>
 

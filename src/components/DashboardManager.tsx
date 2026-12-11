@@ -210,7 +210,7 @@ export default function DashboardManager({
 
   return (
     <section className="workspace-stack">
-      <div className="sub-header">
+      <div className="sub-header dash-sub-header">
         <h2>{t.applicationsHeading}</h2>
         <span className="panel-copy">
           {t.runsLabel} <strong className="num">{items.length}</strong> | {t.sourceCvsLabel}{' '}
@@ -318,7 +318,7 @@ export default function DashboardManager({
           </button>
         </div>
       ) : (
-        <table className="index-table">
+        <table className="index-table dash-index-table">
           <thead>
             <tr>
               <th scope="col">{t.colRole}</th>
@@ -333,17 +333,33 @@ export default function DashboardManager({
               const score = Math.max(0, Math.min(100, Math.round(item.ats_match_score || 0)));
               return (
                 <tr key={item.id}>
-                  <td data-label={t.colRole}>
+                  <td className="dash-cell-role" data-label={t.colRole}>
                     <div className="dash-role-cell">
-                      <div className="section-bar__actions">
-                        <a href={`/tailor/${item.id}`}>
-                          {item.job_title}
-                          {item.company_name ? `, ${item.company_name}` : ''}
-                        </a>
+                      <a className="dash-role-link" href={`/tailor/${item.id}`}>
+                        <span className="dash-role-link__copy">
+                          <span className="dash-role-link__title">{item.job_title}</span>
+                          {item.company_name && (
+                            <span className="dash-role-link__company">{item.company_name}</span>
+                          )}
+                        </span>
                         {item.tailored_data?.onePage && (
                           <span className="badge">{t.onePageBadge}</span>
                         )}
-                      </div>
+                        <svg
+                          className="dash-role-link__chevron"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M9 18l6-6-6-6" />
+                        </svg>
+                      </a>
                       {item.job_url && (
                         <a
                           className="dash-job-link"
@@ -356,9 +372,9 @@ export default function DashboardManager({
                       )}
                     </div>
                   </td>
-                  <td className="num" data-label={t.colMatch}>
-                    <div className="match-cell">
-                      <span>{score}%</span>
+                  <td className="num dash-cell-match" data-label={t.colMatch}>
+                    <div className={score >= 80 ? 'match-cell match-cell--strong' : 'match-cell'}>
+                      <span className="match-cell__value">{score}%</span>
                       <div className="ats-meter ats-meter--compact" aria-hidden="true">
                         <div
                           className={
@@ -371,8 +387,8 @@ export default function DashboardManager({
                       </div>
                     </div>
                   </td>
-                  <td data-label={t.colLang}>{item.language.toUpperCase()}</td>
-                  <td className="num" data-label={t.colDate}>
+                  <td className="dash-cell-lang" data-label={t.colLang}>{item.language.toUpperCase()}</td>
+                  <td className="num dash-cell-date" data-label={t.colDate}>
                     {formatShortDate(item.created_at, locale)}
                   </td>
                   <td className="dash-actions-cell" data-label={t.colActions}>
