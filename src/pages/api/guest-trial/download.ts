@@ -7,10 +7,10 @@ import {
   parseGuestCookieFromHeader,
 } from '../../../lib/guest-trial';
 import {
+  buildCvDownloadFilename,
   buildGuestTailoredR2Key,
   getGuestObject,
   putGuestObject,
-  sanitizeFilename,
 } from '../../../lib/r2';
 
 export const GET: APIRoute = async (context) => {
@@ -42,13 +42,12 @@ export const GET: APIRoute = async (context) => {
     stored = { body: bytes, contentType: mimeType };
   }
 
-  const isEs = Boolean(record.language?.toLowerCase().startsWith('es'));
-  const rawFullName = record.tailored_data.contact?.fullName?.trim() || '';
-  const candidatePart = rawFullName ? sanitizeFilename(rawFullName) : '';
-  const suffix = isEs ? 'CV' : 'Resume';
-  const downloadFilename = candidatePart
-    ? `${candidatePart}_${suffix}.${format}`
-    : `${suffix}.${format}`;
+  const downloadFilename = buildCvDownloadFilename({
+    fullName: record.tailored_data.contact?.fullName,
+    companyName: record.company_name || record.tailored_data.targetCompany,
+    language: record.tailored_data.language || record.language,
+    format,
+  });
 
   return new Response(stored.body as BodyInit, {
     status: 200,

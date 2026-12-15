@@ -3,6 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 import { unzipSync, strFromU8 } from 'fflate';
 import { generateAtsPdf } from '../src/lib/exporters/pdf-generator';
 import { generateAtsDocx } from '../src/lib/exporters/docx-generator';
+import { buildCvDownloadFilename, sanitizeFilename } from '../src/lib/r2';
 import type { TailoredCV } from '../src/types/cv';
 
 function buildFixtureCv(): TailoredCV {
@@ -112,5 +113,45 @@ describe('ATS PDF & DOCX exporters', () => {
     expect(strFromU8(files['word/document.xml'])).toContain(
       'Universidad Técnica Federico Santa María'
     );
+  });
+
+  it('formats downloadable CV filenames as Nombre_Apellido_CV|Resume_Empresa without diacritics', () => {
+    expect(
+      buildCvDownloadFilename({
+        fullName: 'Nicolás Bazaes Constant',
+        companyName: 'Prosegur',
+        language: 'es',
+        format: 'pdf',
+      })
+    ).toBe('Nicolas_Bazaes_CV_Prosegur.pdf');
+
+    expect(
+      buildCvDownloadFilename({
+        fullName: 'Nicolás Bazaes Constant',
+        companyName: 'Mercado Libre',
+        language: 'en',
+        format: 'docx',
+      })
+    ).toBe('Nicolas_Bazaes_Resume_Mercado_Libre.docx');
+
+    expect(
+      buildCvDownloadFilename({
+        fullName: 'María Peña',
+        companyName: '',
+        language: 'es',
+        format: 'pdf',
+      })
+    ).toBe('Maria_Pena_CV.pdf');
+
+    expect(
+      buildCvDownloadFilename({
+        fullName: '',
+        companyName: 'Cordillera Tech',
+        language: 'en',
+        format: 'pdf',
+      })
+    ).toBe('Resume_Cordillera_Tech.pdf');
+
+    expect(sanitizeFilename('Currículum_Nicolás.pdf')).toBe('Curriculum_Nicolas.pdf');
   });
 });

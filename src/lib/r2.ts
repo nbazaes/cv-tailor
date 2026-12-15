@@ -19,12 +19,50 @@ function assertGuestKey(trialId: string, key: string): void {
   }
 }
 
+function stripDiacritics(value: string): string {
+  return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function sanitizeFilenameSegment(value: string, maxLen = 40): string {
+  return stripDiacritics(value)
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, maxLen)
+    .replace(/_+$/g, '');
+}
+
 export function sanitizeFilename(filename: string): string {
-  return filename
-    .normalize('NFKD')
+  return stripDiacritics(filename)
     .replace(/[^\w.\-]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 80) || 'document';
+}
+
+export function buildCvDownloadFilename(params: {
+  fullName?: string | null;
+  companyName?: string | null;
+  language?: string | null;
+  format: 'pdf' | 'docx';
+}): string {
+  const nameTokens = (params.fullName || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2);
+  const candidatePart = nameTokens
+    .map((token) => sanitizeFilenameSegment(token, 24))
+    .filter(Boolean)
+    .join('_');
+
+  const isEn = Boolean(params.language?.trim().toLowerCase().startsWith('en'));
+  const docType = isEn ? 'Resume' : 'CV';
+
+  const companyPart = params.companyName
+    ? sanitizeFilenameSegment(params.companyName, 40)
+    : '';
+
+  const parts = [candidatePart, docType, companyPart].filter(Boolean);
+  return `${parts.join('_')}.${params.format}`;
 }
 
 export function buildUploadR2Key(userId: string, fileId: string, filename: string): string {
