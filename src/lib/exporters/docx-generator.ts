@@ -1,4 +1,9 @@
 import { zipSync, strToU8 } from 'fflate';
+import {
+  resolveCvTemplateAppearance,
+  stripHexHash,
+  type ResolvedCvTemplateAppearance,
+} from '../cv-templates';
 import type { TailoredCV } from '../../types/cv';
 import { condenseCvForSinglePage } from './pdf-generator';
 
@@ -75,7 +80,9 @@ function buildAppPropsXml(): string {
 </Properties>`;
 }
 
-function buildNumberingXml(): string {
+function buildNumberingXml(tpl: ResolvedCvTemplateAppearance): string {
+  const bulletChar = tpl.bulletGlyph === '-' ? '-' : '&#x2022;';
+  const font = tpl.docxBodyFont;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:abstractNum w:abstractNumId="0">
@@ -83,13 +90,13 @@ function buildNumberingXml(): string {
     <w:lvl w:ilvl="0">
       <w:start w:val="1"/>
       <w:numFmt w:val="bullet"/>
-      <w:lvlText w:val="&#x2022;"/>
+      <w:lvlText w:val="${bulletChar}"/>
       <w:lvlJc w:val="left"/>
       <w:pPr>
         <w:ind w:left="320" w:hanging="180"/>
       </w:pPr>
       <w:rPr>
-        <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+        <w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}"/>
       </w:rPr>
     </w:lvl>
   </w:abstractNum>
@@ -99,7 +106,11 @@ function buildNumberingXml(): string {
 </w:numbering>`;
 }
 
-function buildStylesXml(langTag: string, onePage: boolean): string {
+function buildStylesXml(
+  langTag: string,
+  onePage: boolean,
+  tpl: ResolvedCvTemplateAppearance
+): string {
   // OOXML font sizes are in half-points (20 = 10pt, 28 = 14pt)
   const nameSz = onePage ? '31' : '40';
   const headlineSz = onePage ? '20' : '23';
@@ -117,15 +128,45 @@ function buildStylesXml(langTag: string, onePage: boolean): string {
   const bulletAfter = onePage ? '20' : '40';
   const bulletLine = onePage ? '240' : '276';
 
+  const bodyFont = tpl.docxBodyFont;
+  const headingFont = tpl.docxHeadingFont;
+  const ink = stripHexHash(tpl.inkHex);
+  const muted = stripHexHash(tpl.mutedHex);
+  const accent = stripHexHash(tpl.accentHex);
+  const rule = stripHexHash(tpl.derivedRuleHex);
+
+  const headerJc = tpl.headerAlign === 'center' ? '\n      <w:jc w:val="center"/>' : '';
+  const nameBorder = tpl.topAccentBar
+    ? `\n      <w:pBdr><w:top w:val="single" w:sz="18" w:space="6" w:color="${accent}"/></w:pBdr>`
+    : '';
+  const nameColor = tpl.id === 'executive' ? accent : ink;
+  const headlineColor = tpl.id === 'modern' ? accent : muted;
+  const headlineEmphasis = tpl.id === 'harvard' ? '<w:i/>' : '<w:b/>';
+  const contactBorder =
+    tpl.headerBottomRule === 'accent'
+      ? `\n      <w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="${accent}"/></w:pBdr>`
+      : tpl.headerBottomRule === 'solid'
+        ? `\n      <w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="${ink}"/></w:pBdr>`
+        : '';
+
+  const headingColor = tpl.supportsAccentColor ? accent : ink;
+  const headingCaps = tpl.headingCase === 'uppercase' ? '\n      <w:caps/>' : '';
+  const headingBorder =
+    tpl.headingRuleStyle === 'top'
+      ? `\n      <w:pBdr><w:top w:val="single" w:sz="4" w:space="5" w:color="${rule}"/></w:pBdr>`
+      : tpl.headingRuleStyle === 'bottom'
+        ? `\n      <w:pBdr><w:bottom w:val="single" w:sz="${tpl.id === 'harvard' ? '8' : '6'}" w:space="3" w:color="${rule}"/></w:pBdr>`
+        : '';
+
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
     <w:rPrDefault>
       <w:rPr>
-        <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/>
+        <w:rFonts w:ascii="${bodyFont}" w:hAnsi="${bodyFont}" w:eastAsia="${bodyFont}" w:cs="${bodyFont}"/>
         <w:sz w:val="${bodySz}"/>
         <w:szCs w:val="${bodySz}"/>
-        <w:color w:val="1C1B19"/>
+        <w:color w:val="${ink}"/>
         <w:lang w:val="${escapeXml(langTag)}"/>
       </w:rPr>
     </w:rPrDefault>
@@ -144,41 +185,42 @@ function buildStylesXml(langTag: string, onePage: boolean): string {
   <w:style w:type="paragraph" w:styleId="CVName">
     <w:name w:val="CV Name"/>
     <w:basedOn w:val="Normal"/>
-    <w:pPr>
+    <w:pPr>${headerJc}${nameBorder}
       <w:spacing w:before="0" w:after="30" w:line="250" w:lineRule="auto"/>
     </w:pPr>
     <w:rPr>
+      <w:rFonts w:ascii="${headingFont}" w:hAnsi="${headingFont}" w:eastAsia="${headingFont}" w:cs="${headingFont}"/>
       <w:b/>
       <w:sz w:val="${nameSz}"/>
       <w:szCs w:val="${nameSz}"/>
-      <w:color w:val="1C1B19"/>
+      <w:color w:val="${nameColor}"/>
     </w:rPr>
   </w:style>
 
   <w:style w:type="paragraph" w:styleId="CVHeadline">
     <w:name w:val="CV Headline"/>
     <w:basedOn w:val="Normal"/>
-    <w:pPr>
+    <w:pPr>${headerJc}
       <w:spacing w:before="0" w:after="36" w:line="250" w:lineRule="auto"/>
     </w:pPr>
     <w:rPr>
-      <w:b/>
+      ${headlineEmphasis}
       <w:sz w:val="${headlineSz}"/>
       <w:szCs w:val="${headlineSz}"/>
-      <w:color w:val="57534E"/>
+      <w:color w:val="${headlineColor}"/>
     </w:rPr>
   </w:style>
 
   <w:style w:type="paragraph" w:styleId="CVContact">
     <w:name w:val="CV Contact"/>
     <w:basedOn w:val="Normal"/>
-    <w:pPr>
+    <w:pPr>${headerJc}${contactBorder}
       <w:spacing w:before="0" w:after="${contactAfter}" w:line="248" w:lineRule="auto"/>
     </w:pPr>
     <w:rPr>
       <w:sz w:val="${contactSz}"/>
       <w:szCs w:val="${contactSz}"/>
-      <w:color w:val="57534E"/>
+      <w:color w:val="${muted}"/>
     </w:rPr>
   </w:style>
 
@@ -187,19 +229,16 @@ function buildStylesXml(langTag: string, onePage: boolean): string {
     <w:basedOn w:val="Normal"/>
     <w:qFormat/>
     <w:pPr>
-      <w:keepNext/>
-      <w:pBdr>
-        <w:bottom w:val="single" w:sz="6" w:space="3" w:color="C7C4BE"/>
-      </w:pBdr>
+      <w:keepNext/>${headingBorder}
       <w:spacing w:before="${headingBefore}" w:after="${headingAfter}" w:line="250" w:lineRule="auto"/>
       <w:outlineLvl w:val="1"/>
     </w:pPr>
     <w:rPr>
-      <w:b/>
-      <w:caps/>
+      <w:rFonts w:ascii="${headingFont}" w:hAnsi="${headingFont}" w:eastAsia="${headingFont}" w:cs="${headingFont}"/>
+      <w:b/>${headingCaps}
       <w:sz w:val="${headingSz}"/>
       <w:szCs w:val="${headingSz}"/>
-      <w:color w:val="1C1B19"/>
+      <w:color w:val="${headingColor}"/>
     </w:rPr>
   </w:style>
 
@@ -214,7 +253,7 @@ function buildStylesXml(langTag: string, onePage: boolean): string {
       <w:b/>
       <w:sz w:val="${roleSz}"/>
       <w:szCs w:val="${roleSz}"/>
-      <w:color w:val="1C1B19"/>
+      <w:color w:val="${ink}"/>
     </w:rPr>
   </w:style>
 
@@ -229,7 +268,7 @@ function buildStylesXml(langTag: string, onePage: boolean): string {
       <w:i/>
       <w:sz w:val="${contactSz}"/>
       <w:szCs w:val="${contactSz}"/>
-      <w:color w:val="57534E"/>
+      <w:color w:val="${muted}"/>
     </w:rPr>
   </w:style>
 
@@ -242,7 +281,7 @@ function buildStylesXml(langTag: string, onePage: boolean): string {
     <w:rPr>
       <w:sz w:val="${bodySz}"/>
       <w:szCs w:val="${bodySz}"/>
-      <w:color w:val="1C1B19"/>
+      <w:color w:val="${ink}"/>
     </w:rPr>
   </w:style>
 
@@ -259,7 +298,7 @@ function buildStylesXml(langTag: string, onePage: boolean): string {
     <w:rPr>
       <w:sz w:val="${bulletSz}"/>
       <w:szCs w:val="${bulletSz}"/>
-      <w:color w:val="1C1B19"/>
+      <w:color w:val="${ink}"/>
     </w:rPr>
   </w:style>
 </w:styles>`;
@@ -279,7 +318,7 @@ function renderBulletsXml(items: string[] | undefined): string[] {
     .map((item) => paragraphXml('CVBullet', item));
 }
 
-function buildDocumentXml(rawCv: TailoredCV): string {
+function buildDocumentXml(rawCv: TailoredCV, tpl: ResolvedCvTemplateAppearance): string {
   const onePage = Boolean(rawCv.onePage);
   const totalBullets = (rawCv.experience || []).reduce(
     (sum, exp) => sum + (exp.highlights?.filter(Boolean).length || 0),
@@ -314,7 +353,7 @@ function buildDocumentXml(rawCv: TailoredCV): string {
   ].filter((part) => Boolean(part && part.trim()));
 
   if (contactParts.length > 0) {
-    blocks.push(paragraphXml('CVContact', contactParts.join('  |  ')));
+    blocks.push(paragraphXml('CVContact', contactParts.join(tpl.contactSeparator)));
   }
 
   if (cv.summary?.trim()) {
@@ -448,6 +487,7 @@ export function generateAtsDocx(cv: TailoredCV): Uint8Array {
   const isEs = Boolean(cv.language?.toLowerCase().startsWith('es'));
   const langTag = isEs ? 'es-ES' : 'en-US';
   const onePage = Boolean(cv.onePage);
+  const tpl = resolveCvTemplateAppearance(cv.template, cv.accentColor);
 
   return zipSync({
     '[Content_Types].xml': [strToU8(buildContentTypesXml()), { level: 6 }],
@@ -455,8 +495,8 @@ export function generateAtsDocx(cv: TailoredCV): Uint8Array {
     'docProps/core.xml': [strToU8(buildCorePropsXml(cv)), { level: 6 }],
     'docProps/app.xml': [strToU8(buildAppPropsXml()), { level: 6 }],
     'word/_rels/document.xml.rels': [strToU8(buildDocumentRelsXml()), { level: 6 }],
-    'word/styles.xml': [strToU8(buildStylesXml(langTag, onePage)), { level: 6 }],
-    'word/numbering.xml': [strToU8(buildNumberingXml()), { level: 6 }],
-    'word/document.xml': [strToU8(buildDocumentXml(cv)), { level: 6 }],
+    'word/styles.xml': [strToU8(buildStylesXml(langTag, onePage, tpl)), { level: 6 }],
+    'word/numbering.xml': [strToU8(buildNumberingXml(tpl)), { level: 6 }],
+    'word/document.xml': [strToU8(buildDocumentXml(cv, tpl)), { level: 6 }],
   });
 }

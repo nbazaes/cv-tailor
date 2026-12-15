@@ -1,12 +1,9 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib';
+import { resolveCvTemplateAppearance } from '../cv-templates';
 import type { TailoredCV } from '../../types/cv';
 
 const PAGE_WIDTH = 595.28; // A4 width in points
 const PAGE_HEIGHT = 841.89; // A4 height in points
-
-const COLOR_INK = rgb(0.11, 0.11, 0.1);
-const COLOR_MUTED = rgb(0.36, 0.35, 0.33);
-const COLOR_RULE = rgb(0.78, 0.77, 0.74);
 
 const CHAR_REPLACEMENTS: Record<string, string> = {
   '\u2192': '->',
@@ -265,6 +262,12 @@ async function renderPdfWithPreset(
   cv: TailoredCV,
   preset: PdfLayoutPreset
 ): Promise<{ doc: PDFDocument; overflowedSinglePage: boolean }> {
+  const tpl = resolveCvTemplateAppearance(cv.template, cv.accentColor);
+  const colorInk = rgb(tpl.inkRgb.r, tpl.inkRgb.g, tpl.inkRgb.b);
+  const colorMuted = rgb(tpl.mutedRgb.r, tpl.mutedRgb.g, tpl.mutedRgb.b);
+  const colorAccent = rgb(tpl.accentRgb.r, tpl.accentRgb.g, tpl.accentRgb.b);
+  const colorRule = rgb(tpl.ruleRgb.r, tpl.ruleRgb.g, tpl.ruleRgb.b);
+
   const isEs = Boolean(cv.language?.toLowerCase().startsWith('es'));
   const fallbackCandidate = isEs ? 'Candidato' : 'Candidate';
   const presentLabel = isEs ? 'Actualidad' : 'Present';
@@ -276,13 +279,36 @@ async function renderPdfWithPreset(
   doc.setAuthor(cv.contact.fullName || 'Sastre laboral');
   doc.setCreator('Sastre laboral ATS Generator');
 
-  const fontRegular = await doc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const fontItalic = await doc.embedFont(StandardFonts.HelveticaOblique);
+  const fontRegular = await doc.embedFont(
+    tpl.pdfBodyFont === 'times' ? StandardFonts.TimesRoman : StandardFonts.Helvetica
+  );
+  const fontBold = await doc.embedFont(
+    tpl.pdfBodyFont === 'times' ? StandardFonts.TimesRomanBold : StandardFonts.HelveticaBold
+  );
+  const fontItalic = await doc.embedFont(
+    tpl.pdfBodyFont === 'times' ? StandardFonts.TimesRomanItalic : StandardFonts.HelveticaOblique
+  );
+  const fontHeadingBold =
+    tpl.pdfHeadingFont === tpl.pdfBodyFont
+      ? fontBold
+      : await doc.embedFont(
+          tpl.pdfHeadingFont === 'times'
+            ? StandardFonts.TimesRomanBold
+            : StandardFonts.HelveticaBold
+        );
 
   let page: PDFPage = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   let cursorY = PAGE_HEIGHT - preset.marginTop;
   let overflowedSinglePage = false;
+
+  if (tpl.topAccentBar) {
+    page.drawLine({
+      start: { x: preset.marginX, y: PAGE_HEIGHT - Math.max(16, preset.marginTop - 12) },
+      end: { x: PAGE_WIDTH - preset.marginX, y: PAGE_HEIGHT - Math.max(16, preset.marginTop - 12) },
+      thickness: 3,
+      color: colorAccent,
+    });
+  }
 
   const ensureSpace = (needed: number): boolean => {
     if (cursorY - needed < preset.marginBottom) {
@@ -305,19 +331,25 @@ async function renderPdfWithPreset(
       color?: ReturnType<typeof rgb>;
       indent?: number;
       spaceAfter?: number;
+      align?: 'left' | 'center';
     } = {}
   ) => {
     const font = opts.font ?? fontRegular;
     const size = opts.size ?? preset.bodySize;
     const lineHeight = opts.lineHeight ?? preset.bodyLineHeight;
-    const color = opts.color ?? COLOR_INK;
+    const color = opts.color ?? colorInk;
     const indent = opts.indent ?? 0;
+    const align = opts.align ?? 'left';
     const lines = wrapLines(text, font, size, contentWidth - indent);
 
     for (const line of lines) {
       if (!ensureSpace(lineHeight)) return;
+      const x =
+        align === 'center'
+          ? preset.marginX + Math.max(0, (contentWidth - font.widthOfTextAtSize(line, size)) / 2)
+          : preset.marginX + indent;
       page.drawText(line, {
-        x: preset.marginX + indent,
+        x,
         y: cursorY - size,
         size,
         font,
@@ -338,7 +370,17 @@ async function renderPdfWithPreset(
     const lines = wrapLines(cleaned, fontRegular, size, contentWidth - bulletIndent);
     if (lines.length === 0) return;
 
-    const bulletGlyph = toWinAnsiSafe('\u2022', fontBold) || '-';
+    const bulletGlyph =
+      tpl.bulletGlyph === '-'
+        ? '-'
+        : toWinAnsiSafe('\u2022', fontBold) || '-';
+    const bulletColor =
+      tpl.id === 'modern'
+        ? colorAccent
+        : tpl.id === 'minimal'
+          ? colorMuted
+          : colorInk;
+
     for (let idx = 0; idx < lines.length; idx++) {
       const line = lines[idx];
       if (!line || !ensureSpace(lineHeight)) return;
@@ -347,8 +389,8 @@ async function renderPdfWithPreset(
           x: preset.marginX + 2,
           y: cursorY - size,
           size,
-          font: fontBold,
-          color: COLOR_INK,
+          font: tpl.bulletGlyph === '-' ? fontRegular : fontBold,
+          color: bulletColor,
         });
       }
       page.drawText(line, {
@@ -356,7 +398,7 @@ async function renderPdfWithPreset(
         y: cursorY - size,
         size,
         font: fontRegular,
-        color: COLOR_INK,
+        color: colorInk,
       });
       cursorY -= lineHeight;
     }
@@ -368,40 +410,60 @@ async function renderPdfWithPreset(
     cursorY -= preset.sectionGapBefore;
     const headingBlockHeight = preset.sectionHeadingSize + 14;
     if (!ensureSpace(headingBlockHeight)) return false;
-    const safeTitle = toWinAnsiSafe(title.toUpperCase(), fontBold);
+
+    const formattedTitle = tpl.headingCase === 'uppercase' ? title.toUpperCase() : title;
+    const safeTitle = toWinAnsiSafe(formattedTitle, fontHeadingBold);
+    const headingColor = tpl.supportsAccentColor ? colorAccent : colorInk;
+
+    if (tpl.headingRuleStyle === 'top') {
+      page.drawLine({
+        start: { x: preset.marginX, y: cursorY },
+        end: { x: PAGE_WIDTH - preset.marginX, y: cursorY },
+        thickness: 0.65,
+        color: colorRule,
+      });
+      cursorY -= 7;
+    }
+
     page.drawText(safeTitle, {
       x: preset.marginX,
       y: cursorY - preset.sectionHeadingSize,
       size: preset.sectionHeadingSize,
-      font: fontBold,
-      color: COLOR_INK,
+      font: fontHeadingBold,
+      color: headingColor,
     });
     cursorY -= preset.sectionHeadingSize + 3.5;
-    page.drawLine({
-      start: { x: preset.marginX, y: cursorY },
-      end: { x: PAGE_WIDTH - preset.marginX, y: cursorY },
-      thickness: 0.75,
-      color: COLOR_RULE,
-    });
+
+    if (tpl.headingRuleStyle === 'bottom') {
+      page.drawLine({
+        start: { x: preset.marginX, y: cursorY },
+        end: { x: PAGE_WIDTH - preset.marginX, y: cursorY },
+        thickness: tpl.id === 'harvard' ? 1 : 0.75,
+        color: colorRule,
+      });
+    }
     cursorY -= preset.sectionGapAfter;
     return true;
   };
 
   // Contact block in document body (ATS rule: never place contact info in PDF header/footer)
   drawParagraph(cv.contact.fullName || fallbackCandidate, {
-    font: fontBold,
+    font: fontHeadingBold,
     size: preset.nameSize,
     lineHeight: preset.nameLineHeight,
+    color: tpl.id === 'executive' ? colorAccent : colorInk,
+    align: tpl.headerAlign,
     spaceAfter: 2,
   });
 
   const headline = cv.contact.headline || cv.targetJobTitle;
   if (headline) {
     drawParagraph(headline, {
-      font: fontBold,
+      font: tpl.id === 'harvard' ? fontItalic : fontBold,
       size: preset.headlineSize,
       lineHeight: preset.headlineLineHeight,
-      color: COLOR_MUTED,
+      color: tpl.id === 'modern' ? colorAccent : colorMuted,
+      align: tpl.headerAlign,
       spaceAfter: 3,
     });
   }
@@ -415,13 +477,24 @@ async function renderPdfWithPreset(
   ].filter((part) => Boolean(part && part.trim()));
 
   if (contactParts.length > 0) {
-    drawParagraph(contactParts.join('  |  '), {
+    drawParagraph(contactParts.join(tpl.contactSeparator), {
       font: fontRegular,
       size: preset.contactSize,
       lineHeight: preset.contactLineHeight,
-      color: COLOR_MUTED,
-      spaceAfter: preset.contactSpaceAfter,
+      color: colorMuted,
+      align: tpl.headerAlign,
+      spaceAfter: tpl.headerBottomRule !== 'none' ? 4 : preset.contactSpaceAfter,
     });
+  }
+
+  if (tpl.headerBottomRule !== 'none') {
+    page.drawLine({
+      start: { x: preset.marginX, y: cursorY },
+      end: { x: PAGE_WIDTH - preset.marginX, y: cursorY },
+      thickness: tpl.headerBottomRule === 'accent' ? 1.5 : 1.1,
+      color: tpl.headerBottomRule === 'accent' ? colorAccent : colorInk,
+    });
+    cursorY -= preset.contactSpaceAfter;
   }
 
   if (cv.summary?.trim()) {
@@ -471,7 +544,7 @@ async function renderPdfWithPreset(
               font: fontItalic,
               size: preset.metaSize,
               lineHeight: preset.metaLineHeight,
-              color: COLOR_MUTED,
+              color: colorMuted,
               spaceAfter: 2.5,
             });
           }
@@ -535,7 +608,7 @@ async function renderPdfWithPreset(
               font: fontItalic,
               size: preset.metaSize,
               lineHeight: preset.metaLineHeight,
-              color: COLOR_MUTED,
+              color: colorMuted,
             });
           }
         }

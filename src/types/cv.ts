@@ -1,3 +1,5 @@
+import type { CvTemplateId } from '../lib/cv-templates';
+
 export interface ContactInfo {
   fullName: string;
   headline: string;
@@ -120,6 +122,8 @@ export interface SectionHeadings {
 export interface TailoredCV {
   language: string;
   onePage?: boolean;
+  template?: CvTemplateId;
+  accentColor?: string;
   targetJobTitle: string;
   targetCompany: string;
   atsMatchScore: number;

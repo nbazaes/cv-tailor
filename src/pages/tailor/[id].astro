@@ -3,6 +3,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
 import TailoredCvWorkspace from '../../components/TailoredCvWorkspace';
 import { getOrCreateProfile, getTailoredCvById } from '../../lib/supabase';
 import { getMessages, resolveRequestLocale } from '../../lib/i18n';
+import { isProPlanTier } from '../../lib/quota';
 
 const { userId } = Astro.locals.auth();
 if (!userId) {
@@ -25,11 +26,13 @@ if (!record) {
 const { locale } = resolveRequestLocale(Astro.request);
 const t = getMessages(locale);
 const { heading, lead, tailorAnother } = t.workspace;
+const isPro = isProPlanTier(profileRow.plan_tier);
 ---
 
 <AppLayout
   title={`${record.job_title} | ${t.meta.tailoredDocSuffix}`}
   isProfileComplete={true}
+  isPro={isPro}
   locale={locale}
   noindex={true}
 >
@@ -48,6 +51,7 @@ const { heading, lead, tailorAnother } = t.workspace;
       initialData={record.tailored_data}
       masterProfile={profileRow.profile_data}
       jobDescription={record.job_description}
+      isPro={isPro}
       locale={locale}
     />
   </div>

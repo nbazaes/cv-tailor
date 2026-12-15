@@ -1,8 +1,14 @@
 import type { APIRoute } from 'astro';
 import { calculateDeterministicAtsBreakdown } from '../../../../lib/ats-matcher';
+import {
+  CV_TEMPLATES,
+  normalizeAccentHex,
+  resolveCvTemplateId,
+} from '../../../../lib/cv-templates';
 import { generateAtsPdf } from '../../../../lib/exporters/pdf-generator';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../../lib/exporters/docx-generator';
 import { getMessages, resolveRequestLocale } from '../../../../lib/i18n';
+import { isProPlanTier } from '../../../../lib/quota';
 import {
   buildTailoredR2Key,
   deleteUserObject,
@@ -73,11 +79,22 @@ export const PUT: APIRoute = async (context) => {
       });
     }
 
-    let nextTailoredData: TailoredCV = body.tailoredData;
+    const profileRow = await getOrCreateProfile(userId);
+    const isPro = isProPlanTier(profileRow.plan_tier);
+    const sanitizedTemplate = isPro ? resolveCvTemplateId(body.tailoredData.template) : 'classic';
+    const sanitizedAccent =
+      isPro && CV_TEMPLATES[sanitizedTemplate].supportsAccentColor
+        ? normalizeAccentHex(body.tailoredData.accentColor)
+        : undefined;
+
+    let nextTailoredData: TailoredCV = {
+      ...body.tailoredData,
+      template: sanitizedTemplate,
+      accentColor: sanitizedAccent,
+    };
     const snapshot =
       nextTailoredData.jobAnalysisSnapshot || existing.tailored_data?.jobAnalysisSnapshot;
     if (snapshot?.keywords?.length) {
-      const profileRow = await getOrCreateProfile(userId);
       const recomputed = calculateDeterministicAtsBreakdown({
         keywords: snapshot.keywords,
         masterProfile: profileRow.profile_data,

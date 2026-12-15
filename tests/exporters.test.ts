@@ -3,6 +3,12 @@ import { PDFDocument } from 'pdf-lib';
 import { unzipSync, strFromU8 } from 'fflate';
 import { generateAtsPdf } from '../src/lib/exporters/pdf-generator';
 import { generateAtsDocx } from '../src/lib/exporters/docx-generator';
+import {
+  CV_TEMPLATE_IDS,
+  isProCvTemplate,
+  normalizeAccentHex,
+  resolveCvTemplateAppearance,
+} from '../src/lib/cv-templates';
 import { buildCvDownloadFilename, sanitizeFilename } from '../src/lib/r2';
 import type { TailoredCV } from '../src/types/cv';
 
@@ -153,5 +159,54 @@ describe('ATS PDF & DOCX exporters', () => {
     ).toBe('Resume_Cordillera_Tech.pdf');
 
     expect(sanitizeFilename('Currículum_Nicolás.pdf')).toBe('Curriculum_Nicolas.pdf');
+  });
+
+  it('generates valid ATS PDF & DOCX across all 5 templates, enforces Pro gating and accent contrast guardrail', async () => {
+    expect(isProCvTemplate('classic')).toBe(false);
+    expect(isProCvTemplate('harvard')).toBe(true);
+    expect(isProCvTemplate('executive')).toBe(true);
+    expect(isProCvTemplate('modern')).toBe(true);
+    expect(isProCvTemplate('minimal')).toBe(true);
+
+    // Contrast guardrail darkens overly bright colors (e.g. #FFFF00) for print legibility
+    const darkened = normalizeAccentHex('#FFFF00');
+    expect(darkened).toBeDefined();
+    expect(darkened).not.toBe('#FFFF00');
+
+    // Valid dark accent passes through unchanged
+    expect(normalizeAccentHex('#7A2033')).toBe('#7A2033');
+
+    for (const template of CV_TEMPLATE_IDS) {
+      const cv: TailoredCV = {
+        ...buildFixtureCv(),
+        onePage: true,
+        template,
+        accentColor: template === 'executive' ? '#7A2033' : template === 'modern' ? '#1E5631' : undefined,
+      };
+
+      const pdfBytes = await generateAtsPdf(cv);
+      const pdfDoc = await PDFDocument.load(pdfBytes);
+      expect(pdfDoc.getPageCount()).toBe(1);
+
+      const docxFiles = unzipSync(generateAtsDocx(cv));
+      const stylesXml = strFromU8(docxFiles['word/styles.xml']);
+      const numberingXml = strFromU8(docxFiles['word/numbering.xml']);
+
+      if (template === 'harvard') {
+        expect(stylesXml).toContain('<w:jc w:val="center"/>');
+        expect(stylesXml).toContain('Georgia');
+      } else if (template === 'executive') {
+        expect(stylesXml).toContain('7A2033');
+        expect(stylesXml).toContain('Georgia');
+      } else if (template === 'modern') {
+        expect(stylesXml).toContain('1E5631');
+      } else if (template === 'minimal') {
+        expect(numberingXml).toContain('w:val="-"');
+        expect(stylesXml).not.toContain('<w:caps/>');
+      }
+    }
+
+    const modernAppearance = resolveCvTemplateAppearance('modern', '#3730A3');
+    expect(modernAppearance.accentHex).toBe('#3730A3');
   });
 });

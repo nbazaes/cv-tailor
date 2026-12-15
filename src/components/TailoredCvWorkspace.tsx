@@ -6,6 +6,15 @@ import {
 } from '../lib/ai-errors';
 import { detectSkillBridges } from '../lib/ats-matcher';
 import { buildPreApplyWarnings, computeCvDiff } from '../lib/cv-diff';
+import {
+  CV_ACCENT_PRESETS,
+  CV_TEMPLATE_IDS,
+  CV_TEMPLATES,
+  normalizeAccentHex,
+  resolveCvTemplateAppearance,
+  resolveCvTemplateId,
+  type CvTemplateId,
+} from '../lib/cv-templates';
 import { getMessages, type Locale } from '../lib/i18n';
 import { getMatchScorePhrase } from '../lib/match-score';
 import { useReducedMotion } from '../lib/motion';
@@ -134,6 +143,7 @@ interface Props {
   initialData: TailoredCV;
   masterProfile?: MasterProfile | null;
   jobDescription?: string;
+  isPro?: boolean;
   locale?: Locale;
 }
 
@@ -142,6 +152,7 @@ export default function TailoredCvWorkspace({
   initialData,
   masterProfile = null,
   jobDescription = '',
+  isPro = false,
   locale = 'en',
 }: Props) {
   const t = getMessages(locale).workspace;
@@ -169,6 +180,7 @@ export default function TailoredCvWorkspace({
   const [gapError, setGapError] = useState('');
   const [highlightDiff, setHighlightDiff] = useState(true);
   const [activeTab, setActiveTab] = useState<WorkbenchTab>('edit');
+  const [proTemplatePrompt, setProTemplatePrompt] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || activeTab !== 'preview') return;
@@ -567,12 +579,53 @@ export default function TailoredCvWorkspace({
     }
   };
 
+  const activeTemplateId: CvTemplateId = isPro ? resolveCvTemplateId(cv.template) : 'classic';
+  const activeTemplateAppearance = resolveCvTemplateAppearance(
+    activeTemplateId,
+    isPro ? cv.accentColor : undefined
+  );
+
+  const handleSelectTemplate = (templateId: CvTemplateId) => {
+    if (!isPro && CV_TEMPLATES[templateId].proOnly) {
+      setProTemplatePrompt(true);
+      return;
+    }
+    setProTemplatePrompt(false);
+    markDirty((prev) => ({
+      ...prev,
+      template: templateId,
+      accentColor: CV_TEMPLATES[templateId].supportsAccentColor
+        ? prev.accentColor || CV_TEMPLATES[templateId].defaultAccentHex
+        : undefined,
+    }));
+  };
+
+  const handleSelectAccentColor = (hex: string) => {
+    if (!isPro) {
+      setProTemplatePrompt(true);
+      return;
+    }
+    const safeHex = normalizeAccentHex(hex);
+    if (!safeHex) return;
+    markDirty((prev) => ({
+      ...prev,
+      accentColor: safeHex,
+    }));
+  };
+
   const handleDownload = async (format: 'pdf' | 'docx') => {
     if (dirty) {
       const ok = await saveChanges();
       if (!ok) return;
     }
-    window.location.href = `/api/tailor/${tailoredId}/download?format=${format}`;
+    const params = new URLSearchParams({ format });
+    if (isPro) {
+      params.set('template', activeTemplateId);
+      if (activeTemplateAppearance.supportsAccentColor && activeTemplateAppearance.accentHex) {
+        params.set('accent', activeTemplateAppearance.accentHex.replace(/^#/, ''));
+      }
+    }
+    window.location.href = `/api/tailor/${tailoredId}/download?${params.toString()}`;
   };
 
   const busy = saving || refining;
@@ -1898,12 +1951,82 @@ export default function TailoredCvWorkspace({
           </div>
         </div>
 
-        <aside
-          id="wb-panel-preview"
-          className={cv.onePage ? 'sheet cv-preview cv-preview--one-page' : 'sheet cv-preview'}
-          data-refined={refinedFlash ? 'true' : undefined}
-          aria-label={t.previewAria}
-        >
+        <div className="cv-preview-col">
+          <div className="cv-template-bar" role="region" aria-label={t.templatePickerLabel}>
+            <div className="cv-template-bar__head">
+              <span>{t.templatePickerLabel}</span>
+              {!isPro && <span className="cv-template-chip__tag">{t.templateProBadge}</span>}
+            </div>
+            <div className="cv-template-picker">
+              {CV_TEMPLATE_IDS.map((tplId) => {
+                const locked = !isPro && CV_TEMPLATES[tplId].proOnly;
+                const selected = activeTemplateId === tplId;
+                return (
+                  <button
+                    key={tplId}
+                    type="button"
+                    className={
+                      locked ? 'cv-template-chip cv-template-chip--locked' : 'cv-template-chip'
+                    }
+                    aria-pressed={selected}
+                    onClick={() => handleSelectTemplate(tplId)}
+                  >
+                    <span>{t.templateNames[tplId]}</span>
+                    {locked && <span className="cv-template-chip__tag">{t.templateProBadge}</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {isPro && activeTemplateAppearance.supportsAccentColor && (
+              <div className="cv-color-picker">
+                <span className="cv-color-picker__label">{t.templateAccentLabel}</span>
+                {CV_ACCENT_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className="cv-swatch"
+                    data-swatch={preset.id}
+                    title={t.templateSwatchNames[preset.id]}
+                    aria-label={t.templateSwatchNames[preset.id]}
+                    aria-pressed={
+                      activeTemplateAppearance.accentHex.toLowerCase() === preset.hex.toLowerCase()
+                    }
+                    onClick={() => handleSelectAccentColor(preset.hex)}
+                  />
+                ))}
+                <input
+                  type="color"
+                  className="cv-color-custom"
+                  aria-label={t.templateCustomColorAria}
+                  value={activeTemplateAppearance.accentHex}
+                  onChange={(e) => handleSelectAccentColor(e.target.value)}
+                />
+              </div>
+            )}
+
+            {!isPro && proTemplatePrompt && (
+              <div className="cv-template-pro-note" role="status">
+                <span>{t.templateProLockedNotice}</span>
+                <a className="btn btn--quiet btn--compact" href="/jobs">
+                  {t.templateProCta}
+                </a>
+              </div>
+            )}
+          </div>
+
+          <aside
+            id="wb-panel-preview"
+            className={cv.onePage ? 'sheet cv-preview cv-preview--one-page' : 'sheet cv-preview'}
+            data-template={activeTemplateId}
+            style={
+              activeTemplateAppearance.supportsAccentColor
+                ? ({ '--cv-accent': activeTemplateAppearance.accentHex } as React.CSSProperties)
+                : undefined
+            }
+            data-refined={refinedFlash ? 'true' : undefined}
+            aria-label={t.previewAria}
+          >
           <header className="cv-preview__header">
             <h2 className="cv-preview__name">{cv.contact.fullName}</h2>
             <p
@@ -1924,7 +2047,7 @@ export default function TailoredCvWorkspace({
                 cv.contact.portfolioUrl,
               ]
                 .filter(Boolean)
-                .join(' | ')}
+                .join(activeTemplateAppearance.contactSeparator)}
             </p>
           </header>
 
@@ -2063,7 +2186,8 @@ export default function TailoredCvWorkspace({
               </p>
             </section>
           )}
-        </aside>
+          </aside>
+        </div>
       </div>
 
       <TailoringOverlay

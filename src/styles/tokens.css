@@ -91,6 +91,18 @@
   --font-display: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: "JetBrains Mono", ui-monospace, monospace;
+  --font-cv-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-cv-serif: ui-serif, serif;
+
+  /* ATS CV Template Preview Tokens (Pro styles & curated accent swatches) */
+  --cv-tpl-executive-accent: #1b365d;
+  --cv-tpl-modern-accent: #0f5c6e;
+  --cv-swatch-navy: #1b365d;
+  --cv-swatch-teal: #0f5c6e;
+  --cv-swatch-forest: #1e5631;
+  --cv-swatch-burgundy: #7a2033;
+  --cv-swatch-indigo: #3730a3;
+  --cv-swatch-slate: #334155;
 
   --radius-card: 20px;
   --radius-entry: 20px;
