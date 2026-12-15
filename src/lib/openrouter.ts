@@ -1,4 +1,3 @@
-import { GoogleGenAI, Type, type Schema } from '@google/genai';
 import { getServerEnv } from './env';
 import type { ParsedCvInput } from './cv-parser';
 import {
@@ -23,83 +22,98 @@ import {
   type TailoredCV,
 } from '../types/cv';
 
-const contactSchema: Schema = {
-  type: Type.OBJECT,
+export const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+export const DEFAULT_OPENROUTER_MODEL = 'openai/gpt-6-luna';
+export const DEFAULT_OPENROUTER_FALLBACK_MODELS = [
+  'openai/gpt-6-luna',
+  'google/gemini-2.5-flash-lite',
+  'deepseek/deepseek-flash',
+] as const;
+
+type JsonSchema = Record<string, unknown>;
+
+const contactSchema: JsonSchema = {
+  type: 'object',
   properties: {
-    fullName: { type: Type.STRING },
-    headline: { type: Type.STRING },
-    email: { type: Type.STRING },
-    phone: { type: Type.STRING },
-    location: { type: Type.STRING },
-    linkedinUrl: { type: Type.STRING },
-    portfolioUrl: { type: Type.STRING },
+    fullName: { type: 'string' },
+    headline: { type: 'string' },
+    email: { type: 'string' },
+    phone: { type: 'string' },
+    location: { type: 'string' },
+    linkedinUrl: { type: 'string' },
+    portfolioUrl: { type: 'string' },
   },
   required: ['fullName', 'headline', 'email', 'phone', 'location', 'linkedinUrl', 'portfolioUrl'],
+  additionalProperties: false,
 };
 
-const experienceItemSchema: Schema = {
-  type: Type.OBJECT,
+const experienceItemSchema: JsonSchema = {
+  type: 'object',
   properties: {
-    id: { type: Type.STRING },
-    company: { type: Type.STRING },
-    role: { type: Type.STRING },
-    location: { type: Type.STRING },
-    startDate: { type: Type.STRING },
-    endDate: { type: Type.STRING },
-    current: { type: Type.BOOLEAN },
-    highlights: { type: Type.ARRAY, items: { type: Type.STRING } },
+    id: { type: 'string' },
+    company: { type: 'string' },
+    role: { type: 'string' },
+    location: { type: 'string' },
+    startDate: { type: 'string' },
+    endDate: { type: 'string' },
+    current: { type: 'boolean' },
+    highlights: { type: 'array', items: { type: 'string' } },
   },
   required: ['id', 'company', 'role', 'location', 'startDate', 'endDate', 'current', 'highlights'],
+  additionalProperties: false,
 };
 
-const educationItemSchema: Schema = {
-  type: Type.OBJECT,
+const educationItemSchema: JsonSchema = {
+  type: 'object',
   properties: {
-    id: { type: Type.STRING },
-    institution: { type: Type.STRING },
-    degree: { type: Type.STRING },
-    field: { type: Type.STRING },
-    location: { type: Type.STRING },
-    startDate: { type: Type.STRING },
-    endDate: { type: Type.STRING },
-    details: { type: Type.STRING },
+    id: { type: 'string' },
+    institution: { type: 'string' },
+    degree: { type: 'string' },
+    field: { type: 'string' },
+    location: { type: 'string' },
+    startDate: { type: 'string' },
+    endDate: { type: 'string' },
+    details: { type: 'string' },
   },
   required: ['id', 'institution', 'degree', 'field', 'location', 'startDate', 'endDate', 'details'],
+  additionalProperties: false,
 };
 
-const projectItemSchema: Schema = {
-  type: Type.OBJECT,
+const projectItemSchema: JsonSchema = {
+  type: 'object',
   properties: {
-    id: { type: Type.STRING },
-    name: { type: Type.STRING },
-    role: { type: Type.STRING },
-    url: { type: Type.STRING },
-    highlights: { type: Type.ARRAY, items: { type: Type.STRING } },
+    id: { type: 'string' },
+    name: { type: 'string' },
+    role: { type: 'string' },
+    url: { type: 'string' },
+    highlights: { type: 'array', items: { type: 'string' } },
   },
   required: ['id', 'name', 'role', 'url', 'highlights'],
+  additionalProperties: false,
 };
 
-const languageItemSchema: Schema = {
-  type: Type.OBJECT,
+const languageItemSchema: JsonSchema = {
+  type: 'object',
   properties: {
-    language: { type: Type.STRING },
-    proficiency: { type: Type.STRING },
+    language: { type: 'string' },
+    proficiency: { type: 'string' },
   },
   required: ['language', 'proficiency'],
+  additionalProperties: false,
 };
 
-const masterProfileSchema: Schema = {
-  type: Type.OBJECT,
+const masterProfileSchema: JsonSchema = {
+  type: 'object',
   properties: {
     contact: contactSchema,
-    summary: { type: Type.STRING },
-    experience: { type: Type.ARRAY, items: experienceItemSchema },
-    education: { type: Type.ARRAY, items: educationItemSchema },
-    skills: { type: Type.ARRAY, items: { type: Type.STRING } },
-    learningSkills: { type: Type.ARRAY, items: { type: Type.STRING } },
-    certifications: { type: Type.ARRAY, items: { type: Type.STRING } },
-    projects: { type: Type.ARRAY, items: projectItemSchema },
-    languages: { type: Type.ARRAY, items: languageItemSchema },
+    summary: { type: 'string' },
+    experience: { type: 'array', items: experienceItemSchema },
+    education: { type: 'array', items: educationItemSchema },
+    skills: { type: 'array', items: { type: 'string' } },
+    learningSkills: { type: 'array', items: { type: 'string' } },
+    certifications: { type: 'array', items: { type: 'string' } },
+    projects: { type: 'array', items: projectItemSchema },
+    languages: { type: 'array', items: languageItemSchema },
   },
   required: [
     'contact',
@@ -107,39 +121,42 @@ const masterProfileSchema: Schema = {
     'experience',
     'education',
     'skills',
+    'learningSkills',
     'certifications',
     'projects',
     'languages',
   ],
+  additionalProperties: false,
 };
 
-const jobAnalysisSchema: Schema = {
-  type: Type.OBJECT,
+const jobAnalysisSchema: JsonSchema = {
+  type: 'object',
   properties: {
-    language: { type: Type.STRING },
-    targetJobTitle: { type: Type.STRING },
-    targetCompany: { type: Type.STRING },
+    language: { type: 'string' },
+    targetJobTitle: { type: 'string' },
+    targetCompany: { type: 'string' },
     keywords: {
-      type: Type.ARRAY,
+      type: 'array',
       items: {
-        type: Type.OBJECT,
+        type: 'object',
         properties: {
-          term: { type: Type.STRING },
-          tier: { type: Type.STRING, enum: ['required', 'preferred', 'context'] },
-          aliases: { type: Type.ARRAY, items: { type: Type.STRING } },
+          term: { type: 'string' },
+          tier: { type: 'string', enum: ['required', 'preferred', 'context'] },
+          aliases: { type: 'array', items: { type: 'string' } },
         },
         required: ['term', 'tier', 'aliases'],
+        additionalProperties: false,
       },
     },
     constraints: {
-      type: Type.OBJECT,
+      type: 'object',
       properties: {
-        location: { type: Type.STRING },
-        workMode: { type: Type.STRING, enum: ['remote', 'hybrid', 'onsite', 'unspecified'] },
-        requiredCvLanguage: { type: Type.STRING },
-        workAuthorization: { type: Type.STRING },
-        educationOrExperience: { type: Type.STRING },
-        isExpired: { type: Type.BOOLEAN },
+        location: { type: 'string' },
+        workMode: { type: 'string', enum: ['remote', 'hybrid', 'onsite', 'unspecified'] },
+        requiredCvLanguage: { type: 'string' },
+        workAuthorization: { type: 'string' },
+        educationOrExperience: { type: 'string' },
+        isExpired: { type: 'boolean' },
       },
       required: [
         'location',
@@ -149,34 +166,36 @@ const jobAnalysisSchema: Schema = {
         'educationOrExperience',
         'isExpired',
       ],
+      additionalProperties: false,
     },
   },
   required: ['language', 'targetJobTitle', 'targetCompany', 'keywords', 'constraints'],
+  additionalProperties: false,
 };
 
 const jobAnalysisMemoryCache = new Map<string, JobAnalysisSnapshot>();
 
-const tailoredCvSchema: Schema = {
-  type: Type.OBJECT,
+const tailoredCvSchema: JsonSchema = {
+  type: 'object',
   properties: {
-    language: { type: Type.STRING },
-    onePage: { type: Type.BOOLEAN },
-    targetJobTitle: { type: Type.STRING },
-    targetCompany: { type: Type.STRING },
-    atsMatchScore: { type: Type.INTEGER },
-    matchedKeywords: { type: Type.ARRAY, items: { type: Type.STRING } },
-    missingKeywords: { type: Type.ARRAY, items: { type: Type.STRING } },
-    tailoringNotes: { type: Type.STRING },
+    language: { type: 'string' },
+    onePage: { type: 'boolean' },
+    targetJobTitle: { type: 'string' },
+    targetCompany: { type: 'string' },
+    atsMatchScore: { type: 'integer' },
+    matchedKeywords: { type: 'array', items: { type: 'string' } },
+    missingKeywords: { type: 'array', items: { type: 'string' } },
+    tailoringNotes: { type: 'string' },
     headings: {
-      type: Type.OBJECT,
+      type: 'object',
       properties: {
-        summary: { type: Type.STRING },
-        experience: { type: Type.STRING },
-        education: { type: Type.STRING },
-        skills: { type: Type.STRING },
-        projects: { type: Type.STRING },
-        certifications: { type: Type.STRING },
-        languages: { type: Type.STRING },
+        summary: { type: 'string' },
+        experience: { type: 'string' },
+        education: { type: 'string' },
+        skills: { type: 'string' },
+        projects: { type: 'string' },
+        certifications: { type: 'string' },
+        languages: { type: 'string' },
       },
       required: [
         'summary',
@@ -187,19 +206,21 @@ const tailoredCvSchema: Schema = {
         'certifications',
         'languages',
       ],
+      additionalProperties: false,
     },
     contact: contactSchema,
-    summary: { type: Type.STRING },
-    experience: { type: Type.ARRAY, items: experienceItemSchema },
-    education: { type: Type.ARRAY, items: educationItemSchema },
-    skills: { type: Type.ARRAY, items: { type: Type.STRING } },
-    learningSkills: { type: Type.ARRAY, items: { type: Type.STRING } },
-    certifications: { type: Type.ARRAY, items: { type: Type.STRING } },
-    projects: { type: Type.ARRAY, items: projectItemSchema },
-    languages: { type: Type.ARRAY, items: languageItemSchema },
+    summary: { type: 'string' },
+    experience: { type: 'array', items: experienceItemSchema },
+    education: { type: 'array', items: educationItemSchema },
+    skills: { type: 'array', items: { type: 'string' } },
+    learningSkills: { type: 'array', items: { type: 'string' } },
+    certifications: { type: 'array', items: { type: 'string' } },
+    projects: { type: 'array', items: projectItemSchema },
+    languages: { type: 'array', items: languageItemSchema },
   },
   required: [
     'language',
+    'onePage',
     'targetJobTitle',
     'targetCompany',
     'atsMatchScore',
@@ -212,21 +233,185 @@ const tailoredCvSchema: Schema = {
     'experience',
     'education',
     'skills',
+    'learningSkills',
     'certifications',
     'projects',
     'languages',
   ],
+  additionalProperties: false,
 };
 
-async function getGeminiClient(): Promise<{ ai: GoogleGenAI; model: string }> {
+type OpenRouterContentPart =
+  | { type: 'text'; text: string }
+  | {
+      type: 'file';
+      file: {
+        filename: string;
+        file_data: string;
+      };
+    };
+
+interface OpenRouterMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string | OpenRouterContentPart[];
+}
+
+interface OpenRouterResponseFormat {
+  type: 'json_schema';
+  json_schema: {
+    name: string;
+    strict: boolean;
+    schema: JsonSchema;
+  };
+}
+
+interface OpenRouterChatCompletionRequest {
+  model: string;
+  models: string[];
+  messages: OpenRouterMessage[];
+  max_tokens?: number;
+  response_format?: OpenRouterResponseFormat;
+  provider: {
+    require_parameters: true;
+  };
+}
+
+interface OpenRouterChatCompletionResponse {
+  model?: string;
+  choices?: Array<{
+    message?: {
+      content?: string | Array<{ type?: string; text?: string }> | null;
+    };
+    finish_reason?: string | null;
+  }>;
+  error?: {
+    code?: number | string;
+    message?: string;
+    metadata?: Record<string, unknown>;
+  };
+}
+
+class OpenRouterApiError extends Error {
+  status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'OpenRouterApiError';
+    this.status = status;
+  }
+}
+
+export function buildOpenRouterModelList(
+  primaryModel?: string,
+  fallbackModelsEnv?: string
+): string[] {
+  const primary = (primaryModel || '').trim() || DEFAULT_OPENROUTER_MODEL;
+  const parsedFallbacks = (fallbackModelsEnv || '')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+  const fallbacks =
+    parsedFallbacks.length > 0 ? parsedFallbacks : [...DEFAULT_OPENROUTER_FALLBACK_MODELS];
+  return Array.from(new Set([primary, ...fallbacks]));
+}
+
+async function getOpenRouterConfig(): Promise<{
+  apiKey: string;
+  models: string[];
+  siteUrl: string;
+}> {
   const env = await getServerEnv();
-  if (!env.GEMINI_API_KEY) {
-    throw new Error('GEMINI_API_KEY is not configured. Add your Google AI Studio API key to .env.');
+  if (!env.OPENROUTER_API_KEY) {
+    throw new Error(
+      'OPENROUTER_API_KEY is not configured. Add your OpenRouter API key to .env.'
+    );
   }
   return {
-    ai: new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }),
-    model: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    apiKey: env.OPENROUTER_API_KEY,
+    models: buildOpenRouterModelList(env.OPENROUTER_MODEL, env.OPENROUTER_FALLBACK_MODELS),
+    siteUrl: env.PUBLIC_SITE_URL || 'https://sastre.bazaes.cl',
   };
+}
+
+function extractMessageText(
+  content: string | Array<{ type?: string; text?: string }> | null | undefined
+): string {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+      .join('');
+  }
+  return '';
+}
+
+function parseJsonResponse<T>(rawText: string): T {
+  const trimmed = rawText.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  const candidate = fenced ? fenced[1] : trimmed;
+  return JSON.parse(candidate) as T;
+}
+
+async function callOpenRouter(params: {
+  messages: OpenRouterMessage[];
+  maxTokens?: number;
+  responseFormat?: OpenRouterResponseFormat;
+  operation?: string;
+}): Promise<string> {
+  const { apiKey, models, siteUrl } = await getOpenRouterConfig();
+
+  // Omit `temperature` intentionally: reasoning-family models like `openai/gpt-6-luna`
+  // do not advertise `temperature` in `supported_parameters`, so sending it alongside
+  // `provider: { require_parameters: true }` causes OpenRouter to skip the primary model
+  // and fall back immediately.
+  const payload: OpenRouterChatCompletionRequest = {
+    model: models[0],
+    models,
+    messages: params.messages,
+    provider: {
+      require_parameters: true,
+    },
+    ...(typeof params.maxTokens === 'number' ? { max_tokens: params.maxTokens } : {}),
+    ...(params.responseFormat ? { response_format: params.responseFormat } : {}),
+  };
+
+  const response = await fetch(OPENROUTER_API_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': siteUrl,
+      'X-Title': 'Sastre laboral',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const bodyText = await response.text();
+  let data: OpenRouterChatCompletionResponse | null = null;
+  try {
+    data = bodyText ? (JSON.parse(bodyText) as OpenRouterChatCompletionResponse) : null;
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok || data?.error) {
+    const errCode =
+      typeof data?.error?.code === 'number' ? data.error.code : response.status;
+    const errMsg =
+      data?.error?.message ||
+      bodyText.slice(0, 500) ||
+      `OpenRouter request failed with status ${response.status}`;
+    throw new OpenRouterApiError(`OpenRouter error (${errCode}): ${errMsg}`, errCode);
+  }
+
+  if (data?.model) {
+    console.info(
+      `[openrouter] op=${params.operation || 'completion'} served_by=${data.model} requested=${models[0]}`
+    );
+  }
+
+  const content = extractMessageText(data?.choices?.[0]?.message?.content);
+  return content;
 }
 
 function ensureIds(profile: MasterProfile): MasterProfile {
@@ -266,8 +451,6 @@ export async function extractAndMergeProfile(
   cvInput: ParsedCvInput,
   existingProfile?: MasterProfile | null
 ): Promise<MasterProfile> {
-  const { ai, model } = await getGeminiClient();
-
   const hasExisting =
     existingProfile &&
     (Boolean(existingProfile.contact?.fullName) ||
@@ -286,42 +469,44 @@ Rules:
     ? `\n\nEXISTING MASTER PROFILE JSON TO MERGE INTO:\n${JSON.stringify(existingProfile, null, 2)}`
     : '\n\nNo prior profile exists yet; create a clean initial MasterProfile from this CV.';
 
-  const parts =
+  const userContent: string | OpenRouterContentPart[] =
     cvInput.kind === 'pdf'
       ? [
           {
-            inlineData: {
-              mimeType: cvInput.mimeType,
-              data: cvInput.base64,
+            type: 'file',
+            file: {
+              filename: cvInput.filename,
+              file_data: `data:${cvInput.mimeType};base64,${cvInput.base64}`,
             },
           },
           {
+            type: 'text',
             text: `Extract all career details from "${cvInput.filename}" and return the merged MasterProfile JSON.${existingContext}`,
           },
         ]
-      : [
-          {
-            text: `Extract all career details from "${cvInput.filename}" below and return the merged MasterProfile JSON.\n\nUPLOADED CV TEXT:\n${cvInput.text}${existingContext}`,
-          },
-        ];
+      : `Extract all career details from "${cvInput.filename}" below and return the merged MasterProfile JSON.\n\nUPLOADED CV TEXT:\n${cvInput.text}${existingContext}`;
 
-  const response = await ai.models.generateContent({
-    model,
-    contents: [{ role: 'user', parts }],
-    config: {
-      systemInstruction,
-      responseMimeType: 'application/json',
-      responseSchema: masterProfileSchema,
-      temperature: 0.1,
+  const rawText = await callOpenRouter({
+    operation: 'extractAndMergeProfile',
+    messages: [
+      { role: 'system', content: systemInstruction },
+      { role: 'user', content: userContent },
+    ],
+    responseFormat: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'master_profile',
+        strict: true,
+        schema: masterProfileSchema,
+      },
     },
   });
 
-  const rawText = response.text;
   if (!rawText) {
-    throw new Error('Gemini returned an empty response while parsing the CV.');
+    throw new Error('OpenRouter returned an empty response while parsing the CV.');
   }
 
-  const parsed = JSON.parse(rawText) as MasterProfile;
+  const parsed = parseJsonResponse<MasterProfile>(rawText);
   return ensureIds(parsed);
 }
 
@@ -379,8 +564,6 @@ export async function enrichProfileWithCandidateAdditions(
     return deterministicallyMerged;
   }
 
-  const { ai, model } = await getGeminiClient();
-
   const systemInstruction = `You are a precise Master Profile updater.
 The candidate is providing real skills, tools, certifications, or experience context that they actually have, which were missing from their previously uploaded CV.
 Rules:
@@ -403,23 +586,27 @@ ${additionalContext}
 
 Return the updated MasterProfile JSON preserving all existing career facts and integrating these additions truthfully.`;
 
-  const response = await ai.models.generateContent({
-    model,
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    config: {
-      systemInstruction,
-      responseMimeType: 'application/json',
-      responseSchema: masterProfileSchema,
-      temperature: 0.1,
+  const rawText = await callOpenRouter({
+    operation: 'enrichProfileWithCandidateAdditions',
+    messages: [
+      { role: 'system', content: systemInstruction },
+      { role: 'user', content: prompt },
+    ],
+    responseFormat: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'master_profile',
+        strict: true,
+        schema: masterProfileSchema,
+      },
     },
   });
 
-  const rawText = response.text;
   if (!rawText) {
     return deterministicallyMerged;
   }
 
-  const parsed = JSON.parse(rawText) as MasterProfile;
+  const parsed = parseJsonResponse<MasterProfile>(rawText);
   const finalProficient = mergeSkillsCaseInsensitive(parsed.skills || [], claimedProficient);
   const finalProfLower = new Set(finalProficient.map((s) => s.toLowerCase()));
   const finalLearning = mergeSkillsCaseInsensitive(
@@ -452,8 +639,6 @@ export async function analyzeJobPosting(jobInput: {
     return memCached;
   }
 
-  const { ai, model } = await getGeminiClient();
-
   const systemInstruction = `You are a deterministic Job Description parser. Extract structured requirements and practical constraints from the job posting.
 
 CRITICAL KEYWORD TIER CLASSIFICATION RULES:
@@ -473,29 +658,33 @@ PRACTICAL CONSTRAINTS EXTRACTION RULES:
 
   const prompt = `${jobInput.jobTitle ? `Provided Title: ${jobInput.jobTitle}\n` : ''}${jobInput.companyName ? `Provided Company: ${jobInput.companyName}\n` : ''}JOB DESCRIPTION:\n${jobInput.jobDescription}`;
 
-  const response = await ai.models.generateContent({
-    model,
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    config: {
-      systemInstruction,
-      responseMimeType: 'application/json',
-      responseSchema: jobAnalysisSchema,
-      temperature: 0,
+  const rawText = await callOpenRouter({
+    operation: 'analyzeJobPosting',
+    messages: [
+      { role: 'system', content: systemInstruction },
+      { role: 'user', content: prompt },
+    ],
+    responseFormat: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'job_analysis',
+        strict: true,
+        schema: jobAnalysisSchema,
+      },
     },
   });
 
-  const rawText = response.text;
   if (!rawText) {
-    throw new Error('Gemini returned an empty response while analyzing the job posting.');
+    throw new Error('OpenRouter returned an empty response while analyzing the job posting.');
   }
 
-  const parsed = JSON.parse(rawText) as {
+  const parsed = parseJsonResponse<{
     language: string;
     targetJobTitle: string;
     targetCompany: string;
     keywords: ExtractedJobKeyword[];
     constraints: JobConstraints;
-  };
+  }>(rawText);
 
   const snapshot: JobAnalysisSnapshot = {
     jobHash,
@@ -532,16 +721,13 @@ export async function generateTailoredCV(
     cachedSnapshot?: JobAnalysisSnapshot | null;
   }
 ): Promise<TailoredCV> {
-  const [{ ai, model }, jobSnapshot] = await Promise.all([
-    getGeminiClient(),
-    analyzeJobPosting({
-      jobTitle: jobInput.jobTitle,
-      companyName: jobInput.companyName,
-      jobDescription: jobInput.jobDescription,
-      scraperHints: jobInput.scraperHints,
-      cachedSnapshot: jobInput.cachedSnapshot,
-    }),
-  ]);
+  const jobSnapshot = await analyzeJobPosting({
+    jobTitle: jobInput.jobTitle,
+    companyName: jobInput.companyName,
+    jobDescription: jobInput.jobDescription,
+    scraperHints: jobInput.scraperHints,
+    cachedSnapshot: jobInput.cachedSnapshot,
+  });
 
   const onePage = Boolean(jobInput.onePage);
   const claimedSkills = (jobInput.candidateAdditions?.claimedSkills || [])
@@ -590,25 +776,36 @@ ${jobInput.jobTitle || jobSnapshot.targetJobTitle ? `Provided Title: ${jobInput.
 JOB DESCRIPTION:
 ${jobInput.jobDescription}
 
+ACTIVE TAILORING MANDATE FOR THIS OUTPUT:
+1. Rewrite \`contact.headline\` so it specifically targets "${jobInput.jobTitle || jobSnapshot.targetJobTitle || 'the target role'}" using the candidate's real matching specialization (never leave a generic slash-separated catch-all headline untouched).
+2. Write a cohesive, compelling \`summary\` tailored to this exact role and company that connects the candidate's real matched skills and 1-2 concrete achievements/projects to the JD's core responsibilities (never output a dry keyword list).
+3. Actively rewrite and reframe \`experience\` and \`projects\` bullets to spotlight the aspects most relevant to this JD (action verb + real technical/operational context + exact original metrics from MasterProfile), ordering the most relevant bullets and projects first.
+4. Order \`skills\` with Required Matched and Preferred Matched skills first, using clean canonical capitalization (e.g., "Java", "Scala", "PostgreSQL").
+5. Explain concretely in \`tailoringNotes\` how the headline, summary, bullets, and skills were adapted for this role.
+
 Apply the resume-ats-optimizer checklist and keyword placement strategy to generate the tailored ATS-proof CV JSON now.`;
 
-  const response = await ai.models.generateContent({
-    model,
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    config: {
-      systemInstruction,
-      responseMimeType: 'application/json',
-      responseSchema: tailoredCvSchema,
-      temperature: 0.2,
+  const rawText = await callOpenRouter({
+    operation: 'generateTailoredCV',
+    messages: [
+      { role: 'system', content: systemInstruction },
+      { role: 'user', content: prompt },
+    ],
+    responseFormat: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'tailored_cv',
+        strict: true,
+        schema: tailoredCvSchema,
+      },
     },
   });
 
-  const rawText = response.text;
   if (!rawText) {
-    throw new Error('Gemini returned an empty response while tailoring the CV.');
+    throw new Error('OpenRouter returned an empty response while tailoring the CV.');
   }
 
-  const parsed = JSON.parse(rawText) as TailoredCV;
+  const parsed = parseJsonResponse<TailoredCV>(rawText);
 
   const grounded = enforceProfileGrounding({
     masterProfile,
@@ -663,8 +860,6 @@ export async function answerApplicationQuestion(params: {
   companyName?: string;
   jobDescription: string;
 }): Promise<string> {
-  const { ai, model } = await getGeminiClient();
-
   const compactCv = {
     language: params.tailoredCv.language,
     targetJobTitle: params.tailoredCv.targetJobTitle || params.jobTitle,
@@ -718,7 +913,7 @@ ${JSON.stringify(compactCv)}
 CANDIDATE FULL MASTER PROFILE (JSON):
 ${JSON.stringify(compactProfileExtras)}`;
 
-  const safeHistory = (params.history || [])
+  const safeHistory: OpenRouterMessage[] = (params.history || [])
     .filter(
       (turn) =>
         (turn.role === 'user' || turn.role === 'assistant') &&
@@ -727,31 +922,28 @@ ${JSON.stringify(compactProfileExtras)}`;
     )
     .slice(-10)
     .map((turn) => ({
-      role: turn.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: turn.content.trim().slice(0, 2000) }],
+      role: turn.role,
+      content: turn.content.trim().slice(0, 2000),
     }));
 
-  const contents = [
+  const messages: OpenRouterMessage[] = [
+    { role: 'system', content: systemInstruction },
     ...safeHistory,
     {
       role: 'user',
-      parts: [{ text: params.question.trim().slice(0, 2000) }],
+      content: params.question.trim().slice(0, 2000),
     },
   ];
 
-  const response = await ai.models.generateContent({
-    model,
-    contents,
-    config: {
-      systemInstruction,
-      temperature: 0.35,
-      maxOutputTokens: 800,
-    },
+  const rawReply = await callOpenRouter({
+    operation: 'answerApplicationQuestion',
+    messages,
+    maxTokens: 800,
   });
 
-  const reply = response.text?.trim();
+  const reply = rawReply.trim();
   if (!reply) {
-    throw new Error('Gemini returned an empty response while answering the application question.');
+    throw new Error('OpenRouter returned an empty response while answering the application question.');
   }
 
   return reply;

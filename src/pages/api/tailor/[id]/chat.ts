@@ -3,7 +3,7 @@ import { buildApiErrorResponse } from '../../../../lib/ai-errors';
 import {
   answerApplicationQuestion,
   type ApplicationChatTurn,
-} from '../../../../lib/gemini';
+} from '../../../../lib/openrouter';
 import { getMessages, resolveRequestLocale } from '../../../../lib/i18n';
 import { assertAndConsumeAiOp, QuotaExceededError } from '../../../../lib/quota';
 import { getOrCreateProfile, getTailoredCvById } from '../../../../lib/supabase';

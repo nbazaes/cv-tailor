@@ -12,7 +12,8 @@
     "PUBLIC_SITE_URL": "https://sastre.bazaes.cl",
     "PUBLIC_CLERK_SIGN_IN_URL": "/sign-in",
     "PUBLIC_CLERK_SIGN_UP_URL": "/sign-up",
-    "GEMINI_MODEL": "gemini-3.5-flash-lite",
+    "OPENROUTER_MODEL": "openai/gpt-6-luna",
+    "OPENROUTER_FALLBACK_MODELS": "meta-llama/llama-4-scout,google/gemma-3-27b-it",
     "ENFORCE_QUOTAS": "true",
     "TURNSTILE_HOSTNAMES": "sastre.bazaes.cl"
   },

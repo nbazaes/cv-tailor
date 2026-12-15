@@ -3,7 +3,7 @@ import { buildApiErrorResponse } from '../../../../lib/ai-errors';
 import {
   enrichProfileWithCandidateAdditions,
   generateTailoredCV,
-} from '../../../../lib/gemini';
+} from '../../../../lib/openrouter';
 import { generateAtsPdf } from '../../../../lib/exporters/pdf-generator';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../../lib/exporters/docx-generator';
 import { getMessages, resolveRequestLocale } from '../../../../lib/i18n';

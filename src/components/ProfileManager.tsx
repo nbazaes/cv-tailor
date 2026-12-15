@@ -10,7 +10,9 @@ import BastingSpinner from './BastingSpinner';
 import TailoringOverlay, { type TailoringOverlayState } from './TailoringOverlay';
 import type {
   EducationItem,
+  LanguageItem,
   MasterProfile,
+  ProjectItem,
   UploadedCvRecord,
   WorkExperience,
 } from '../types/cv';
@@ -23,7 +25,15 @@ interface Props {
   locale?: Locale;
 }
 
-type ProfileCategory = 'uploads' | 'contact' | 'summary' | 'skills' | 'experience' | 'education';
+type ProfileCategory =
+  | 'uploads'
+  | 'contact'
+  | 'summary'
+  | 'skills'
+  | 'experience'
+  | 'education'
+  | 'projects'
+  | 'languages';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -65,7 +75,11 @@ export default function ProfileManager({
 }: Props) {
   const t = getMessages(locale).profile;
 
-  const [profile, setProfile] = useState<MasterProfile>(initialProfile);
+  const [profile, setProfile] = useState<MasterProfile>(() => ({
+    ...initialProfile,
+    projects: initialProfile.projects || [],
+    languages: initialProfile.languages || [],
+  }));
   const [isComplete, setIsComplete] = useState<boolean>(initialIsComplete);
   const [uploads, setUploads] = useState<UploadedCvRecord[]>(initialUploads);
   const [dirty, setDirty] = useState(false);
@@ -80,6 +94,9 @@ export default function ProfileManager({
   });
   const [openExpKey, setOpenExpKey] = useState<string | null>(null);
   const [openEduKey, setOpenEduKey] = useState<string | null>(null);
+  const [openProjKey, setOpenProjKey] = useState<string | null>(null);
+  const [draggedProjIdx, setDraggedProjIdx] = useState<number | null>(null);
+  const [dragOverProjIdx, setDragOverProjIdx] = useState<number | null>(null);
 
   const [uploading, setUploading] = useState(false);
   const [uploadOverlay, setUploadOverlay] = useState<TailoringOverlayState>('idle');
@@ -234,6 +251,16 @@ export default function ProfileManager({
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
+      projects: (profile.projects || []).map((proj) => ({
+        ...proj,
+        highlights: (proj.highlights || []).map((h) => h.trim()).filter(Boolean),
+      })),
+      languages: (profile.languages || [])
+        .map((lang) => ({
+          language: lang.language.trim(),
+          proficiency: lang.proficiency.trim(),
+        }))
+        .filter((lang) => Boolean(lang.language || lang.proficiency)),
     };
 
     try {
@@ -351,6 +378,86 @@ export default function ProfileManager({
     setProfile((p) => ({
       ...p,
       education: p.education.filter((_, i) => i !== index),
+    }));
+    setDirty(true);
+  };
+
+  const addProject = () => {
+    const newId = `prj-${Date.now()}`;
+    const next: ProjectItem = {
+      id: newId,
+      name: '',
+      role: '',
+      url: '',
+      highlights: [''],
+    };
+    setProfile((p) => ({ ...p, projects: [next, ...(p.projects || [])] }));
+    setOpenCat('projects');
+    setOpenProjKey(newId);
+    setDirty(true);
+  };
+
+  const updateProject = (index: number, patch: Partial<ProjectItem>) => {
+    setProfile((p) => ({
+      ...p,
+      projects: (p.projects || []).map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    }));
+    setDirty(true);
+  };
+
+  const removeProject = (index: number) => {
+    setProfile((p) => ({
+      ...p,
+      projects: (p.projects || []).filter((_, i) => i !== index),
+    }));
+    setDirty(true);
+  };
+
+  const reorderProject = (fromIndex: number, toIndex: number) => {
+    setProfile((p) => {
+      const list = [...(p.projects || [])];
+      if (
+        fromIndex < 0 ||
+        fromIndex >= list.length ||
+        toIndex < 0 ||
+        toIndex >= list.length ||
+        fromIndex === toIndex
+      ) {
+        return p;
+      }
+      const [moved] = list.splice(fromIndex, 1);
+      list.splice(toIndex, 0, moved);
+      return { ...p, projects: list };
+    });
+    setDirty(true);
+  };
+
+  const moveProject = (index: number, direction: -1 | 1) => {
+    reorderProject(index, index + direction);
+  };
+
+  const addLanguage = () => {
+    const next: LanguageItem = {
+      language: '',
+      proficiency: '',
+    };
+    setProfile((p) => ({ ...p, languages: [...(p.languages || []), next] }));
+    setOpenCat('languages');
+    setDirty(true);
+  };
+
+  const updateLanguage = (index: number, patch: Partial<LanguageItem>) => {
+    setProfile((p) => ({
+      ...p,
+      languages: (p.languages || []).map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    }));
+    setDirty(true);
+  };
+
+  const removeLanguage = (index: number) => {
+    setProfile((p) => ({
+      ...p,
+      languages: (p.languages || []).filter((_, i) => i !== index),
     }));
     setDirty(true);
   };
@@ -990,6 +1097,282 @@ export default function ProfileManager({
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Category 7: Projects */}
+          <section className="profile-cat" data-open={openCat === 'projects' ? 'true' : undefined}>
+            <button
+              type="button"
+              className="profile-cat__trigger"
+              aria-expanded={openCat === 'projects'}
+              aria-controls="pf-cat-projects"
+              onClick={() => toggleCategory('projects')}
+            >
+              <span className="profile-cat__icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
+              </span>
+              <span className="profile-cat__meta">
+                <span className="profile-cat__title">{t.projectsHeading}</span>
+                <span className="profile-cat__summary">
+                  {t.catProjectsSummary((profile.projects || []).length)}
+                </span>
+              </span>
+              <ChevronIcon open={openCat === 'projects'} />
+            </button>
+
+            <div id="pf-cat-projects" className="profile-cat__body" hidden={openCat !== 'projects'}>
+              <div className="profile-cat__subbar">
+                <button type="button" className="btn btn--quiet btn--compact" onClick={addProject}>
+                  + {t.addProject}
+                </button>
+              </div>
+
+              {(profile.projects || []).length === 0 ? (
+                <p className="empty-record">{t.emptyProjects}</p>
+              ) : (
+                <div className="profile-subitems">
+                  {(profile.projects || []).map((proj, idx) => {
+                    const itemKey = proj.id || `prj-${idx}`;
+                    const isItemOpen = openProjKey === itemKey;
+                    return (
+                      <div
+                        key={itemKey}
+                        className={[
+                          'profile-subitem',
+                          draggedProjIdx === idx ? 'is-dragging' : '',
+                          dragOverProjIdx === idx && draggedProjIdx !== idx ? 'is-drag-over' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        data-open={isItemOpen ? 'true' : undefined}
+                        onDragOver={(e) => {
+                          if (draggedProjIdx === null) return;
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'move';
+                          if (dragOverProjIdx !== idx) {
+                            setDragOverProjIdx(idx);
+                          }
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (draggedProjIdx !== null && draggedProjIdx !== idx) {
+                            reorderProject(draggedProjIdx, idx);
+                          }
+                          setDraggedProjIdx(null);
+                          setDragOverProjIdx(null);
+                        }}
+                      >
+                        <div
+                          className="profile-subitem__drag-row"
+                          draggable
+                          onDragStart={(e) => {
+                            setDraggedProjIdx(idx);
+                            setDragOverProjIdx(idx);
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', String(idx));
+                          }}
+                          onDragEnd={() => {
+                            setDraggedProjIdx(null);
+                            setDragOverProjIdx(null);
+                          }}
+                        >
+                          <span
+                            className="profile-subitem__grip"
+                            title={t.dragToReorder}
+                            aria-hidden="true"
+                          >
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 16 16"
+                              fill="currentColor"
+                            >
+                              <circle cx="5.5" cy="3.5" r="1.25" />
+                              <circle cx="10.5" cy="3.5" r="1.25" />
+                              <circle cx="5.5" cy="8" r="1.25" />
+                              <circle cx="10.5" cy="8" r="1.25" />
+                              <circle cx="5.5" cy="12.5" r="1.25" />
+                              <circle cx="10.5" cy="12.5" r="1.25" />
+                            </svg>
+                          </span>
+                          <button
+                            type="button"
+                            className="profile-subitem__trigger"
+                            aria-expanded={isItemOpen}
+                            onClick={() => setOpenProjKey(isItemOpen ? null : itemKey)}
+                          >
+                            <span className="profile-subitem__copy">
+                              <span className="profile-subitem__title">
+                                {proj.name?.trim() || t.untitledProject}
+                              </span>
+                              <span className="profile-subitem__sub">
+                                {[proj.role?.trim(), proj.url?.trim()].filter(Boolean).join(' · ') ||
+                                  t.projectRole}
+                              </span>
+                            </span>
+                            <ChevronIcon open={isItemOpen} />
+                          </button>
+                        </div>
+
+                        <div className="profile-subitem__body" hidden={!isItemOpen}>
+                          <div className="form-grid-3">
+                            <div className="field-box">
+                              <label htmlFor={`prj-name-${idx}`}>{t.projectName}</label>
+                              <input
+                                id={`prj-name-${idx}`}
+                                type="text"
+                                value={proj.name}
+                                onChange={(e) => updateProject(idx, { name: e.target.value })}
+                              />
+                            </div>
+                            <div className="field-box">
+                              <label htmlFor={`prj-role-${idx}`}>{t.projectRole}</label>
+                              <input
+                                id={`prj-role-${idx}`}
+                                type="text"
+                                value={proj.role}
+                                onChange={(e) => updateProject(idx, { role: e.target.value })}
+                              />
+                            </div>
+                            <div className="field-box">
+                              <label htmlFor={`prj-url-${idx}`}>{t.projectUrl}</label>
+                              <input
+                                id={`prj-url-${idx}`}
+                                type="text"
+                                placeholder="https://..."
+                                value={proj.url}
+                                onChange={(e) => updateProject(idx, { url: e.target.value })}
+                              />
+                            </div>
+                          </div>
+                          <div className="field-box field-box--area">
+                            <label htmlFor={`prj-hl-${idx}`}>{t.projectHighlights}</label>
+                            <textarea
+                              id={`prj-hl-${idx}`}
+                              rows={3}
+                              value={(proj.highlights || []).join('\n')}
+                              onChange={(e) =>
+                                updateProject(idx, {
+                                  highlights: e.target.value.split('\n'),
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="record-block__foot">
+                            <div className="record-block__reorder">
+                              <button
+                                type="button"
+                                className="btn btn--quiet btn--compact"
+                                disabled={idx === 0}
+                                onClick={() => moveProject(idx, -1)}
+                              >
+                                ↑ {t.moveUp}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn--quiet btn--compact"
+                                disabled={idx === (profile.projects || []).length - 1}
+                                onClick={() => moveProject(idx, 1)}
+                              >
+                                ↓ {t.moveDown}
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn--quiet btn--compact btn--danger"
+                              onClick={() => removeProject(idx)}
+                            >
+                              {t.removeProject}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Category 8: Languages */}
+          <section className="profile-cat" data-open={openCat === 'languages' ? 'true' : undefined}>
+            <button
+              type="button"
+              className="profile-cat__trigger"
+              aria-expanded={openCat === 'languages'}
+              aria-controls="pf-cat-languages"
+              onClick={() => toggleCategory('languages')}
+            >
+              <span className="profile-cat__icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+              </span>
+              <span className="profile-cat__meta">
+                <span className="profile-cat__title">{t.languagesHeading}</span>
+                <span className="profile-cat__summary">
+                  {t.catLanguagesSummary((profile.languages || []).length)}
+                </span>
+              </span>
+              <ChevronIcon open={openCat === 'languages'} />
+            </button>
+
+            <div id="pf-cat-languages" className="profile-cat__body" hidden={openCat !== 'languages'}>
+              <div className="profile-cat__subbar">
+                <button type="button" className="btn btn--quiet btn--compact" onClick={addLanguage}>
+                  + {t.addLanguage}
+                </button>
+              </div>
+
+              {(profile.languages || []).length === 0 ? (
+                <p className="empty-record">{t.emptyLanguages}</p>
+              ) : (
+                <div className="profile-subitems">
+                  {(profile.languages || []).map((lang, idx) => (
+                    <div key={`lang-${idx}`} className="profile-subitem" data-open="true">
+                      <div className="profile-subitem__body">
+                        <div className="form-grid-2">
+                          <div className="field-box">
+                            <label htmlFor={`lang-name-${idx}`}>{t.languageName}</label>
+                            <input
+                              id={`lang-name-${idx}`}
+                              type="text"
+                              placeholder={t.languageNamePlaceholder}
+                              value={lang.language}
+                              onChange={(e) => updateLanguage(idx, { language: e.target.value })}
+                            />
+                          </div>
+                          <div className="field-box">
+                            <label htmlFor={`lang-prof-${idx}`}>{t.languageProficiency}</label>
+                            <input
+                              id={`lang-prof-${idx}`}
+                              type="text"
+                              placeholder={t.languageProficiencyPlaceholder}
+                              value={lang.proficiency}
+                              onChange={(e) => updateLanguage(idx, { proficiency: e.target.value })}
+                            />
+                          </div>
+                        </div>
+                        <div className="record-block__foot">
+                          <span />
+                          <button
+                            type="button"
+                            className="btn btn--quiet btn--compact btn--danger"
+                            onClick={() => removeLanguage(idx)}
+                          >
+                            {t.removeLanguage}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

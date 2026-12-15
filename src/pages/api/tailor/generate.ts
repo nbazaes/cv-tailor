@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { buildApiErrorResponse } from '../../../lib/ai-errors';
 import { computeJobHash } from '../../../lib/ats-matcher';
 import { resolveApiUserId } from '../../../lib/extension-auth';
-import { generateTailoredCV } from '../../../lib/gemini';
+import { generateTailoredCV } from '../../../lib/openrouter';
 import { generateAtsPdf } from '../../../lib/exporters/pdf-generator';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../lib/exporters/docx-generator';
 import { getMessages, resolveRequestLocale } from '../../../lib/i18n';

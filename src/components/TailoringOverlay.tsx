@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ModalErrorInfo } from '../lib/ai-errors';
 import { getMessages, type Locale } from '../lib/i18n';
 
@@ -36,6 +37,11 @@ export default function TailoringOverlay({
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const steps = overlayCopy[mode].steps;
   const totalSteps = steps.length;
@@ -58,6 +64,7 @@ export default function TailoringOverlay({
 
     const setBackgroundInert = (blocked: boolean) => {
       for (const el of bgLandmarks) {
+        if (el.contains(dialog)) continue;
         if ('inert' in el) {
           el.inert = blocked;
         }
@@ -83,7 +90,12 @@ export default function TailoringOverlay({
       root.dataset.tailoringBusy = 'true';
       mainEl?.setAttribute('aria-busy', String(state === 'running'));
       setBackgroundInert(true);
-      dialog.focus();
+      if (state === 'error') {
+        const firstAction = dialog.querySelector<HTMLButtonElement>('.tailoring-overlay__actions button');
+        (firstAction ?? dialog).focus();
+      } else {
+        dialog.focus();
+      }
     } else {
       if (dialog.open) {
         try {
@@ -106,7 +118,7 @@ export default function TailoringOverlay({
       mainEl?.removeAttribute('aria-busy');
       setBackgroundInert(false);
     };
-  }, [isOpen, state]);
+  }, [isOpen, state, mounted]);
 
   // Advance stages progressively while running, holding on the final step until completion
   useEffect(() => {
@@ -152,7 +164,7 @@ export default function TailoringOverlay({
 
   const canRetry = Boolean(isError && error?.retryable && onRetry);
 
-  return (
+  const dialogNode = (
     <dialog
       ref={dialogRef}
       tabIndex={-1}
@@ -379,4 +391,10 @@ export default function TailoringOverlay({
       </div>
     </dialog>
   );
+
+  if (mounted && typeof document !== 'undefined') {
+    return createPortal(dialogNode, document.body);
+  }
+
+  return dialogNode;
 }

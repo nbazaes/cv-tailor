@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { buildApiErrorResponse } from '../../../lib/ai-errors';
 import { parseUploadedCvBytes } from '../../../lib/cv-parser';
-import { extractAndMergeProfile } from '../../../lib/gemini';
+import { extractAndMergeProfile } from '../../../lib/openrouter';
 import { getMessages, resolveRequestLocale } from '../../../lib/i18n';
 import { buildUploadR2Key, putUserObject } from '../../../lib/r2';
 import { assertAndConsumeAiOp, QuotaExceededError } from '../../../lib/quota';

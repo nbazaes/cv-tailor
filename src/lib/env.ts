@@ -8,8 +8,9 @@ export interface RuntimeEnv {
   GUEST_TRIAL_RATE_LIMITER?: RateLimitBinding;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
-  GEMINI_API_KEY?: string;
-  GEMINI_MODEL?: string;
+  OPENROUTER_API_KEY?: string;
+  OPENROUTER_MODEL?: string;
+  OPENROUTER_FALLBACK_MODELS?: string;
   CLERK_SECRET_KEY?: string;
   PUBLIC_CLERK_PUBLISHABLE_KEY?: string;
   PUBLIC_SITE_URL?: string;
@@ -55,9 +56,17 @@ export async function getServerEnv(): Promise<RuntimeEnv> {
       cfEnv.SUPABASE_SERVICE_ROLE_KEY ||
       metaEnv.SUPABASE_SERVICE_ROLE_KEY ||
       procEnv.SUPABASE_SERVICE_ROLE_KEY,
-    GEMINI_API_KEY: cfEnv.GEMINI_API_KEY || metaEnv.GEMINI_API_KEY || procEnv.GEMINI_API_KEY,
-    GEMINI_MODEL:
-      cfEnv.GEMINI_MODEL || metaEnv.GEMINI_MODEL || procEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    OPENROUTER_API_KEY:
+      cfEnv.OPENROUTER_API_KEY || metaEnv.OPENROUTER_API_KEY || procEnv.OPENROUTER_API_KEY,
+    OPENROUTER_MODEL:
+      cfEnv.OPENROUTER_MODEL ||
+      metaEnv.OPENROUTER_MODEL ||
+      procEnv.OPENROUTER_MODEL ||
+      'openai/gpt-6-luna',
+    OPENROUTER_FALLBACK_MODELS:
+      cfEnv.OPENROUTER_FALLBACK_MODELS ||
+      metaEnv.OPENROUTER_FALLBACK_MODELS ||
+      procEnv.OPENROUTER_FALLBACK_MODELS,
     CLERK_SECRET_KEY:
       cfEnv.CLERK_SECRET_KEY || metaEnv.CLERK_SECRET_KEY || procEnv.CLERK_SECRET_KEY,
     PUBLIC_CLERK_PUBLISHABLE_KEY:

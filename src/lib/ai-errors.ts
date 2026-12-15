@@ -68,7 +68,7 @@ export function classifyApiError(
   const lower = raw.toLowerCase();
   const status = extractNumericStatus(err);
 
-  // 1. Gemini free-tier / rate-limit / quota exhaustion
+  // 1. Upstream AI rate-limit / quota exhaustion
   if (
     status === 429 ||
     /\b429\b|resource_exhausted|quota\s*exceeded|rate[\s_-]*limit|too many requests|free[\s_-]*tier/i.test(
@@ -118,7 +118,7 @@ export function classifyApiError(
     /unsupported file|cannot parse|corrupt|invalid zip|password|encrypted|empty file|no extractable text|pdf|docx|odt|file exceeds/i.test(
       lower
     ) &&
-    !/gemini|generativelanguage|supabase|r2/i.test(lower)
+    !/openrouter|gemini|generativelanguage|supabase|r2/i.test(lower)
   ) {
     return {
       code: 'FILE_UNREADABLE',
@@ -128,12 +128,12 @@ export function classifyApiError(
     };
   }
 
-  // 5. Gemini model misconfiguration / auth / not found (never expose internals)
+  // 5. AI model misconfiguration / auth / not found (never expose internals)
   if (
     status === 401 ||
     status === 403 ||
     status === 404 ||
-    /api[_\s-]*key|permission_denied|not_found|models\/|gemini_api_key|is not found for api version/i.test(
+    /api[_\s-]*key|permission_denied|not_found|models\/|openrouter_api_key|gemini_api_key|is not found for api version|no endpoints found/i.test(
       lower
     )
   ) {

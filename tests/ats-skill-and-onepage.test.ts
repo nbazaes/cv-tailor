@@ -8,7 +8,7 @@ import {
 import {
   enrichProfileWithCandidateAdditions,
   mergeSkillsCaseInsensitive,
-} from '../src/lib/gemini';
+} from '../src/lib/openrouter';
 import { getMessages } from '../src/lib/i18n';
 import { generateAtsPdf } from '../src/lib/exporters/pdf-generator';
 import { generateAtsDocx } from '../src/lib/exporters/docx-generator';

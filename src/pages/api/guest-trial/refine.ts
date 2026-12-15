@@ -6,7 +6,7 @@ import { generateAtsPdf } from '../../../lib/exporters/pdf-generator';
 import {
   enrichProfileWithCandidateAdditions,
   generateTailoredCV,
-} from '../../../lib/gemini';
+} from '../../../lib/openrouter';
 import {
   findGuestTrialByTokenHash,
   getGuestClientIp,

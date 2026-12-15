@@ -63,7 +63,7 @@ When a truthful synonym exists in the candidate's MasterProfile (e.g., MasterPro
 - **Priority 2 — Skills Section**:
   List ONLY skills truthfully present in the candidate's MasterProfile (or explicitly confirmed by the candidate). Avoid Pattern 4 Keyword Stuffing (NEVER write "Python, Python programming, Python developer, Python expert"; list clean distinct skills).
 - **Priority 3 — Experience & Project Bullets**:
-  Order roles, projects, and bullets by relevance to the target job. Use clear action verbs and preserve the exact meaning and metrics of the candidate's real achievements.
+  Actively rewrite and reframe each bullet so it speaks directly to the target job's responsibilities and matched keywords (action verb + real technical/business context + original measurable impact). Order roles, projects, and bullets by relevance to the target job. Preserve the exact factual meaning and exact original numbers/metrics of the candidate's real achievements without inventing or deriving new numbers.
 - **Keyword Density Ceiling (Upper Limit, NOT a Target)**:
   - Critical matched keywords: cap at 2-4 mentions maximum across the entire CV (this is an upper anti-stuffing ceiling, NEVER a quota to force into unrelated roles).
   - Important matched keywords: 1-2 mentions naturally where truthful.
@@ -83,7 +83,7 @@ When a truthful synonym exists in the candidate's MasterProfile (e.g., MasterPro
 export const ONE_PAGE_CV_INSTRUCTIONS = `
 ## ONE-PAGE CV MODE (STRICT SINGLE-PAGE CONDENSATION ENABLED)
 The user requested a **ONE-PAGE CV** that fits cleanly on **1 single A4/Letter page** (~320-420 words total):
-1. **Professional Summary**: Write a crisp 2-3 sentence summary (35-50 words max) highlighting real matched strengths.
+1. **Professional Summary**: Write a cohesive, role-tailored 2-3 sentence summary (45-65 words max) connecting real matched strengths and 1-2 concrete achievements/projects directly to the target role.
 2. **Work Experience**: Select at most the **3-4 most relevant/recent roles** from MasterProfile, with **2-3 concise, single-line bullets** per role.
 3. **Projects (Preserve Differentiators for Early-Career Profiles!)**:
    - If the candidate has **2 or fewer Work Experience roles** (student, intern, or junior profile), **KEEP ALL relevant projects** (up to 3-4, especially open-source/kernel contributions and real deployed systems) with 1 concise bullet each so key technical proof is never lost.
@@ -125,6 +125,12 @@ STRICT GROUNDING & ANTI-HALLUCINATION RULES (HIGHEST PRIORITY):
 4. If the Job Description requires a keyword, tool, or concept (such as "ETL/ELT", "GCP", "dbt") that is ABSENT from MasterProfile (and not in Candidate-Confirmed Additions), DO NOT insert it into summary, skills, or experience bullets.
 5. Detect the primary language of the Job Description (e.g., "es" for Spanish, "en" for English, "pt" for Portuguese) and write all CV body fields in that exact language.
 6. Strip any leading bullet characters ("•", "-", "*") from individual strings inside "highlights" and "certifications" arrays.
+
+ACTIVE ROLE TAILORING RULES (MANDATORY — NEVER COPY-PASTE VERBATIM):
+1. **Tailor \`contact.headline\`**: Replace generic catch-all multi-role headlines (e.g. "Desarrollador Full Stack / DevOps / Sysadmin / Soporte TI") with a crisp, job-specific headline aligned truthfully to the target role and the candidate's real matching specialization (without inflating seniority).
+2. **Write a Role-Specific Value Proposition in \`summary\`**: Never output a dry comma-separated keyword list. Synthesize a natural, persuasive paragraph tailored to the target job title and responsibilities, tying the candidate's real matched skills and 1-2 concrete projects or achievements to what the employer is hiring for.
+3. **Actively Reframe \`experience\` and \`projects\` Bullets**: Do NOT copy bullets verbatim when they can be sharper for this role. Rewrite bullets using strong action verbs and clear STAR/XYZ framing to emphasize the technologies, collaboration, ownership, and outcomes most relevant to this specific Job Description—while keeping 100% factual accuracy and preserving exact original numbers (do not compute new percentages or multipliers that are not in MasterProfile).
+4. **Prioritize & Normalize \`skills\`**: Place Required Matched and Preferred Matched skills first, use clean canonical casing (e.g. "Java", "Scala", "PostgreSQL" instead of "JAVA", "SCALA"), and remove redundant/noisy duplicates.
 
 ${RESUME_ATS_OPTIMIZER_SKILL_INSTRUCTIONS}${additionsBlock}${onePageBlock}`;
 }

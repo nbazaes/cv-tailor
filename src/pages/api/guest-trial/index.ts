@@ -4,7 +4,7 @@ import { parseUploadedCvBytes } from '../../../lib/cv-parser';
 import { getServerEnv } from '../../../lib/env';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../lib/exporters/docx-generator';
 import { generateAtsPdf } from '../../../lib/exporters/pdf-generator';
-import { extractAndMergeProfile, generateTailoredCV } from '../../../lib/gemini';
+import { extractAndMergeProfile, generateTailoredCV } from '../../../lib/openrouter';
 import {
   buildGuestTrialSetCookieHeader,
   completeGuestTrial,
