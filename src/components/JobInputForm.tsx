@@ -9,7 +9,10 @@ import { prefersReducedMotion } from '../lib/motion';
 import BastingSpinner from './BastingSpinner';
 import { DRAFT_STORAGE_KEY } from './LandingTryPrompt';
 import ProWaitlistBox from './ProWaitlistBox';
-import TailoringOverlay, { type TailoringOverlayState } from './TailoringOverlay';
+import TailoringOverlay, {
+  type TailoringOverlayStage,
+  type TailoringOverlayState,
+} from './TailoringOverlay';
 
 interface InitialJobPrefill {
   id?: string;
@@ -47,6 +50,7 @@ export default function JobInputForm({
   const [fetchingUrl, setFetchingUrl] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [overlayState, setOverlayState] = useState<TailoringOverlayState>('idle');
+  const [overlayStage, setOverlayStage] = useState<TailoringOverlayStage | null>(null);
   const [overlayError, setOverlayError] = useState<ModalErrorInfo | null>(null);
   const [generatedScore, setGeneratedScore] = useState<number | undefined>(undefined);
   const [extractedFlash, setExtractedFlash] = useState(false);
@@ -224,13 +228,17 @@ export default function JobInputForm({
     }
 
     setGenerating(true);
+    setOverlayStage('analyzing');
     setOverlayState('running');
     setNotice(t.generatingNotice);
 
     try {
       const res = await fetch('/api/tailor/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream, application/json',
+        },
         body: JSON.stringify({
           jobTitle,
           companyName,
@@ -241,7 +249,9 @@ export default function JobInputForm({
           jobListingId: initialJob?.id || undefined,
         }),
       });
-      const data = (await res.json().catch(() => null)) as {
+
+      const contentType = res.headers.get('content-type') || '';
+      type GenerateResponsePayload = {
         id?: string;
         record?: { tailored_data?: { atsMatchScore?: number } };
         error?: string;
@@ -249,17 +259,70 @@ export default function JobInputForm({
         errorHint?: string;
         code?: string;
         retryable?: boolean;
-      } | null;
-      if (data?.code === 'FREE_CV_LIMIT_REACHED' || res.status === 402) {
+      };
+
+      let data: GenerateResponsePayload | null = null;
+      let effectiveStatus = res.status;
+
+      if (res.ok && contentType.includes('text/event-stream') && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          let boundary = buffer.indexOf('\n\n');
+          while (boundary !== -1) {
+            const rawEvent = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            boundary = buffer.indexOf('\n\n');
+
+            let eventName = 'message';
+            let dataPayload = '';
+            for (const line of rawEvent.split('\n')) {
+              if (line.startsWith('event:')) {
+                eventName = line.slice(6).trim();
+              } else if (line.startsWith('data:')) {
+                dataPayload += line.slice(5).trim();
+              }
+            }
+            if (!dataPayload) continue;
+
+            try {
+              const parsed = JSON.parse(dataPayload) as Record<string, unknown>;
+              if (eventName === 'stage' && typeof parsed.stage === 'string') {
+                setOverlayStage(parsed.stage as TailoringOverlayStage);
+              } else if (eventName === 'done') {
+                data = parsed as GenerateResponsePayload;
+              } else if (eventName === 'error') {
+                effectiveStatus =
+                  typeof parsed.status === 'number' ? parsed.status : 500;
+                data = (parsed.body as GenerateResponsePayload | null) ?? null;
+              }
+            } catch {
+              // Ignore malformed SSE chunk
+            }
+          }
+        }
+      } else {
+        data = (await res.json().catch(() => null)) as GenerateResponsePayload | null;
+      }
+
+      if (data?.code === 'FREE_CV_LIMIT_REACHED' || effectiveStatus === 402) {
         setGenerating(false);
+        setOverlayStage(null);
         setOverlayState('idle');
         setNotice('');
         setLimitReached(true);
         return;
       }
-      if (!res.ok || !data?.id) {
-        const modalErr = buildModalErrorFromApi(data, res.status, locale);
+      if (!res.ok || effectiveStatus >= 400 || !data?.id) {
+        const modalErr = buildModalErrorFromApi(data, effectiveStatus, locale);
         setGenerating(false);
+        setOverlayStage(null);
         setNotice('');
         setError(modalErr.message);
         setOverlayError(modalErr);
@@ -268,6 +331,7 @@ export default function JobInputForm({
       }
 
       setGeneratedScore(data.record?.tailored_data?.atsMatchScore);
+      setOverlayStage('typesetting');
       setOverlayState('success');
       const targetId = data.id;
       const holdMs = prefersReducedMotion() ? 650 : 1200;
@@ -277,6 +341,7 @@ export default function JobInputForm({
     } catch (err) {
       const modalErr = buildModalErrorFromCatch(err, locale);
       setGenerating(false);
+      setOverlayStage(null);
       setNotice('');
       setError(modalErr.message);
       setOverlayError(modalErr);
@@ -431,9 +496,11 @@ export default function JobInputForm({
         state={overlayState}
         mode="generate"
         locale={locale}
+        serverStage={overlayStage}
         score={generatedScore}
         error={overlayError}
         onDismiss={() => {
+          setOverlayStage(null);
           setOverlayState('idle');
           setOverlayError(null);
         }}

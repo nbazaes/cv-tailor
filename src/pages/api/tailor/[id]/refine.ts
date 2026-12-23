@@ -126,15 +126,14 @@ export const POST: APIRoute = async (context) => {
       Promise.resolve(generateAtsDocx(reTailoredData)),
     ]);
 
-    await Promise.all([
+    const [, , updated] = await Promise.all([
       putUserObject(userId, pdfKey, pdfBytes, 'application/pdf'),
       putUserObject(userId, docxKey, docxBytes, DOCX_MIMETYPE),
+      updateTailoredCvData(userId, id, reTailoredData, {
+        pdfR2Key: pdfKey,
+        docxR2Key: docxKey,
+      }),
     ]);
-
-    const updated = await updateTailoredCvData(userId, id, reTailoredData, {
-      pdfR2Key: pdfKey,
-      docxR2Key: docxKey,
-    });
 
     return new Response(
       JSON.stringify({

@@ -2,7 +2,10 @@ import type { APIRoute } from 'astro';
 import { buildApiErrorResponse } from '../../../lib/ai-errors';
 import { computeJobHash } from '../../../lib/ats-matcher';
 import { resolveApiUserId } from '../../../lib/extension-auth';
-import { generateTailoredCV } from '../../../lib/openrouter';
+import {
+  generateTailoredCV,
+  type TailorGenerationStage,
+} from '../../../lib/openrouter';
 import { generateAtsPdf } from '../../../lib/exporters/pdf-generator';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../lib/exporters/docx-generator';
 import { getMessages, resolveRequestLocale } from '../../../lib/i18n';
@@ -14,6 +17,8 @@ import {
   getOrCreateProfile,
   insertTailoredCv,
 } from '../../../lib/supabase';
+
+type GenerateStreamStage = TailorGenerationStage | 'typesetting';
 
 export const POST: APIRoute = async (context) => {
   const { locale } = resolveRequestLocale(context.request);
@@ -68,52 +73,103 @@ export const POST: APIRoute = async (context) => {
 
     await assertAndConsumeAiOp(userId, 'generate');
 
-    const tailoredData = await generateTailoredCV(profileRow.profile_data, {
-      jobTitle: body.jobTitle?.trim(),
-      companyName: body.companyName?.trim(),
-      jobUrl: body.jobUrl?.trim(),
-      jobDescription,
-      onePage: Boolean(body.onePage),
-      scraperHints: body.scraperHints,
-      cachedSnapshot: existingSnapshot,
-    });
+    const executeGeneration = async (
+      emitStage?: (stage: GenerateStreamStage) => void
+    ) => {
+      const tailoredData = await generateTailoredCV(profileRow.profile_data, {
+        jobTitle: body.jobTitle?.trim(),
+        companyName: body.companyName?.trim(),
+        jobUrl: body.jobUrl?.trim(),
+        jobDescription,
+        onePage: Boolean(body.onePage),
+        scraperHints: body.scraperHints,
+        cachedSnapshot: existingSnapshot,
+        onStage: (stage) => emitStage?.(stage),
+      });
 
-    const tailoredId = crypto.randomUUID();
-    const pdfKey = buildTailoredR2Key(userId, tailoredId, 'pdf');
-    const docxKey = buildTailoredR2Key(userId, tailoredId, 'docx');
+      emitStage?.('typesetting');
 
-    const [pdfBytes, docxBytes] = await Promise.all([
-      generateAtsPdf(tailoredData),
-      Promise.resolve(generateAtsDocx(tailoredData)),
-    ]);
+      const tailoredId = crypto.randomUUID();
+      const pdfKey = buildTailoredR2Key(userId, tailoredId, 'pdf');
+      const docxKey = buildTailoredR2Key(userId, tailoredId, 'docx');
 
-    await Promise.all([
-      putUserObject(userId, pdfKey, pdfBytes, 'application/pdf'),
-      putUserObject(userId, docxKey, docxBytes, DOCX_MIMETYPE),
-    ]);
+      const [pdfBytes, docxBytes] = await Promise.all([
+        generateAtsPdf(tailoredData),
+        Promise.resolve(generateAtsDocx(tailoredData)),
+      ]);
 
-    const record = await insertTailoredCv({
-      id: tailoredId,
-      clerkUserId: userId,
-      jobTitle: tailoredData.targetJobTitle || body.jobTitle || t.tailoredRoleFallback,
-      companyName: tailoredData.targetCompany || body.companyName,
-      jobUrl: body.jobUrl,
-      jobDescription,
-      tailoredData,
-      pdfR2Key: pdfKey,
-      docxR2Key: docxKey,
-    });
+      const [, , record] = await Promise.all([
+        putUserObject(userId, pdfKey, pdfBytes, 'application/pdf'),
+        putUserObject(userId, docxKey, docxBytes, DOCX_MIMETYPE),
+        insertTailoredCv({
+          id: tailoredId,
+          clerkUserId: userId,
+          jobTitle: tailoredData.targetJobTitle || body.jobTitle || t.tailoredRoleFallback,
+          companyName: tailoredData.targetCompany || body.companyName,
+          jobUrl: body.jobUrl,
+          jobDescription,
+          tailoredData,
+          pdfR2Key: pdfKey,
+          docxR2Key: docxKey,
+        }),
+      ]);
 
-    if (body.jobListingId && isProPlanTier(profileRow.plan_tier)) {
-      try {
-        await linkTailoredCvToJobApplication(userId, body.jobListingId.trim(), record.id);
-      } catch (linkErr) {
-        console.warn('[api/tailor/generate] Non-fatal job application link error:', linkErr);
+      if (body.jobListingId && isProPlanTier(profileRow.plan_tier)) {
+        try {
+          await linkTailoredCvToJobApplication(userId, body.jobListingId.trim(), record.id);
+        } catch (linkErr) {
+          console.warn('[api/tailor/generate] Non-fatal job application link error:', linkErr);
+        }
       }
+
+      return { id: record.id, record };
+    };
+
+    const wantsStream =
+      context.request.headers.get('accept')?.includes('text/event-stream') ?? false;
+
+    if (!wantsStream) {
+      const result = await executeGeneration();
+      return new Response(JSON.stringify(result), {
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
-    return new Response(JSON.stringify({ id: record.id, record }), {
-      headers: { 'Content-Type': 'application/json' },
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const sendEvent = (event: string, data: unknown) => {
+          controller.enqueue(
+            encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+          );
+        };
+
+        try {
+          const result = await executeGeneration((stage) => {
+            sendEvent('stage', { stage });
+          });
+          sendEvent('done', result);
+        } catch (streamErr) {
+          console.error('[api/tailor/generate] Stream error:', streamErr);
+          const errRes = buildApiErrorResponse(streamErr, locale);
+          const errBody = await errRes.json().catch(() => null);
+          sendEvent('error', {
+            status: errRes.status,
+            body: errBody,
+          });
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+      },
     });
   } catch (err) {
     if (err instanceof QuotaExceededError) {

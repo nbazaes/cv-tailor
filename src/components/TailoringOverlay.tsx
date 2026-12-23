@@ -5,11 +5,13 @@ import { getMessages, type Locale } from '../lib/i18n';
 
 export type TailoringOverlayState = 'idle' | 'running' | 'success' | 'error';
 export type TailoringOverlayMode = 'generate' | 'refine' | 'upload';
+export type TailoringOverlayStage = 'analyzing' | 'tailoring' | 'grounding' | 'typesetting';
 
 interface Props {
   state: TailoringOverlayState;
   mode?: TailoringOverlayMode;
   locale?: Locale;
+  serverStage?: TailoringOverlayStage | null;
   score?: number;
   previousScore?: number;
   error?: ModalErrorInfo | null;
@@ -18,15 +20,18 @@ interface Props {
 }
 
 const STEP_INTERVAL_MS: Record<TailoringOverlayMode, number> = {
-  generate: 2300,
-  refine: 2200,
-  upload: 2100,
+  generate: 3800,
+  refine: 3400,
+  upload: 2600,
 };
+
+const WAIT_TIP_INTERVAL_MS = 4600;
 
 export default function TailoringOverlay({
   state,
   mode = 'generate',
   locale = 'es',
+  serverStage = null,
   score,
   previousScore,
   error = null,
@@ -37,6 +42,8 @@ export default function TailoringOverlay({
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
+  const [creepProgress, setCreepProgress] = useState(0.08);
+  const [tipIndex, setTipIndex] = useState(0);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -44,6 +51,7 @@ export default function TailoringOverlay({
   }, []);
 
   const steps = overlayCopy[mode].steps;
+  const waitTips = overlayCopy.waitTips;
   const totalSteps = steps.length;
   const isOpen = state === 'running' || state === 'success' || state === 'error';
   const isSuccess = state === 'success';
@@ -120,11 +128,39 @@ export default function TailoringOverlay({
     };
   }, [isOpen, state, mounted]);
 
-  // Advance stages progressively while running, holding on the final step until completion
+  // Synchronize step index with real server stages when streaming, or fall back to calibrated pacing
   useEffect(() => {
     if (state !== 'running') {
-      if (state === 'idle') setStepIndex(0);
+      if (state === 'idle') {
+        setStepIndex(0);
+        setCreepProgress(0.08);
+        setTipIndex(0);
+      }
       return;
+    }
+
+    if (mode === 'generate' && serverStage) {
+      if (serverStage === 'analyzing') {
+        setStepIndex(0);
+        return;
+      }
+      if (serverStage === 'tailoring') {
+        setStepIndex((prev) => Math.max(prev, 1));
+        // Smoothly advance through drafting sub-steps (1 -> 2 -> 3) while holding before Step 5 (typesetting)
+        const maxDraftStep = Math.max(1, totalSteps - 2);
+        const interval = window.setInterval(() => {
+          setStepIndex((prev) => (prev < maxDraftStep ? prev + 1 : prev));
+        }, STEP_INTERVAL_MS.generate);
+        return () => window.clearInterval(interval);
+      }
+      if (serverStage === 'grounding') {
+        setStepIndex(Math.max(0, totalSteps - 2));
+        return;
+      }
+      if (serverStage === 'typesetting') {
+        setStepIndex(totalSteps - 1);
+        return;
+      }
     }
 
     setStepIndex(0);
@@ -133,12 +169,42 @@ export default function TailoringOverlay({
     }, STEP_INTERVAL_MS[mode]);
 
     return () => window.clearInterval(interval);
-  }, [state, mode, totalSteps]);
+  }, [state, mode, serverStage, totalSteps]);
+
+  // Smooth asymptotic progress creep so the meter never feels frozen during longer AI calls
+  useEffect(() => {
+    if (state !== 'running') {
+      if (state === 'success') setCreepProgress(1);
+      return;
+    }
+
+    const startedAt = Date.now();
+    const tick = window.setInterval(() => {
+      const elapsedSec = (Date.now() - startedAt) / 1000;
+      // Smooth exponential approach toward 0.94 over ~25s without ever stalling abruptly
+      const asymptotic = 0.08 + 0.86 * (1 - Math.exp(-elapsedSec / 11));
+      setCreepProgress((prev) => Math.max(prev, Math.min(0.95, asymptotic)));
+    }, 280);
+
+    return () => window.clearInterval(tick);
+  }, [state]);
+
+  // Rotate concise atelier craft notes while running so wait time feels shorter and purposeful
+  useEffect(() => {
+    if (state !== 'running' || waitTips.length <= 1) return;
+    const tipTimer = window.setInterval(() => {
+      setTipIndex((prev) => (prev + 1) % waitTips.length);
+    }, WAIT_TIP_INTERVAL_MS);
+    return () => window.clearInterval(tipTimer);
+  }, [state, waitTips.length]);
 
   const activeIdx = isSuccess ? totalSteps - 1 : Math.min(stepIndex, totalSteps - 1);
+  const stageFloor = isSuccess
+    ? 1
+    : Math.min(0.94, (activeIdx + 0.45) / totalSteps);
   const progressFraction = isSuccess
     ? 1
-    : Math.min(0.92, (activeIdx + 0.65) / totalSteps);
+    : Math.min(0.96, Math.max(stageFloor, creepProgress));
 
   const headerTag = isError
     ? overlayCopy.errorTag
@@ -163,6 +229,7 @@ export default function TailoringOverlay({
       : overlayCopy.pleaseWaitHint;
 
   const canRetry = Boolean(isError && error?.retryable && onRetry);
+  const activeTip = waitTips[tipIndex % waitTips.length] || '';
 
   const dialogNode = (
     <dialog
@@ -330,6 +397,71 @@ export default function TailoringOverlay({
             </>
           ) : (
             <>
+              {state === 'running' && (
+                <div className="tailoring-loom" aria-hidden="true">
+                  <div className="tailoring-loom__sheet">
+                    <div className="tailoring-loom__scan" />
+                    <div className="tailoring-loom__head">
+                      <span className="tailoring-loom__bar tailoring-loom__bar--title is-lit" />
+                      <span
+                        className={
+                          activeIdx >= 1
+                            ? 'tailoring-loom__bar tailoring-loom__bar--sub is-lit'
+                            : 'tailoring-loom__bar tailoring-loom__bar--sub'
+                        }
+                      />
+                    </div>
+                    <div className="tailoring-loom__rows">
+                      <span
+                        className={
+                          activeIdx >= 1
+                            ? 'tailoring-loom__bar tailoring-loom__bar--w92 is-lit'
+                            : 'tailoring-loom__bar tailoring-loom__bar--w92 is-stitching'
+                        }
+                      />
+                      <span
+                        className={
+                          activeIdx >= 2
+                            ? 'tailoring-loom__bar tailoring-loom__bar--w78 is-lit'
+                            : activeIdx === 1
+                              ? 'tailoring-loom__bar tailoring-loom__bar--w78 is-stitching'
+                              : 'tailoring-loom__bar tailoring-loom__bar--w78'
+                        }
+                      />
+                      <span
+                        className={
+                          activeIdx >= 3
+                            ? 'tailoring-loom__bar tailoring-loom__bar--w86 is-lit'
+                            : activeIdx === 2
+                              ? 'tailoring-loom__bar tailoring-loom__bar--w86 is-stitching'
+                              : 'tailoring-loom__bar tailoring-loom__bar--w86'
+                        }
+                      />
+                    </div>
+                    <div className="tailoring-loom__chips">
+                      {[0, 1, 2, 3].map((chipIdx) => (
+                        <span
+                          key={chipIdx}
+                          className={
+                            activeIdx >= chipIdx + 1
+                              ? 'tailoring-loom__chip is-lit'
+                              : 'tailoring-loom__chip'
+                          }
+                        />
+                      ))}
+                    </div>
+                    <div className="tailoring-loom__thread">
+                      <span className="tailoring-loom__needle" />
+                    </div>
+                  </div>
+                  {activeTip && (
+                    <p key={tipIndex} className="tailoring-loom__tip">
+                      {activeTip}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div
                 className="ats-meter"
                 role="progressbar"

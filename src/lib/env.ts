@@ -10,6 +10,7 @@ export interface RuntimeEnv {
   SUPABASE_SERVICE_ROLE_KEY?: string;
   OPENROUTER_API_KEY?: string;
   OPENROUTER_MODEL?: string;
+  OPENROUTER_FAST_MODEL?: string;
   OPENROUTER_FALLBACK_MODELS?: string;
   CLERK_SECRET_KEY?: string;
   PUBLIC_CLERK_PUBLISHABLE_KEY?: string;
@@ -63,6 +64,10 @@ export async function getServerEnv(): Promise<RuntimeEnv> {
       metaEnv.OPENROUTER_MODEL ||
       procEnv.OPENROUTER_MODEL ||
       'openai/gpt-6-luna',
+    OPENROUTER_FAST_MODEL:
+      cfEnv.OPENROUTER_FAST_MODEL ||
+      metaEnv.OPENROUTER_FAST_MODEL ||
+      procEnv.OPENROUTER_FAST_MODEL,
     OPENROUTER_FALLBACK_MODELS:
       cfEnv.OPENROUTER_FALLBACK_MODELS ||
       metaEnv.OPENROUTER_FALLBACK_MODELS ||

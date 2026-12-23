@@ -789,6 +789,12 @@ Responsibilities:
     overlay: {
       dialogAria: 'Progreso de confección de tu CV',
       pleaseWaitHint: 'Mantén esta ventana abierta unos segundos mientras terminamos.',
+      waitTips: [
+        'Formato ATS de una sola columna para que Workday, Buk y AIRA lean cada línea en orden.',
+        'Cero inventos: cada logro, métrica y herramienta se verifica contra tu Perfil Maestro.',
+        'Priorizamos tus experiencias y palabras clave más relevantes para esta oferta.',
+        'Generamos PDF seleccionable y Word (.docx) editable listos para descargar al instante.',
+      ],
       errorTag: 'Pausa',
       retryBtn: 'Intentar de nuevo',
       closeBtn: 'Cerrar',
@@ -1830,6 +1836,12 @@ Requisitos:
     overlay: {
       dialogAria: 'CV tailoring progress',
       pleaseWaitHint: 'Keep this tab open for a few seconds while we finish.',
+      waitTips: [
+        'Single-column ATS layout so Workday, Greenhouse, and Lever parse every line cleanly.',
+        'Zero fabrication: every bullet, metric, and tool is grounded against your Master Profile.',
+        'Prioritizing your strongest matching experience and keywords for this exact role.',
+        'Generating both a text-selectable PDF and an editable Word (.docx) file.',
+      ],
       errorTag: 'Paused',
       retryBtn: 'Try again',
       closeBtn: 'Close',

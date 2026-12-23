@@ -124,6 +124,10 @@ describe('OpenRouter integration', () => {
     expect(body.response_format?.json_schema?.name).toBe('job_analysis');
     expect(body.response_format?.json_schema?.strict).toBe(true);
     expect(body.temperature).toBeUndefined();
+    expect(body.messages[0].content).toContain('EXCLUDE GENERIC / UMBRELLA / SOFT TERMS');
+    expect(body.messages[0].content).toContain('Programming Fundamentals');
+    expect(body.messages[0].content).toContain('Bases de programación');
+    expect(body.messages[0].content).toContain('NEVER translate a Spanish job requirement into English');
 
     expect(snapshot.targetJobTitle).toBe('Ingeniero Full-Stack Senior');
     expect(snapshot.targetCompany).toBe('Cordillera Tech');
@@ -318,5 +322,104 @@ describe('OpenRouter integration', () => {
       const classified = classifyApiError(err, 'es');
       return classified.code === 'AI_RATE_LIMITED' && classified.retryable === true;
     });
+  });
+
+  it('uses OPENROUTER_FAST_MODEL for job analysis when configured and emits generation stages in order', async () => {
+    const originalFastModel = process.env.OPENROUTER_FAST_MODEL;
+    process.env.OPENROUTER_FAST_MODEL = 'google/gemini-2.5-flash-lite';
+
+    try {
+      const masterProfile: MasterProfile = {
+        ...createEmptyMasterProfile({
+          fullName: 'Diego Soto',
+          email: 'diego@example.com',
+        }),
+        skills: ['TypeScript', 'PostgreSQL'],
+      };
+
+      const mockJobAnalysis = {
+        language: 'es',
+        targetJobTitle: 'Backend Developer',
+        targetCompany: 'Sur Labs',
+        keywords: [{ term: 'TypeScript', tier: 'required', aliases: ['TS'] }],
+        constraints: {
+          location: 'Santiago',
+          workMode: 'remote',
+          requiredCvLanguage: '',
+          workAuthorization: '',
+          educationOrExperience: '',
+          isExpired: false,
+        },
+      };
+
+      const mockTailoredCv = {
+        language: 'es',
+        onePage: false,
+        targetJobTitle: 'Backend Developer',
+        targetCompany: 'Sur Labs',
+        atsMatchScore: 100,
+        matchedKeywords: ['TypeScript'],
+        missingKeywords: [],
+        tailoringNotes: 'Alineado a TypeScript.',
+        headings: {
+          summary: 'Resumen Profesional',
+          experience: 'Experiencia Laboral',
+          education: 'Educación',
+          skills: 'Habilidades',
+          projects: 'Proyectos',
+          certifications: 'Certificaciones',
+          languages: 'Idiomas',
+        },
+        contact: masterProfile.contact,
+        summary: 'Desarrollador Backend con experiencia en TypeScript.',
+        experience: [],
+        education: [],
+        skills: ['TypeScript'],
+        learningSkills: [],
+        certifications: [],
+        projects: [],
+        languages: [],
+      };
+
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              choices: [{ message: { content: JSON.stringify(mockJobAnalysis) } }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              choices: [{ message: { content: JSON.stringify(mockTailoredCv) } }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        );
+
+      const stages: string[] = [];
+      await generateTailoredCV(masterProfile, {
+        jobTitle: 'Backend Developer',
+        companyName: 'Sur Labs',
+        jobDescription:
+          'Buscamos Backend Developer remoto en Chile con experiencia comprobable en TypeScript.',
+        onStage: (stage) => stages.push(stage),
+      });
+
+      expect(stages).toEqual(['analyzing', 'tailoring', 'grounding']);
+      const firstBody = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
+      const secondBody = JSON.parse(String(fetchSpy.mock.calls[1][1]?.body));
+      expect(firstBody.model).toBe('google/gemini-2.5-flash-lite');
+      expect(secondBody.model).toBe('openai/gpt-6-luna');
+    } finally {
+      if (originalFastModel === undefined) {
+        delete process.env.OPENROUTER_FAST_MODEL;
+      } else {
+        process.env.OPENROUTER_FAST_MODEL = originalFastModel;
+      }
+    }
   });
 });

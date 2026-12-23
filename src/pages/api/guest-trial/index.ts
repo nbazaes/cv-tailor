@@ -4,7 +4,11 @@ import { parseUploadedCvBytes } from '../../../lib/cv-parser';
 import { getServerEnv } from '../../../lib/env';
 import { DOCX_MIMETYPE, generateAtsDocx } from '../../../lib/exporters/docx-generator';
 import { generateAtsPdf } from '../../../lib/exporters/pdf-generator';
-import { extractAndMergeProfile, generateTailoredCV } from '../../../lib/openrouter';
+import {
+  analyzeJobPosting,
+  extractAndMergeProfile,
+  generateTailoredCV,
+} from '../../../lib/openrouter';
 import {
   buildGuestTrialSetCookieHeader,
   completeGuestTrial,
@@ -205,9 +209,17 @@ export const POST: APIRoute = async (context) => {
       ipHash,
     });
 
-    // 4. Run AI extraction + tailoring + PDF/DOCX generation; roll back reservation on transient failure
+    // 4. Run AI extraction + job analysis in parallel, then tailoring + PDF/DOCX + R2/DB in parallel
     try {
-      const extractedProfile = await extractAndMergeProfile(parsedCv, createEmptyMasterProfile());
+      const [extractedProfile, jobSnapshot] = await Promise.all([
+        extractAndMergeProfile(parsedCv, createEmptyMasterProfile()),
+        analyzeJobPosting({
+          jobTitle,
+          companyName,
+          jobDescription,
+          scraperHints,
+        }),
+      ]);
       const tailoredData = await generateTailoredCV(extractedProfile, {
         jobTitle,
         companyName,
@@ -215,6 +227,7 @@ export const POST: APIRoute = async (context) => {
         jobDescription,
         onePage,
         scraperHints,
+        cachedSnapshot: jobSnapshot,
       });
 
       const pdfKey = buildGuestTailoredR2Key(trialId, 'pdf');
@@ -225,22 +238,21 @@ export const POST: APIRoute = async (context) => {
         Promise.resolve(generateAtsDocx(tailoredData)),
       ]);
 
-      await Promise.all([
+      const [, , completed] = await Promise.all([
         putGuestObject(trialId, pdfKey, pdfBytes, 'application/pdf'),
         putGuestObject(trialId, docxKey, docxBytes, DOCX_MIMETYPE),
+        completeGuestTrial({
+          id: trialId,
+          jobTitle: tailoredData.targetJobTitle || jobTitle || t.tailoredRoleFallback,
+          companyName: tailoredData.targetCompany || companyName,
+          jobUrl: rawJobUrl || undefined,
+          jobDescription,
+          profileData: extractedProfile,
+          tailoredData,
+          pdfR2Key: pdfKey,
+          docxR2Key: docxKey,
+        }),
       ]);
-
-      const completed = await completeGuestTrial({
-        id: trialId,
-        jobTitle: tailoredData.targetJobTitle || jobTitle || t.tailoredRoleFallback,
-        companyName: tailoredData.targetCompany || companyName,
-        jobUrl: rawJobUrl || undefined,
-        jobDescription,
-        profileData: extractedProfile,
-        tailoredData,
-        pdfR2Key: pdfKey,
-        docxR2Key: docxKey,
-      });
 
       const setCookieHeader = buildGuestTrialSetCookieHeader(trialId, secret, context.request.url);
       return new Response(

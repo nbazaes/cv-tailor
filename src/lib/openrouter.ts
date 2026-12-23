@@ -318,6 +318,7 @@ export function buildOpenRouterModelList(
 async function getOpenRouterConfig(): Promise<{
   apiKey: string;
   models: string[];
+  fastModels: string[];
   siteUrl: string;
 }> {
   const env = await getServerEnv();
@@ -326,9 +327,13 @@ async function getOpenRouterConfig(): Promise<{
       'OPENROUTER_API_KEY is not configured. Add your OpenRouter API key to .env.'
     );
   }
+  const models = buildOpenRouterModelList(env.OPENROUTER_MODEL, env.OPENROUTER_FALLBACK_MODELS);
+  const fastPrimary = (env.OPENROUTER_FAST_MODEL || '').trim();
+  const fastModels = fastPrimary ? Array.from(new Set([fastPrimary, ...models])) : models;
   return {
     apiKey: env.OPENROUTER_API_KEY,
-    models: buildOpenRouterModelList(env.OPENROUTER_MODEL, env.OPENROUTER_FALLBACK_MODELS),
+    models,
+    fastModels,
     siteUrl: env.PUBLIC_SITE_URL || 'https://sastre.bazaes.cl',
   };
 }
@@ -357,16 +362,18 @@ async function callOpenRouter(params: {
   maxTokens?: number;
   responseFormat?: OpenRouterResponseFormat;
   operation?: string;
+  useFastModel?: boolean;
 }): Promise<string> {
-  const { apiKey, models, siteUrl } = await getOpenRouterConfig();
+  const { apiKey, models, fastModels, siteUrl } = await getOpenRouterConfig();
+  const activeModels = params.useFastModel ? fastModels : models;
 
   // Omit `temperature` intentionally: reasoning-family models like `openai/gpt-6-luna`
   // do not advertise `temperature` in `supported_parameters`, so sending it alongside
   // `provider: { require_parameters: true }` causes OpenRouter to skip the primary model
   // and fall back immediately.
   const payload: OpenRouterChatCompletionRequest = {
-    model: models[0],
-    models,
+    model: activeModels[0],
+    models: activeModels,
     messages: params.messages,
     provider: {
       require_parameters: true,
@@ -406,7 +413,7 @@ async function callOpenRouter(params: {
 
   if (data?.model) {
     console.info(
-      `[openrouter] op=${params.operation || 'completion'} served_by=${data.model} requested=${models[0]}`
+      `[openrouter] op=${params.operation || 'completion'} served_by=${data.model} requested=${activeModels[0]}`
     );
   }
 
@@ -466,7 +473,7 @@ Rules:
 5. Prefer consistent ATS-friendly date strings in MM/YYYY format when month and year are known, or YYYY when only the year is stated. Keep contact.location concise (City, State or City, Country without full street address).`;
 
   const existingContext = hasExisting
-    ? `\n\nEXISTING MASTER PROFILE JSON TO MERGE INTO:\n${JSON.stringify(existingProfile, null, 2)}`
+    ? `\n\nEXISTING MASTER PROFILE JSON TO MERGE INTO:\n${JSON.stringify(existingProfile)}`
     : '\n\nNo prior profile exists yet; create a clean initial MasterProfile from this CV.';
 
   const userContent: string | OpenRouterContentPart[] =
@@ -573,7 +580,7 @@ Rules:
 4. NEVER fabricate companies, job titles, dates, degrees, or metrics that the candidate did not state.`;
 
   const prompt = `EXISTING MASTER PROFILE JSON:
-${JSON.stringify(deterministicallyMerged, null, 2)}
+${JSON.stringify(deterministicallyMerged)}
 
 CONFIRMED PROFICIENT SKILLS:
 ${claimedProficient.length > 0 ? claimedProficient.join(', ') : '(none)'}
@@ -642,11 +649,18 @@ export async function analyzeJobPosting(jobInput: {
   const systemInstruction = `You are a deterministic Job Description parser. Extract structured requirements and practical constraints from the job posting.
 
 CRITICAL KEYWORD TIER CLASSIFICATION RULES:
-1. "required": Skills, technologies, or core competencies explicitly required under Qualifications / Requirements / Hard Skills / Must-Have, OR technologies explicitly named in the Job Title itself (e.g. "Full-Stack Developer (Python, Django, React)").
-2. "preferred": Skills explicitly listed under Nice-to-Have / Preferred / Bonus / Desirable / Plus, or phrased as "Exposure to...", "Interest in...", "Familiarity with... is a plus".
+1. "required": Concrete, verifiable technical skills, tools, languages, frameworks, platforms, certifications, or specialized methodologies explicitly required under Qualifications / Requirements / Hard Skills / Must-Have, OR technologies explicitly named in the Job Title itself (e.g. "Full-Stack Developer (Python, Django, React)").
+2. "preferred": Concrete technical skills explicitly listed under Nice-to-Have / Preferred / Bonus / Desirable / Plus, OR softened/conditional phrasing in English or Spanish such as "Exposure to...", "Interest in...", "Familiarity with... is a plus", "Si te manejas con..., mejor", "Si ya jugaste con...", "Idealmente...", "Se valora...", "Deseable...", "Es un plus...".
 3. "context": Tools or platforms mentioned ONLY to describe the company's or broader team's general technology ecosystem (e.g., "Our team operates across a diverse ecosystem including Informatica, Talend, dbt, Dataiku, Alteryx...") that are NOT requested as candidate qualifications, AND administrative/legal job-board clauses (such as Chilean "Ley 21.015" / Ley de Inclusión Laboral, "pretensiones de renta", "Art. 22", or "disponibilidad inmediata"). NEVER classify team-ecosystem examples or legal/salary clauses as "required" or "preferred".
-4. ALTERNATIVE ("OR") REQUIREMENTS: When a requirement offers alternatives with "or" / "o" / "/" (e.g. "Django o NestJS", "React or Vue", "PostgreSQL o MySQL"), DO NOT split them into two separate "required" entries that unfairly penalize candidates who know one of them! Emit ONE entry (e.g. term: "Django / NestJS", aliases: ["Django", "NestJS"]) so matching either alternative satisfies the requirement.
-5. Keep "term" concise (e.g. "Python", "SQL", "Power BI", "GCP", "Relational Databases", "ETL/ELT", "Agentic AI"). Do NOT include soft personality traits in keywords; keep technical/domain/methodological skills only. Always include exact English AND Spanish equivalents in "aliases" when applicable.
+4. EXCLUDE GENERIC / UMBRELLA / SOFT TERMS (DO NOT EMIT IN "keywords"):
+   - NEVER emit generic baseline/umbrella phrases that no real CV lists literally as a tool, such as "Programming Fundamentals" / "Bases de programación", "Software Development" / "Desarrollo de software", "Coding", "Computer Science Fundamentals", "Debugging" / "Depuración", "Documentation" / "Documentación", "Prototyping", or generic "Testing" (ONLY emit testing if a specific practice/tool is named, e.g. "Unit Testing", "Pytest", "Playwright", "TDD").
+   - NEVER emit soft skills or personality traits (e.g. "Willingness to learn" / "Ganas de aprender", "Curiosity" / "Curiosidad", "Initiative", "Problem Solving", "Teamwork", "Communication").
+   - Rationale: A candidate with Python, TypeScript, or real software projects obviously has programming fundamentals; emitting generic umbrella phrases creates false missing-skill gaps.
+5. ALTERNATIVE ("OR") REQUIREMENTS: When a requirement offers alternatives with "or" / "o" / "/" (e.g. "Django o NestJS", "Python o JavaScript/TypeScript", "React or Vue", "PostgreSQL o MySQL"), DO NOT split them into separate "required" entries that unfairly penalize candidates who know one of them! Emit ONE entry (e.g. term: "Python / JavaScript / TypeScript", aliases: ["Python", "JavaScript", "TypeScript", "JS", "TS"]) so matching any alternative satisfies the requirement.
+6. CONCISE NAMING & LANGUAGE FIDELITY:
+   - Keep "term" concise. Use canonical industry names for proper technologies/languages/acronyms ("Python", "SQL", "TypeScript", "Git", "REST APIs", "Power BI", "GCP", "LLMs", "ETL/ELT").
+   - For non-proper descriptive technical concepts (e.g. relational databases, generative AI), ALWAYS keep "term" in the SAME language as the job posting (e.g. "Bases de datos relacionales", "IA Generativa" for Spanish postings; "Relational Databases", "Generative AI" for English postings) — NEVER translate a Spanish job requirement into English in "term".
+   - Always include exact English AND Spanish equivalents in "aliases" when applicable.
 
 PRACTICAL CONSTRAINTS EXTRACTION RULES:
 - "location": Specific comuna/city/region/country required (e.g. "Las Condes, Región Metropolitana, Chile" or "Porto / Lisbon, Portugal"), or "" if unrestricted worldwide.
@@ -660,6 +674,7 @@ PRACTICAL CONSTRAINTS EXTRACTION RULES:
 
   const rawText = await callOpenRouter({
     operation: 'analyzeJobPosting',
+    useFastModel: true,
     messages: [
       { role: 'system', content: systemInstruction },
       { role: 'user', content: prompt },
@@ -707,6 +722,8 @@ PRACTICAL CONSTRAINTS EXTRACTION RULES:
   return snapshot;
 }
 
+export type TailorGenerationStage = 'analyzing' | 'tailoring' | 'grounding';
+
 export async function generateTailoredCV(
   masterProfile: MasterProfile,
   jobInput: {
@@ -719,8 +736,12 @@ export async function generateTailoredCV(
     skillClaims?: SkillClaimItem[];
     scraperHints?: Partial<JobConstraints>;
     cachedSnapshot?: JobAnalysisSnapshot | null;
+    onStage?: (stage: TailorGenerationStage) => void;
   }
 ): Promise<TailoredCV> {
+  if (!jobInput.cachedSnapshot) {
+    jobInput.onStage?.('analyzing');
+  }
   const jobSnapshot = await analyzeJobPosting({
     jobTitle: jobInput.jobTitle,
     companyName: jobInput.companyName,
@@ -728,6 +749,8 @@ export async function generateTailoredCV(
     scraperHints: jobInput.scraperHints,
     cachedSnapshot: jobInput.cachedSnapshot,
   });
+
+  jobInput.onStage?.('tailoring');
 
   const onePage = Boolean(jobInput.onePage);
   const claimedSkills = (jobInput.candidateAdditions?.claimedSkills || [])
@@ -767,7 +790,7 @@ STRUCTURED JOB KEYWORD ANALYSIS (pre-verified — use ONLY matched keywords in t
 - Target CV Language: ${jobSnapshot.language}`;
 
   const prompt = `CANDIDATE MASTER PROFILE JSON:
-${JSON.stringify(masterProfile, null, 2)}
+${JSON.stringify(masterProfile)}
 ${additionsPromptSection}${structuredKeywordsSection}
 
 TARGET JOB DETAILS:
@@ -807,6 +830,7 @@ Apply the resume-ats-optimizer checklist and keyword placement strategy to gener
 
   const parsed = parseJsonResponse<TailoredCV>(rawText);
 
+  jobInput.onStage?.('grounding');
   const grounded = enforceProfileGrounding({
     masterProfile,
     tailoredCv: {

@@ -1439,6 +1439,185 @@ html[data-tailoring-busy="true"] .colophon {
   min-width: 0;
   overflow-wrap: break-word;
 }
+
+/* Live Atelier Drafting Loom Animation (60fps compositor-only, tiered reduced motion) */
+.tailoring-loom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.tailoring-loom__sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-part);
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  overflow: hidden;
+}
+.tailoring-loom__scan {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 24%,
+    var(--color-sheen) 50%,
+    transparent 76%
+  );
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+.tailoring-loom__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding-bottom: var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--color-rule-2);
+}
+.tailoring-loom__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.tailoring-loom__bar {
+  display: block;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+  transform-origin: left center;
+  opacity: 0.48;
+  transition: background-color var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+}
+.tailoring-loom__bar--title {
+  width: 44%;
+  height: 9px;
+  background: var(--color-ink-2);
+  opacity: 0.82;
+}
+.tailoring-loom__bar--sub {
+  width: 68%;
+  height: 6px;
+}
+.tailoring-loom__bar--w92 {
+  width: 92%;
+}
+.tailoring-loom__bar--w78 {
+  width: 78%;
+}
+.tailoring-loom__bar--w86 {
+  width: 86%;
+}
+.tailoring-loom__bar.is-lit {
+  background: var(--color-ink-2);
+  opacity: 0.78;
+}
+.tailoring-loom__bar.is-stitching {
+  background: var(--color-brass);
+  opacity: 0.92;
+}
+.tailoring-loom__chips {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-top: var(--space-3xs);
+}
+.tailoring-loom__chip {
+  width: 44px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-rule-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  opacity: 0.55;
+  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+}
+.tailoring-loom__chip.is-lit {
+  background: var(--color-brass-soft);
+  border-color: var(--color-brass);
+  opacity: 1;
+}
+.tailoring-loom__thread {
+  position: relative;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-rule-2);
+  overflow: hidden;
+  margin-top: var(--space-3xs);
+}
+.tailoring-loom__needle {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  border-radius: var(--radius-pill);
+  background: var(--color-brass);
+  transform: translateX(-110%);
+}
+.tailoring-loom__tip {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  line-height: 1.45;
+  min-height: 2.9em;
+  animation: loom-tip-fade var(--dur-short) var(--ease-out);
+}
+
+@keyframes loom-scan-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(115%);
+  }
+}
+@keyframes loom-needle-glide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(310%);
+  }
+}
+@keyframes loom-stitch-pulse {
+  0%, 100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes loom-tip-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tailoring-loom__scan {
+    animation: loom-scan-sweep 2.4s var(--ease-in-out) infinite;
+  }
+  .tailoring-loom__needle {
+    animation: loom-needle-glide 1.85s var(--ease-in-out) infinite;
+  }
+  .tailoring-loom__bar.is-stitching {
+    animation: loom-stitch-pulse 1.3s var(--ease-in-out) infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tailoring-loom__scan,
+  .tailoring-loom__needle {
+    display: none;
+  }
+  .tailoring-loom__tip {
+    animation-name: none;
+    transition: opacity 150ms ease;
+  }
+}
 .auth-dialog__inner {
   display: flex;
   flex-direction: column;
