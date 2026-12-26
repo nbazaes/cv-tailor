@@ -189,4 +189,50 @@ describe('Deterministic ATS Matcher & Tier Classification (Natixis Test Case)', 
     expect(res.preferredMatched).toEqual(['React', 'NoSQL']);
     expect(res.preferredMissing).toEqual(['Google Cloud Platform']);
   });
+
+  it('downgrades generic umbrella/baseline terms (e.g. Programming Fundamentals / Bases de programación) to context and matches slash-joined alternatives (JavaScript/TypeScript)', () => {
+    const profile = {
+      ...createEmptyMasterProfile({ fullName: 'Nicolás Bazaes', email: 'nbazaes@bazaes.cl' }),
+      skills: ['TypeScript', 'Git', 'REST APIs', 'Generative AI', 'LLMs'],
+    };
+
+    const genailabKeywords: ExtractedJobKeyword[] = [
+      { term: 'Programming Fundamentals', tier: 'required' },
+      { term: 'Bases de programación', tier: 'required' },
+      { term: 'Software Development', tier: 'required' },
+      { term: 'Debugging', tier: 'preferred' },
+      { term: 'Ganas de aprender', tier: 'required' },
+      { term: 'Python / JavaScript/TypeScript', tier: 'preferred' },
+      { term: 'Git', tier: 'preferred' },
+      { term: 'APIs', tier: 'preferred' },
+      { term: 'IA Generativa', tier: 'preferred' },
+      { term: 'Unit Testing', tier: 'preferred' },
+    ];
+
+    const res = calculateDeterministicAtsBreakdown({
+      keywords: genailabKeywords,
+      masterProfile: profile,
+    });
+
+    // Generic umbrella/soft terms never appear as missing requirements and never penalize score
+    expect(res.requiredMissing).toEqual([]);
+    expect(res.preferredMissing).toEqual(['Unit Testing']);
+    expect(res.contextMentions).toEqual([
+      'Programming Fundamentals',
+      'Bases de programación',
+      'Software Development',
+      'Debugging',
+      'Ganas de aprender',
+    ]);
+
+    // Slash-joined "JavaScript/TypeScript" matches TypeScript; "IA Generativa" matches Generative AI
+    expect(res.preferredMatched).toEqual([
+      'Python / JavaScript/TypeScript',
+      'Git',
+      'APIs',
+      'IA Generativa',
+    ]);
+    // 4/5 preferred matched = 80%
+    expect(res.score).toBe(80);
+  });
 });

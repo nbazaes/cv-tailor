@@ -22,10 +22,10 @@ const CANONICAL_EQUIVALENTS: ReadonlyArray<ReadonlyArray<string>> = [
   ['relational databases', 'relational database', 'bases de datos relacionales', 'mysql', 'postgresql', 'postgres', 'postgressql', 'supabase', 'mariadb', 'sqlite', 'sql server'],
   ['nosql', 'bases de datos nosql', 'mongodb', 'dynamodb', 'firestore', 'cassandra', 'redis'],
   ['google cloud platform', 'gcp', 'google cloud'],
-  ['apis', 'api', 'rest api', 'rest apis', 'apis rest', 'restful apis', 'django (rest api)', 'django rest api', 'django rest framework'],
+  ['apis', 'api', 'rest api', 'rest apis', 'apis rest', 'restful apis', 'api integration', 'integracion de apis', 'django (rest api)', 'django rest api', 'django rest framework'],
   ['django', 'django (rest api)', 'django rest api', 'django rest framework'],
-  ['llms', 'llm', 'large language models', 'large language model'],
-  ['generative ai', 'genai', 'gen ai', 'ia generativa'],
+  ['llms', 'llm', 'large language models', 'large language model', 'modelos de lenguaje', 'modelos de lenguaje grande'],
+  ['generative ai', 'genai', 'gen ai', 'ia generativa', 'inteligencia artificial generativa', 'modelos generativos', 'generative models'],
   ['git', 'version control', 'control de versiones'],
   ['ci/cd', 'github actions', 'gitlab ci', 'continuous integration', 'integracion continua'],
   ['linux', 'gnu/linux', 'linux/gnu'],
@@ -112,11 +112,12 @@ function expandSearchVariants(kw: ExtractedJobKeyword): string[] {
     if (norm) variants.add(norm);
   }
 
-  // Support slash/or compound terms like "Django / NestJS" or "Django o NestJS"
-  if (/\s+(?:\/|or|o)\s+/i.test(kw.term)) {
-    for (const part of kw.term.split(/\s+(?:\/|or|o)\s+/i)) {
+  // Support slash/or compound terms like "Django / NestJS", "JavaScript/TypeScript", or "Django o NestJS"
+  const nonAlternativeSlashes = new Set(['ci/cd', 'ui/ux', 'tcp/ip', 'i/o', 'r/w']);
+  if (!nonAlternativeSlashes.has(base) && (/\s+(?:\/|or|o)\s+/i.test(kw.term) || /[a-z0-9]\/[a-z0-9]/i.test(kw.term))) {
+    for (const part of kw.term.split(/\s*\/\s*|\s+(?:or|o)\s+/i)) {
       const normPart = normalizeSkillToken(part);
-      if (normPart) variants.add(normPart);
+      if (normPart.length >= 2) variants.add(normPart);
     }
   }
 
@@ -134,9 +135,23 @@ function expandSearchVariants(kw: ExtractedJobKeyword): string[] {
 const CHILEAN_ADMIN_CONTEXT_RE =
   /^(?:ley\s*n?[°º]?\s*21\.?015|ley\s+de\s+inclusi[oó]n(?:\s+laboral)?|inclusi[oó]n\s+laboral\s*21\.?015|pretensiones?\s+de\s+renta|expectativas?\s+salarial(?:es)?|renta\s+l[ií]quida|sueldo\s+l[ií]quido|art[ií]culo\s*22|art\.?\s*22|disponibilidad\s+inmediata|rut\s+vigente|c[eé]dula\s+de\s+identidad)$/i;
 
+/**
+ * Generic umbrella competencies, day-to-day baseline activities without a specific tool,
+ * and soft personality traits that real CVs never list verbatim as a missing tool.
+ * Downgrading them to `context` prevents false-positive "missing required skill" gaps
+ * (e.g. "Programming Fundamentals" / "Bases de programación" on a developer's CV).
+ */
+const GENERIC_BASELINE_TERM_RE =
+  /^(?:programming\s+fundamentals?|fundamentals?\s+of\s+programming|basic\s+programming|programming\s+basics?|coding\s+fundamentals?|computer\s+science\s+fundamentals?|cs\s+fundamentals?|bases?\s+de\s+programacion|fundamentos?\s+de\s+programacion|programacion\s+basica|conocimientos?\s+basicos?\s+de\s+programacion|programming|programacion|coding|software\s+development|desarrollo\s+de\s+software|software\s+engineering|ingenieria\s+de\s+software|debugging|depuracion|troubleshooting|testing\s+(?:and|&)\s+debugging|probar\s+y\s+depurar|pruebas\s+y\s+depuracion|documentation|documentacion|technical\s+documentation|documentacion\s+tecnica|prototyping|prototipado|problem\s+solving|resolucion\s+de\s+problemas|willingness\s+to\s+learn|desire\s+to\s+learn|ganas\s+de\s+aprender|curiosity|curiosidad|initiative|iniciativa|teamwork|trabajo\s+en\s+equipo|collaboration|colaboracion|communication|comunicacion|proactivity|proactividad|autonomy|autonomia|adaptability|adaptabilidad|fast\s+learner|aprendizaje\s+rapido|analytical\s+thinking|pensamiento\s+analitico|critical\s+thinking|pensamiento\s+critico|attention\s+to\s+detail|atencion\s+al\s+detalle|ownership)$/i;
+
 export function isChileanAdminContextTerm(raw: string): boolean {
   const norm = normalizeSkillToken(raw);
   return Boolean(norm && CHILEAN_ADMIN_CONTEXT_RE.test(norm));
+}
+
+export function isGenericBaselineTerm(raw: string): boolean {
+  const norm = normalizeSkillToken(raw);
+  return Boolean(norm && GENERIC_BASELINE_TERM_RE.test(norm));
 }
 
 export function deduplicateJobKeywords(keywords: ExtractedJobKeyword[]): ExtractedJobKeyword[] {
@@ -148,9 +163,10 @@ export function deduplicateJobKeywords(keywords: ExtractedJobKeyword[]): Extract
     const key = normalizeSkillToken(cleanTerm);
     if (!key) continue;
 
-    const normalizedTier: KeywordTier = isChileanAdminContextTerm(cleanTerm)
-      ? 'context'
-      : item.tier;
+    const normalizedTier: KeywordTier =
+      isChileanAdminContextTerm(cleanTerm) || isGenericBaselineTerm(cleanTerm)
+        ? 'context'
+        : item.tier;
 
     const existing = byKey.get(key);
     if (!existing) {
