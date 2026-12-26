@@ -136,6 +136,7 @@ const MESSAGES = {
       footerTerms: 'Términos y condiciones',
       footerPrivacy: 'Política de privacidad',
       footerCopyright: '© 2026 Sastre laboral',
+      footerProductOf: 'Producto de',
     },
     theme: {
       lightLabel: 'Papel claro',
@@ -1184,6 +1185,7 @@ Responsibilities:
       footerTerms: 'Terms and Conditions',
       footerPrivacy: 'Privacy Policy',
       footerCopyright: '© 2026 Sastre laboral',
+      footerProductOf: 'A product by',
     },
     theme: {
       lightLabel: 'Light paper',

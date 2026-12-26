@@ -2417,6 +2417,41 @@ html[data-tailoring-busy="true"] .colophon {
   font-size: var(--text-xs);
   color: var(--color-muted);
 }
+.colophon__maker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  color: var(--color-muted);
+  text-decoration: none;
+  transition: color var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+}
+.colophon__maker:hover {
+  color: var(--color-ink);
+}
+.colophon__maker-logo {
+  height: 22px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+.colophon__maker-logo--dark {
+  display: none;
+}
+[data-mode="dark"] .colophon__maker-logo--light {
+  display: none;
+}
+[data-mode="dark"] .colophon__maker-logo--dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode]) .colophon__maker-logo--light {
+    display: none;
+  }
+  :root:not([data-mode]) .colophon__maker-logo--dark {
+    display: block;
+  }
+}
 
 /* Legal Document Pages (Terms & Privacy) */
 .legal-page__head {
